@@ -4,6 +4,8 @@ Prototype of the new teacher journey for Flexge Partner, centred on **Homework**
 
 Built from the heuristic analysis of the current flow (12 screens) and the discovery with private teachers (9 interviews, opportunities doc).
 
+**Live:** https://homework-six-puce.vercel.app/
+
 ## Run
 
 ```bash
