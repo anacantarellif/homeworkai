@@ -60,7 +60,7 @@ export default function PhonePreview({ questions, title, index, onIndex, lang = 
       <div className="progress"><span style={{ width: `${(index / questions.length) * 100}%`, background: 'var(--green-lv)' }} /></div>
       <div className="small muted" style={{ textTransform: 'uppercase', letterSpacing: '.05em', fontWeight: 700 }}>{practiceName(q.type)}</div>
 
-      <div className="col grow" style={{ gap: 12 }}>
+      <div className="col grow" style={{ gap: 12, overflowY: 'auto', minHeight: 0 }}>
         {q.type === 'gap' && (
           <>
             <div className="small muted">Complete the sentence.</div>

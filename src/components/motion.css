@@ -20,8 +20,9 @@
 @keyframes gapIn { 0%, 45% { opacity: 0; } 55%, 92% { opacity: 1; } 100% { opacity: 0; } }
 
 /* multiple choice */
-.mo-mc .q { position: absolute; top: 18px; white-space: nowrap; font-weight: 600; font-size: 12px; }
-.mo-mc .opts { position: absolute; top: 44px; display: flex; flex-direction: column; gap: 5px; width: 70%; }
+.mo-mc { flex-direction: column; gap: 4px; }
+.mo-mc .q { white-space: nowrap; font-weight: 600; font-size: 11px; }
+.mo-mc .opts { display: flex; flex-direction: column; gap: 4px; width: 70%; }
 .mo-mc .o { height: 18px; border-radius: 5px; background: #fff; border: 1px solid var(--line-2); font-size: 11px; padding: 0 8px; display: flex; align-items: center; }
 .mo-mc .o2 { animation-name: mcPick; }
 @keyframes mcPick { 0%, 25% { background: #fff; border-color: var(--line-2); } 35%, 50% { background: var(--info-soft); border-color: var(--navy-2); } 60%, 92% { background: #e3f6ee; border-color: var(--green-lv); } 100% { background: #fff; } }

@@ -16,7 +16,7 @@ export default function PracticeMotion({ type, paused }: { type: PracticeType; p
     case 'mc':
       return (
         <div className={cls + 'mo-mc'} aria-hidden="true">
-          <div className="q">Where do you board the plane?</div>
+          <div className="q">Where do you board?</div>
           <div className="opts">
             <div className="o">at the hotel</div>
             <div className="o o2">at the gate <span className="ok">✓</span></div>

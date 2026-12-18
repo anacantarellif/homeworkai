@@ -288,7 +288,7 @@ function QuestionCard({ q, n, selected, showIssues, lang, first, last, onSelect,
               </div>
             ) : (
               <div className="row" style={{ flexWrap: 'nowrap' }}>
-                <textarea className="textarea" rows={1} style={{ minHeight: 40, fontWeight: 500 }} aria-label={q.type === 'vocab' ? 'Word' : 'Question'} value={q.prompt} onChange={(x) => onPatch({ prompt: x.target.value, ...(q.type === 'dictation' || q.type === 'pronunciation' ? { answer: x.target.value } : {}) })} />
+                <textarea className="textarea" rows={Math.max(1, Math.ceil(q.prompt.length / 44))} style={{ minHeight: 40, fontWeight: 500 }} aria-label={q.type === 'vocab' ? 'Word' : 'Question'} value={q.prompt} onChange={(x) => onPatch({ prompt: x.target.value, ...(q.type === 'dictation' || q.type === 'pronunciation' ? { answer: x.target.value } : {}) })} />
                 {(q.type === 'dictation' || q.type === 'pronunciation') && (
                   <button className="icon-btn" aria-label="Listen to the audio" onClick={(x) => { x.stopPropagation(); speak(q.prompt, lang); }}><Icon name="sound" size={16} /></button>
                 )}

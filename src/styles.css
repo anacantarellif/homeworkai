@@ -233,7 +233,7 @@ table.t tr.clickable:hover td { background: #fafcfe; }
 .ok-tag { font-size: 12px; font-weight: 700; color: var(--ok); white-space: nowrap; }
 
 /* phone */
-.phone { width: 340px; height: 620px; border: 10px solid #1f2f3f; border-radius: 38px; background: #fff; padding: 22px 18px; display: flex; flex-direction: column; gap: 14px; margin: 0 auto; box-shadow: 0 16px 40px rgba(18,57,91,.18); }
+.phone { width: 340px; height: min(620px, calc(100vh - 80px)); min-height: 480px; border: 10px solid #1f2f3f; border-radius: 38px; background: #fff; padding: 22px 18px; display: flex; flex-direction: column; gap: 14px; margin: 0 auto; box-shadow: 0 16px 40px rgba(18,57,91,.18); }
 .answer { min-height: 46px; padding: 8px 12px; border-radius: 10px; border: 2px solid var(--line); background: #fff; font-size: 15px; cursor: pointer; color: var(--ink); }
 .answer.right { border-color: var(--green-lv); background: #eefaf4; }
 .answer.wrong { border-color: var(--bad); background: var(--bad-soft); }
