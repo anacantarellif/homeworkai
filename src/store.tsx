@@ -1,0 +1,276 @@
+import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  CREDIT_PER_FORMAT,
+  Exercise,
+  GROUPS,
+  Group,
+  Homework,
+  INITIAL_BALANCE,
+  STUDENTS,
+  Student,
+} from './data';
+import { generate } from './generator';
+
+/* ---------------- dates ---------------- */
+export const today = () => {
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  return d;
+};
+export const addDays = (n: number) => {
+  const d = today();
+  d.setDate(d.getDate() + n);
+  return d;
+};
+export const fmt = (d: Date) =>
+  `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+export const fmtOffset = (n: number) => fmt(addDays(n));
+export const toIso = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+export const offsetFromIso = (iso: string) => {
+  const [y, m, dd] = iso.split('-').map(Number);
+  const d = new Date(y, m - 1, dd);
+  return Math.round((d.getTime() - today().getTime()) / 86400000);
+};
+
+/* ---------------- routing (hash) ---------------- */
+export type Route = { path: string[]; query: Record<string, string> };
+const parseHash = (): Route => {
+  const raw = window.location.hash.replace(/^#\/?/, '');
+  const [p, q = ''] = raw.split('?');
+  const query: Record<string, string> = {};
+  new URLSearchParams(q).forEach((v, k) => (query[k] = v));
+  const path = p.split('/').filter(Boolean);
+  return { path: path.length ? path : ['homework'], query };
+};
+export const go = (to: string) => {
+  window.location.hash = to.startsWith('#') ? to : '#' + to;
+};
+
+/* ---------------- state ---------------- */
+type Toast = { id: number; text: string; tone?: 'ok' | 'bad'; action?: { label: string; to: string } };
+
+type State = {
+  exercises: Exercise[];
+  homeworks: Homework[];
+  balance: number;
+  failNext: boolean;
+  seenHowItWorks: boolean;
+};
+
+const seed = (): State => {
+  const e1: Exercise = {
+    id: 'e1', title: 'Ordering food at a restaurant', status: 'published', createdDaysAgo: 6,
+    forStudentId: 's2', level: 'B1', topic: 'Food and restaurants', grammar: [], vocab: ['menu', 'starter', 'bill', 'tip'],
+    goal: 'Practise', formats: ['vocab', 'gap'], counts: { vocab: 4, gap: 4 }, voice: 'us-f',
+    questions: generate(['vocab', 'gap'], { vocab: 4, gap: 4 }, 'food'), cost: 2, source: 'topic', personalized: true,
+  };
+  const e2: Exercise = {
+    id: 'e2', title: 'Daily routine — present simple', status: 'published', createdDaysAgo: 9,
+    forStudentId: 's5', level: 'A2', topic: 'Daily routine', grammar: ['Present simple'], vocab: ['commute', 'usually'],
+    goal: 'Practise', formats: ['gap', 'dictation'], counts: { gap: 5, dictation: 3 }, voice: 'gb-f',
+    questions: generate(['gap', 'dictation'], { gap: 5, dictation: 3 }, 'routine'), cost: 2, source: 'topic',
+  };
+  const e3: Exercise = {
+    id: 'e3', title: 'Job interview — past simple', status: 'draft', createdDaysAgo: 1,
+    forStudentId: 's1', level: 'A2', topic: 'Job interview', grammar: ['Past simple (irregular verbs)'], vocab: ['interview', 'salary', 'skill'],
+    goal: 'Practise', formats: ['gap', 'mc'], counts: { gap: 5, mc: 3 }, voice: 'us-m',
+    questions: generate(['gap', 'mc'], { gap: 5, mc: 3 }, 'job'), cost: 2, source: 'topic', personalized: true,
+  };
+  const homeworks: Homework[] = [
+    { id: 'h1', kind: 'ai', refId: 'e1', title: e1.title, studentIds: ['s2'], sentDaysAgo: 5, dueInDays: 2, doneBy: [], scores: {} },
+    { id: 'h2', kind: 'ai', refId: 'e2', title: e2.title, studentIds: ['s5'], sentDaysAgo: 8, dueInDays: -1, doneBy: [], scores: {} },
+    { id: 'h3', kind: 'flexge', refId: 'l3', title: 'Talking about past holidays', studentIds: ['s1'], sentDaysAgo: 6, dueInDays: -2, doneBy: ['s1'], scores: { s1: 80 } },
+    { id: 'h4', kind: 'flexge', refId: 'l5', title: 'Present perfect — life experiences', studentIds: ['s2', 's4'], groupId: 'g1', sentDaysAgo: 3, dueInDays: 4, doneBy: ['s4'], scores: { s4: 90 } },
+    { id: 'h5', kind: 'flexge', refId: 'l2', title: 'Daily routine — present simple', studentIds: ['s3'], sentDaysAgo: 10, dueInDays: -3, doneBy: ['s3'], scores: { s3: 70 } },
+  ];
+  return { exercises: [e3, e2, e1], homeworks, balance: INITIAL_BALANCE, failNext: false, seenHowItWorks: false };
+};
+
+const KEY = 'homework-ai-prototype-v1';
+const load = (): State => {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) return { ...seed(), ...JSON.parse(raw) };
+  } catch {}
+  return seed();
+};
+
+export type HwStatus = 'pending' | 'late' | 'done';
+export const studentStatus = (h: Homework, sid: string): HwStatus =>
+  h.doneBy.includes(sid) ? 'done' : h.dueInDays < 0 ? 'late' : 'pending';
+export const hwStatus = (h: Homework): HwStatus => {
+  const st = h.studentIds.map((s) => studentStatus(h, s));
+  if (st.every((s) => s === 'done')) return 'done';
+  if (st.includes('late')) return 'late';
+  return 'pending';
+};
+
+type Ctx = State & {
+  route: Route;
+  students: Student[];
+  groups: Group[];
+  student: (id?: string) => Student | undefined;
+  group: (id?: string) => Group | undefined;
+  exercise: (id?: string) => Exercise | undefined;
+  toasts: Toast[];
+  toast: (t: Omit<Toast, 'id'>) => void;
+  dismiss: (id: number) => void;
+  startGeneration: (e: Omit<Exercise, 'id' | 'status' | 'questions' | 'progress' | 'createdDaysAgo'>) => string;
+  retryGeneration: (id: string) => void;
+  updateExercise: (id: string, patch: Partial<Exercise> | ((e: Exercise) => Partial<Exercise>)) => void;
+  deleteExercise: (id: string) => void;
+  duplicateExercise: (id: string) => string;
+  sendHomework: (h: Omit<Homework, 'id' | 'sentDaysAgo' | 'doneBy' | 'scores'>) => string;
+  updateHomework: (id: string, patch: Partial<Homework>) => void;
+  deleteHomework: (id: string) => void;
+  setFailNext: (v: boolean) => void;
+  spend: (n: number) => void;
+  setSeenHowItWorks: () => void;
+  reset: () => void;
+};
+
+const C = createContext<Ctx>(null as any);
+export const useApp = () => useContext(C);
+
+export function AppProvider({ children }: { children: React.ReactNode }) {
+  const [state, setState] = useState<State>(load);
+  const [route, setRoute] = useState<Route>(parseHash);
+  const [toasts, setToasts] = useState<Toast[]>([]);
+  const tid = useRef(1);
+
+  useEffect(() => {
+    const on = () => {
+      setRoute(parseHash());
+      window.scrollTo(0, 0);
+    };
+    window.addEventListener('hashchange', on);
+    return () => window.removeEventListener('hashchange', on);
+  }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(state));
+    } catch {}
+  }, [state]);
+
+  const toast = (t: Omit<Toast, 'id'>) => {
+    const id = tid.current++;
+    setToasts((x) => [...x, { ...t, id }]);
+    setTimeout(() => setToasts((x) => x.filter((y) => y.id !== id)), t.tone === 'bad' ? 15000 : 8000);
+  };
+
+  // generation ticker
+  const routeRef = useRef(route);
+  routeRef.current = route;
+  const generating = state.exercises.some((e) => e.status === 'generating');
+  useEffect(() => {
+    if (!generating) return;
+    const iv = setInterval(() => {
+      setState((s) => {
+        let changed = false;
+        const done: Exercise[] = [];
+        const exercises = s.exercises.map((e) => {
+          if (e.status !== 'generating') return e;
+          changed = true;
+          const p = Math.min(100, (e.progress ?? 0) + 4 + Math.random() * 6);
+          if (p >= 100) {
+            if (s.failNext) {
+              const f = { ...e, status: 'failed' as const, progress: 100 };
+              done.push(f);
+              return f;
+            }
+            const r = { ...e, status: 'draft' as const, progress: 100, questions: generate(e.formats, e.counts, e.topic, e.title) };
+            done.push(r);
+            return r;
+          }
+          return { ...e, progress: p };
+        });
+        if (!changed) return s;
+        let balance = s.balance;
+        let failNext = s.failNext;
+        done.forEach((e) => {
+          if (e.status === 'failed') {
+            balance += e.cost;
+            failNext = false;
+            setTimeout(() => toast({ tone: 'bad', text: `“${e.title}” couldn’t be generated. ${e.cost} credits were returned.`, action: { label: 'Try again', to: `/ai/${e.id}/generating` } }), 0);
+          } else {
+            const onPage = routeRef.current.path[0] === 'ai' && routeRef.current.path[1] === e.id;
+            if (!onPage)
+              setTimeout(() => toast({ tone: 'ok', text: `“${e.title}” is ready to review.`, action: { label: 'Review', to: `/ai/${e.id}` } }), 0);
+          }
+        });
+        return { ...s, exercises, balance, failNext };
+      });
+    }, 350);
+    return () => clearInterval(iv);
+  }, [generating]);
+
+  const value: Ctx = useMemo(
+    () => ({
+      ...state,
+      route,
+      students: STUDENTS,
+      groups: GROUPS,
+      student: (id) => STUDENTS.find((s) => s.id === id),
+      group: (id) => GROUPS.find((g) => g.id === id),
+      exercise: (id) => state.exercises.find((e) => e.id === id),
+      toasts,
+      toast,
+      dismiss: (id) => setToasts((x) => x.filter((y) => y.id !== id)),
+      startGeneration: (e) => {
+        const id = 'e' + Date.now().toString(36);
+        setState((s) => ({
+          ...s,
+          balance: s.balance - e.cost,
+          exercises: [{ ...e, id, status: 'generating', progress: 0, questions: [], createdDaysAgo: 0 }, ...s.exercises],
+        }));
+        return id;
+      },
+      retryGeneration: (id) =>
+        setState((s) => {
+          const e = s.exercises.find((x) => x.id === id);
+          if (!e) return s;
+          return {
+            ...s,
+            balance: s.balance - e.cost,
+            exercises: s.exercises.map((x) => (x.id === id ? { ...x, status: 'generating', progress: 0 } : x)),
+          };
+        }),
+      updateExercise: (id, patch) =>
+        setState((s) => ({
+          ...s,
+          exercises: s.exercises.map((e) => (e.id === id ? { ...e, ...(typeof patch === 'function' ? patch(e) : patch) } : e)),
+        })),
+      deleteExercise: (id) => setState((s) => ({ ...s, exercises: s.exercises.filter((e) => e.id !== id) })),
+      duplicateExercise: (id) => {
+        const nid = 'e' + Date.now().toString(36);
+        setState((s) => {
+          const e = s.exercises.find((x) => x.id === id)!;
+          return { ...s, exercises: [{ ...e, id: nid, title: e.title + ' (copy)', status: 'draft', createdDaysAgo: 0 }, ...s.exercises] };
+        });
+        return nid;
+      },
+      sendHomework: (h) => {
+        const id = 'h' + Date.now().toString(36);
+        setState((s) => ({ ...s, homeworks: [{ ...h, id, sentDaysAgo: 0, doneBy: [], scores: {} }, ...s.homeworks] }));
+        return id;
+      },
+      updateHomework: (id, patch) =>
+        setState((s) => ({ ...s, homeworks: s.homeworks.map((h) => (h.id === id ? { ...h, ...patch } : h)) })),
+      deleteHomework: (id) => setState((s) => ({ ...s, homeworks: s.homeworks.filter((h) => h.id !== id) })),
+      setFailNext: (v) => setState((s) => ({ ...s, failNext: v })),
+      spend: (n) => setState((s) => ({ ...s, balance: s.balance - n })),
+      setSeenHowItWorks: () => setState((s) => ({ ...s, seenHowItWorks: true })),
+      reset: () => {
+        setState(seed());
+        go('/homework');
+      },
+    }),
+    [state, route, toasts]
+  );
+
+  return <C.Provider value={value}>{children}</C.Provider>;
+}
+
+export const costFor = (formats: string[]) => formats.length * CREDIT_PER_FORMAT;

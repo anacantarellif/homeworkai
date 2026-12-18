@@ -1,0 +1,79 @@
+/* Motion previews for each practice type. 4.5s loops, paused when reduced motion is on. */
+.mo {
+  position: relative; height: 118px; border-radius: 10px; overflow: hidden;
+  background: linear-gradient(180deg, #f7f9fc, #eef3f8); border: 1px solid var(--line);
+  display: flex; align-items: center; justify-content: center; font-size: 13px; color: var(--ink);
+}
+.mo * { animation-duration: 4.5s; animation-iteration-count: infinite; animation-timing-function: ease-in-out; }
+.mo.paused * { animation-play-state: paused; }
+.mo .cap { position: absolute; top: 6px; left: 8px; font-size: 10px; font-weight: 700; letter-spacing: .05em; color: #8796a5; }
+.mo .pill { display: inline-flex; align-items: center; justify-content: center; height: 24px; padding: 0 10px; border-radius: 12px; background: #fff; border: 1px solid var(--line-2); font-size: 12px; }
+.mo .ok { color: var(--ok); font-weight: 700; }
+
+/* gap fill */
+.mo-gap .sent { position: absolute; top: 30px; left: 0; right: 0; text-align: center; font-size: 14px; }
+.mo-gap .slot { display: inline-block; min-width: 46px; border-bottom: 2px solid var(--navy-2); text-align: center; position: relative; height: 20px; vertical-align: bottom; }
+.mo-gap .slot b { position: absolute; inset: 0; color: var(--ok); opacity: 0; animation-name: gapIn; }
+.mo-gap .chips { position: absolute; bottom: 18px; left: 0; right: 0; display: flex; gap: 8px; justify-content: center; }
+.mo-gap .fly { animation-name: gapFly; }
+@keyframes gapFly { 0%, 20% { transform: none; opacity: 1; background: #fff; } 30% { background: var(--info-soft); border-color: var(--navy-2); transform: none; opacity: 1; } 50% { transform: translateY(-46px); opacity: 0; } 92% { transform: translateY(-46px); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes gapIn { 0%, 45% { opacity: 0; } 55%, 92% { opacity: 1; } 100% { opacity: 0; } }
+
+/* multiple choice */
+.mo-mc .q { position: absolute; top: 18px; white-space: nowrap; font-weight: 600; font-size: 12px; }
+.mo-mc .opts { position: absolute; top: 44px; display: flex; flex-direction: column; gap: 5px; width: 70%; }
+.mo-mc .o { height: 18px; border-radius: 5px; background: #fff; border: 1px solid var(--line-2); font-size: 11px; padding: 0 8px; display: flex; align-items: center; }
+.mo-mc .o2 { animation-name: mcPick; }
+@keyframes mcPick { 0%, 25% { background: #fff; border-color: var(--line-2); } 35%, 50% { background: var(--info-soft); border-color: var(--navy-2); } 60%, 92% { background: #e3f6ee; border-color: var(--green-lv); } 100% { background: #fff; } }
+.mo-mc .o2 .ok { margin-left: auto; opacity: 0; animation-name: fadeLate; }
+@keyframes fadeLate { 0%, 55% { opacity: 0; } 62%, 92% { opacity: 1; } 100% { opacity: 0; } }
+
+/* dictation */
+.mo-dict .spk { position: absolute; top: 22px; width: 38px; height: 38px; border-radius: 50%; background: var(--navy); color: #fff; display: flex; align-items: center; justify-content: center; }
+.mo-dict .wave { position: absolute; top: 22px; width: 38px; height: 38px; border-radius: 50%; border: 2px solid var(--navy-2); animation-name: ring; }
+.mo-dict .wave.w2 { animation-delay: .3s; }
+@keyframes ring { 0% { transform: scale(1); opacity: .8; } 35% { transform: scale(1.9); opacity: 0; } 100% { transform: scale(1.9); opacity: 0; } }
+.mo-dict .typed { position: absolute; bottom: 20px; height: 26px; width: 78%; background: #fff; border: 1px solid var(--line-2); border-radius: 6px; display: flex; align-items: center; padding: 0 8px; overflow: hidden; }
+.mo-dict .typed span { white-space: nowrap; overflow: hidden; display: inline-block; width: 0; border-right: 2px solid var(--navy-2); animation-name: typing; animation-timing-function: steps(24, end); }
+@keyframes typing { 0%, 35% { width: 0; } 80%, 94% { width: 100%; } 100% { width: 0; } }
+
+/* true or false */
+.mo-tf .st { position: absolute; top: 22px; width: 80%; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 12px; text-align: center; }
+.mo-tf .btns { position: absolute; bottom: 16px; display: flex; gap: 10px; }
+.mo-tf .t { animation-name: tfPick; }
+@keyframes tfPick { 0%, 35% { background: #fff; transform: none; } 42% { transform: scale(.92); } 50%, 92% { background: #e3f6ee; border-color: var(--green-lv); color: var(--ok); transform: none; } 100% { background: #fff; } }
+
+/* vocabulary flip */
+.mo-vocab .card { position: absolute; width: 150px; height: 72px; perspective: 600px; }
+.mo-vocab .inner { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; animation-name: flip; }
+.mo-vocab .face { position: absolute; inset: 0; backface-visibility: hidden; border-radius: 10px; display: flex; align-items: center; justify-content: center; text-align: center; padding: 6px; border: 1px solid var(--line-2); background: #fff; }
+.mo-vocab .front { font-size: 16px; font-weight: 700; color: var(--navy); }
+.mo-vocab .back { transform: rotateY(180deg); font-size: 12px; background: #e3f6ee; border-color: #8fd3b5; }
+@keyframes flip { 0%, 30% { transform: rotateY(0); } 45%, 85% { transform: rotateY(180deg); } 100% { transform: rotateY(360deg); } }
+
+/* presentation */
+.mo-pres .emo { position: absolute; top: 16px; font-size: 34px; animation-name: popIn; }
+.mo-pres .word { position: absolute; top: 62px; font-weight: 700; color: var(--navy); font-size: 15px; animation-name: fadeMid; }
+.mo-pres .ex { position: absolute; top: 86px; font-size: 11px; color: var(--muted); animation-name: slideUp; }
+@keyframes popIn { 0% { transform: scale(.3); opacity: 0; } 12%, 90% { transform: scale(1); opacity: 1; } 100% { opacity: 0; } }
+@keyframes fadeMid { 0%, 18% { opacity: 0; } 28%, 90% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes slideUp { 0%, 35% { opacity: 0; transform: translateY(8px); } 48%, 90% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+
+/* pronunciation */
+.mo-pron .mic { position: absolute; left: 22%; width: 40px; height: 40px; border-radius: 50%; background: var(--bad); color: #fff; display: flex; align-items: center; justify-content: center; animation-name: micPulse; }
+@keyframes micPulse { 0%, 60% { box-shadow: 0 0 0 0 rgba(180,35,40,.4); } 15%, 45% { box-shadow: 0 0 0 10px rgba(180,35,40,0); } 70%, 100% { background: var(--green-lv); } }
+.mo-pron .bars { position: absolute; left: 42%; display: flex; gap: 3px; align-items: center; height: 40px; }
+.mo-pron .bars i { width: 4px; height: 30px; border-radius: 2px; background: var(--navy-2); transform-origin: center; animation-name: bar; }
+.mo-pron .bars i:nth-child(2) { animation-delay: .15s; } .mo-pron .bars i:nth-child(3) { animation-delay: .3s; }
+.mo-pron .bars i:nth-child(4) { animation-delay: .45s; } .mo-pron .bars i:nth-child(5) { animation-delay: .6s; }
+.mo-pron .bars i:nth-child(6) { animation-delay: .2s; } .mo-pron .bars i:nth-child(7) { animation-delay: .35s; }
+@keyframes bar { 0% { transform: scaleY(.2); } 10% { transform: scaleY(1); } 20% { transform: scaleY(.4); } 30% { transform: scaleY(.9); } 40% { transform: scaleY(.3); } 50% { transform: scaleY(.8); } 60%, 100% { transform: scaleY(.15); } }
+.mo-pron .res { position: absolute; bottom: 14px; opacity: 0; animation-name: fadeLate; }
+.mo-pron .sent { position: absolute; top: 12px; font-size: 12px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .mo * { animation: none !important; }
+  .mo-gap .slot b, .mo-mc .o2 .ok, .mo-pres .word, .mo-pres .ex, .mo-pron .res { opacity: 1; }
+  .mo-gap .fly { opacity: .35; }
+  .mo-dict .typed span { width: 100%; }
+}

@@ -1,0 +1,146 @@
+import { useEffect, useState } from 'react';
+import { Question, practiceName } from '../data';
+import { Icon, speak } from './ui';
+
+const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9 ]/g, '').replace(/\s+/g, ' ').trim();
+
+// Interactive "student view". Used before publishing, so the teacher sees exactly what the student gets.
+export default function PhonePreview({ questions, title, index, onIndex, lang = 'en-US' }: { questions: Question[]; title: string; index: number; onIndex: (i: number) => void; lang?: string }) {
+  const [sel, setSel] = useState<string | null>(null);
+  const [typed, setTyped] = useState('');
+  const [checked, setChecked] = useState(false);
+  const [rec, setRec] = useState<'idle' | 'rec' | 'done'>('idle');
+  const [score, setScore] = useState<Record<string, boolean>>({});
+
+  useEffect(() => { setSel(null); setTyped(''); setChecked(false); setRec('idle'); }, [index, questions[index]?.id]);
+
+  const done = index >= questions.length;
+  const q = questions[index];
+
+  if (!questions.length) {
+    return <div className="phone"><div className="muted" style={{ margin: 'auto', textAlign: 'center' }}>No questions yet.</div></div>;
+  }
+
+  if (done) {
+    const right = Object.values(score).filter(Boolean).length;
+    return (
+      <div className="phone" style={{ alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
+        <div style={{ fontSize: 48 }}>🎉</div>
+        <div className="strong" style={{ fontSize: 18 }}>Homework complete!</div>
+        <div className="muted">{right} of {questions.filter((x) => x.type !== 'presentation').length} correct</div>
+        <button className="btn primary" onClick={() => { setScore({}); onIndex(0); }}>Start again</button>
+      </div>
+    );
+  }
+
+  const isRight = (() => {
+    if (q.type === 'dictation') return norm(typed) === norm(q.answer || q.prompt);
+    if (q.type === 'pronunciation') return rec === 'done';
+    if (q.type === 'presentation') return true;
+    return sel === q.answer;
+  })();
+
+  const canCheck = q.type === 'presentation' || q.type === 'pronunciation' ? rec === 'done' || q.type === 'presentation' : q.type === 'dictation' ? typed.trim().length > 0 : !!sel;
+
+  const check = () => {
+    if (q.type === 'presentation') { next(); return; }
+    setChecked(true);
+    setScore((s) => ({ ...s, [q.id]: isRight }));
+  };
+  const next = () => onIndex(index + 1);
+
+  const gapParts = q.prompt.split('___');
+
+  return (
+    <div className="phone" aria-label="Student preview">
+      <div className="spread small muted">
+        <span className="strong" style={{ color: 'var(--navy)' }}>{title}</span>
+        <span>{index + 1}/{questions.length}</span>
+      </div>
+      <div className="progress"><span style={{ width: `${(index / questions.length) * 100}%`, background: 'var(--green-lv)' }} /></div>
+      <div className="small muted" style={{ textTransform: 'uppercase', letterSpacing: '.05em', fontWeight: 700 }}>{practiceName(q.type)}</div>
+
+      <div className="col grow" style={{ gap: 12 }}>
+        {q.type === 'gap' && (
+          <>
+            <div className="small muted">Complete the sentence.</div>
+            <div style={{ fontSize: 18, lineHeight: 1.6 }}>
+              {gapParts[0]}
+              <span style={{ display: 'inline-block', minWidth: 60, borderBottom: '2px solid var(--navy-2)', textAlign: 'center', color: checked ? (isRight ? 'var(--ok)' : 'var(--bad)') : 'var(--navy)', fontWeight: 700 }}>{sel ?? '\u00a0'}</span>
+              {gapParts[1]}
+            </div>
+            <div className="row">
+              {q.options?.map((o) => (
+                <button key={o} className={'chip' + (sel === o ? ' on' : '')} disabled={checked} onClick={() => setSel(o)}>{o}</button>
+              ))}
+            </div>
+          </>
+        )}
+
+        {(q.type === 'mc' || q.type === 'vocab' || q.type === 'tf') && (
+          <>
+            <div className="small muted">{q.type === 'vocab' ? 'What does this word mean?' : q.type === 'tf' ? 'True or false?' : 'Choose the correct answer.'}</div>
+            <div style={{ fontSize: q.type === 'vocab' ? 24 : 17, fontWeight: q.type === 'vocab' ? 700 : 500, color: q.type === 'vocab' ? 'var(--navy)' : undefined }}>{q.prompt}</div>
+            <div className={q.type === 'tf' ? 'grid-2' : 'col'}>
+              {q.options?.map((o) => {
+                const st = checked ? (o === q.answer ? ' right' : o === sel ? ' wrong' : '') : sel === o ? ' sel' : '';
+                return (
+                  <button key={o} className={'answer' + st} disabled={checked} onClick={() => setSel(o)} style={{ textAlign: 'left' }}>{o}</button>
+                );
+              })}
+            </div>
+          </>
+        )}
+
+        {q.type === 'dictation' && (
+          <>
+            <div className="small muted">Listen and type what you hear.</div>
+            <button className="btn primary lg" style={{ alignSelf: 'center', borderRadius: 30 }} onClick={() => speak(q.prompt, lang)}>
+              <Icon name="sound" /> Play
+            </button>
+            <textarea className="textarea" placeholder="Type here…" value={typed} disabled={checked} onChange={(e) => setTyped(e.target.value)} />
+            {checked && !isRight && <div className="small"><span className="muted">Correct: </span>{q.prompt}</div>}
+          </>
+        )}
+
+        {q.type === 'pronunciation' && (
+          <>
+            <div className="small muted">Read the sentence aloud.</div>
+            <div style={{ fontSize: 18, fontWeight: 600 }}>{q.prompt}</div>
+            <button className="link-btn small" style={{ alignSelf: 'flex-start' }} onClick={() => speak(q.prompt, lang)}>▶ Listen first</button>
+            <button
+              className="btn lg"
+              style={{ alignSelf: 'center', borderRadius: 40, width: 80, height: 80, background: rec === 'rec' ? 'var(--bad)' : rec === 'done' ? 'var(--green-lv)' : '#fff', color: rec === 'idle' ? 'var(--bad)' : '#fff', borderColor: rec === 'done' ? 'var(--green-lv)' : 'var(--bad)' }}
+              aria-label={rec === 'rec' ? 'Recording' : 'Record'}
+              disabled={checked}
+              onClick={() => { setRec('rec'); setTimeout(() => setRec('done'), 1600); }}
+            >
+              {rec === 'rec' ? <span className="spinner" /> : <Icon name={rec === 'done' ? 'check' : 'mic'} size={26} />}
+            </button>
+            <div className="small muted" style={{ textAlign: 'center' }}>{rec === 'idle' ? 'Tap to record (simulated)' : rec === 'rec' ? 'Listening…' : 'Recorded'}</div>
+          </>
+        )}
+
+        {q.type === 'presentation' && (
+          <div className="col" style={{ alignItems: 'center', textAlign: 'center', gap: 10, marginTop: 20 }}>
+            <div style={{ fontSize: 64 }}>{q.extra}</div>
+            <div style={{ fontSize: 26, fontWeight: 700, color: 'var(--navy)' }}>{q.prompt}</div>
+            <button className="link-btn" onClick={() => speak(q.prompt, lang)}>▶ Listen</button>
+            <div className="muted">“{q.example}”</div>
+          </div>
+        )}
+      </div>
+
+      {checked && (
+        <div className={'banner ' + (isRight ? 'ok' : 'bad')} role="status">
+          <Icon name={isRight ? 'check' : 'x'} /> {isRight ? (q.type === 'pronunciation' ? 'Great pronunciation!' : 'Correct!') : `Not quite. Answer: ${q.answer}`}
+        </div>
+      )}
+      {checked || q.type === 'presentation' ? (
+        <button className="btn primary lg" onClick={next}>{index === questions.length - 1 ? 'Finish' : 'Next'}</button>
+      ) : (
+        <button className="btn primary lg" disabled={!canCheck} onClick={check}>Check</button>
+      )}
+    </div>
+  );
+}

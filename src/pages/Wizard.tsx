@@ -1,0 +1,376 @@
+import { useEffect, useMemo, useState } from 'react';
+import { GRAMMAR_BY_LEVEL, LEVELS, Level, PRACTICES, PracticeType, TOPIC_SUGGESTIONS, VOICES, practiceName } from '../data';
+import { suggestedVocab } from '../generator';
+import { costFor, go, useApp } from '../store';
+import { Avatar, Icon, LevelBadge, PageHeader, Stepper, speak } from '../components/ui';
+import PracticeMotion from '../components/PracticeMotion';
+
+const STEPS = ['For whom', 'What to practise', 'Formats'];
+
+export default function Wizard() {
+  const { route, students, groups, student, group, exercise, balance, startGeneration } = useApp();
+  const q = route.query;
+  const like = exercise(q.like);
+  const pre = student(q.student ?? like?.forStudentId);
+
+  const [step, setStep] = useState(0);
+  const [target, setTarget] = useState<'student' | 'group' | 'none'>(q.group || like?.forGroupId ? 'group' : 'student');
+  const [sid, setSid] = useState<string | undefined>(pre?.id);
+  const [gid, setGid] = useState<string | undefined>(q.group ?? like?.forGroupId);
+  const [personalize, setPersonalize] = useState(true);
+  const [level, setLevel] = useState<Level | ''>(pre?.level ?? like?.level ?? '');
+  const [goal, setGoal] = useState(q.goal ?? like?.goal ?? 'Practise');
+  const [source, setSource] = useState<'topic' | 'text' | 'pdf'>('topic');
+  const [topic, setTopic] = useState(q.topic ?? like?.topic ?? '');
+  const [text, setText] = useState('');
+  const [pdf, setPdf] = useState('');
+  const [grammar, setGrammar] = useState<string[]>(q.grammar ? [q.grammar] : like?.grammar ?? []);
+  const [grammarInput, setGrammarInput] = useState('');
+  const [vocab, setVocab] = useState<string[]>(like?.vocab ?? []);
+  const [vocabInput, setVocabInput] = useState('');
+  const [formats, setFormats] = useState<PracticeType[]>((q.practice?.split(',') as PracticeType[]) ?? like?.formats ?? []);
+  const [counts, setCounts] = useState<Partial<Record<PracticeType, number>>>(like?.counts ?? {});
+  const [voice, setVoice] = useState(like?.voice ?? 'us-f');
+  const [errors, setErrors] = useState<string[]>([]);
+
+  const s = target === 'student' ? student(sid) : undefined;
+  const g = target === 'group' ? group(gid) : undefined;
+
+  // auto-fill level from the student or group
+  useEffect(() => { if (s) setLevel(s.level); }, [sid, target]);
+  useEffect(() => { if (g) setLevel(g.level); }, [gid, target]);
+
+  const vocabSuggestions = useMemo(() => suggestedVocab(topic, source === 'text' ? text : pdf), [topic, text, pdf, source]);
+  const subject = source === 'topic' ? topic.trim() : source === 'text' ? 'Your text' : pdf ? pdf.replace(/\.pdf$/i, '') : '';
+  const cost = costFor(formats);
+  const totalQ = formats.reduce((a, f) => a + (counts[f] ?? 5), 0);
+  const hasAudio = formats.some((f) => PRACTICES.find((p) => p.id === f)?.audio);
+  const rawTitle = [source === 'topic' ? topic.trim() : subject, grammar[0]].filter(Boolean).join(' — ') || 'Untitled exercise';
+  const autoTitle = rawTitle.charAt(0).toUpperCase() + rawTitle.slice(1);
+
+  const validate = (i: number) => {
+    const e: string[] = [];
+    if (i === 0) {
+      if (target === 'student' && !sid) e.push('Choose a student, or select “No one yet”.');
+      if (target === 'group' && !gid) e.push('Choose a group.');
+      if (!level) e.push('Choose a level.');
+    }
+    if (i === 1) {
+      if (source === 'topic' && !topic.trim()) e.push('Write a topic or pick a suggestion.');
+      if (source === 'text' && text.trim().length < 40) e.push('Paste a text with at least 40 characters.');
+      if (source === 'pdf' && !pdf) e.push('Upload a PDF.');
+    }
+    if (i === 2 && !formats.length) e.push('Choose at least one format.');
+    return e;
+  };
+  const goStep = (i: number) => {
+    for (let k = 0; k < i; k++) {
+      const e = validate(k);
+      if (e.length) { setStep(k); setErrors(e); return; }
+    }
+    setErrors([]);
+    setStep(i);
+  };
+
+  const submit = () => {
+    const e = [0, 1, 2].flatMap(validate);
+    if (e.length) { goStep(2); setErrors(validate(2).length ? validate(2) : e); return; }
+    if (cost > balance) return;
+    const id = startGeneration({
+      title: autoTitle,
+      forStudentId: target === 'student' ? sid : undefined,
+      forGroupId: target === 'group' ? gid : undefined,
+      level: level as Level,
+      topic: source === 'topic' ? topic.trim() : subject + ' ' + text.slice(0, 200),
+      grammar, vocab, goal,
+      formats, counts: Object.fromEntries(formats.map((f) => [f, counts[f] ?? 5])),
+      voice, cost, personalized: !!s && personalize, source,
+    });
+    go(`/ai/${id}/generating`);
+  };
+
+  const toggle = <T,>(arr: T[], v: T) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
+  const fromLabel = q.from === 'recommendation' ? `Pre-filled from ${pre?.name.split(' ')[0]}’s difficulties` : q.from === 'trail' ? `Pre-filled to review the trail ${pre?.name.split(' ')[0]} just completed` : q.from === 'library' ? 'Pre-filled from your library search' : like ? `Same settings as “${like.title}”` : '';
+
+  return (
+    <>
+      <PageHeader title="Create AI Exercise" crumbs={[{ label: 'AI Exercises', to: '/ai' }, { label: 'Create' }]} />
+      <div className="page" style={{ paddingBottom: 100 }}>
+        <ol className="stepper" aria-label="Steps">
+          {STEPS.map((t, i) => (
+            <li key={t} className="row" style={{ gap: 6 }}>
+              {i > 0 && <span className="line" />}
+              <button className={i === step ? 'current' : i < step ? 'done' : ''} aria-current={i === step ? 'step' : undefined} onClick={() => goStep(i)}>
+                <span className="dot">{i < step ? '✓' : i + 1}</span> {t}
+              </button>
+            </li>
+          ))}
+        </ol>
+
+        {fromLabel && (
+          <div className="banner ai small"><Icon name="spark" size={16} /> {fromLabel}. You can change anything.</div>
+        )}
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 300px', gap: 20, alignItems: 'start' }}>
+          <div className="col" style={{ gap: 18 }}>
+            {errors.length > 0 && (
+              <div className="banner bad" role="alert"><Icon name="alert" /> {errors.join(' ')}</div>
+            )}
+
+            {/* ---------- STEP 1 ---------- */}
+            {step === 0 && (
+              <section className="card pad col" style={{ gap: 18 }}>
+                <div>
+                  <h2 className="section-title">Who is this exercise for?</h2>
+                  <div className="hint">We use their level, goal and difficulties to personalise the questions.</div>
+                </div>
+                <div className="segmented" role="radiogroup" aria-label="Exercise for" style={{ alignSelf: 'flex-start' }}>
+                  {([['student', 'A student'], ['group', 'A group'], ['none', 'No one yet']] as const).map(([k, l]) => (
+                    <button key={k} role="radio" aria-checked={target === k} className={target === k ? 'on' : ''} onClick={() => { setTarget(k); setErrors([]); }}>{l}</button>
+                  ))}
+                </div>
+
+                {target === 'student' && (
+                  <div className="grid-3" role="radiogroup" aria-label="Student">
+                    {students.map((st) => (
+                      <button key={st.id} role="radio" aria-checked={sid === st.id} className={'pick' + (sid === st.id ? ' on' : '')} onClick={() => { setSid(st.id); setErrors([]); }} style={{ flexDirection: 'row', alignItems: 'center' }}>
+                        <Avatar name={st.name} color={st.color} />
+                        <span className="col grow" style={{ gap: 0 }}>
+                          <span className="strong">{st.name}</span>
+                          <span className="hint">{st.level} · {st.goal}</span>
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {target === 'group' && (
+                  <div className="grid-3" role="radiogroup" aria-label="Group">
+                    {groups.map((gr) => (
+                      <button key={gr.id} role="radio" aria-checked={gid === gr.id} className={'pick' + (gid === gr.id ? ' on' : '')} onClick={() => { setGid(gr.id); setErrors([]); }}>
+                        <span className="row"><Icon name="users" /><span className="strong">{gr.name}</span></span>
+                        <span className="hint">{gr.level} · {gr.studentIds.length} students</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {target === 'none' && <div className="banner info small"><Icon name="info" size={16} /> The exercise goes to your AI Exercises. You can send it to anyone later.</div>}
+
+                {s && (
+                  <div className="card" style={{ padding: 14, background: '#fbfaff', borderColor: 'var(--ai-line)' }}>
+                    <label className="row" style={{ cursor: 'pointer', flexWrap: 'nowrap' }}>
+                      <input type="checkbox" checked={personalize} onChange={(e) => setPersonalize(e.target.checked)} style={{ width: 18, height: 18 }} />
+                      <span className="strong">Personalise with {s.name.split(' ')[0]}’s profile</span>
+                    </label>
+                    {personalize && (
+                      <div className="col small" style={{ marginTop: 10, gap: 6 }}>
+                        <div><span className="muted">Goal: </span>{s.goal}</div>
+                        <div><span className="muted">Interests: </span>{s.interests.join(', ')}</div>
+                        <div className="row" style={{ gap: 6 }}>
+                          <span className="muted">Needs help with:</span>
+                          {s.difficulties.map((d) => (
+                            <button key={d.label} className="chip dashed" style={{ height: 26 }} onClick={() => { if (d.grammar) setGrammar((x) => (x.includes(d.grammar!) ? x : [...x, d.grammar!])); if (d.topic && !topic) setTopic(d.topic); setFormats((f) => Array.from(new Set([...f, ...d.practice]))); }}>
+                              + {d.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                <div className="field">
+                  <span className="label" id="lvl">Level</span>
+                  <div className="row" role="radiogroup" aria-labelledby="lvl" style={{ gap: 6 }}>
+                    {LEVELS.map((l) => (
+                      <button key={l} role="radio" aria-checked={level === l} className={'chip' + (level === l ? ' on' : '')} onClick={() => { setLevel(l); setErrors([]); }}>{l}</button>
+                    ))}
+                    {(s || g) && <span className="hint">From {s ? s.name.split(' ')[0] + '’s profile' : 'the group'}</span>}
+                  </div>
+                </div>
+              </section>
+            )}
+
+            {/* ---------- STEP 2 ---------- */}
+            {step === 1 && (
+              <section className="card pad col" style={{ gap: 20 }}>
+                <div>
+                  <h2 className="section-title">What should {s ? s.name.split(' ')[0] : 'the student'} practise?</h2>
+                  <div className="hint">Write anything — a topic, a situation, a grammar point. Or start from a text.</div>
+                </div>
+
+                <div className="field">
+                  <span className="label">Goal of this exercise</span>
+                  <div className="segmented" role="radiogroup" aria-label="Goal" style={{ alignSelf: 'flex-start' }}>
+                    {['Introduce', 'Practise', 'Review'].map((k) => (
+                      <button key={k} role="radio" aria-checked={goal === k} className={goal === k ? 'on' : ''} onClick={() => setGoal(k)}>
+                        {k === 'Introduce' ? 'Introduce new content' : k}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="field">
+                  <span className="label">Start from</span>
+                  <div className="segmented" role="radiogroup" aria-label="Start from" style={{ alignSelf: 'flex-start' }}>
+                    {([['topic', 'A topic'], ['text', 'A text I paste'], ['pdf', 'A PDF']] as const).map(([k, l]) => (
+                      <button key={k} role="radio" aria-checked={source === k} className={source === k ? 'on' : ''} onClick={() => { setSource(k); setErrors([]); }}>{l}</button>
+                    ))}
+                  </div>
+                </div>
+
+                {source === 'topic' && (
+                  <div className="field">
+                    <label htmlFor="topic">Topic</label>
+                    <input id="topic" className="input" placeholder="E.g. ordering coffee in Toronto, a job interview at a tech company…" value={topic} onChange={(e) => { setTopic(e.target.value); setErrors([]); }} />
+                    {s && personalize && (
+                      <div className="row" style={{ gap: 6 }}>
+                        <span className="hint">From {s.name.split(' ')[0]}’s interests:</span>
+                        {s.interests.map((t) => <button key={t} className={'chip' + (topic === t ? ' on' : '')} style={{ height: 28 }} onClick={() => setTopic(t)}>{t}</button>)}
+                      </div>
+                    )}
+                    <div className="row" style={{ gap: 6 }}>
+                      <span className="hint">Popular:</span>
+                      {TOPIC_SUGGESTIONS.filter((t) => !(s && personalize && s.interests.includes(t))).map((t) => <button key={t} className={'chip' + (topic === t ? ' on' : '')} style={{ height: 28 }} onClick={() => { setTopic(t); setErrors([]); }}>{t}</button>)}
+                    </div>
+                  </div>
+                )}
+                {source === 'text' && (
+                  <div className="field">
+                    <label htmlFor="ptext">Your text</label>
+                    <textarea id="ptext" className="textarea" style={{ minHeight: 150 }} placeholder="Paste an article, a dialogue, notes from class…" value={text} onChange={(e) => { setText(e.target.value); setErrors([]); }} />
+                    <div className="hint">{text.trim().length} characters · questions will be about this text.</div>
+                  </div>
+                )}
+                {source === 'pdf' && (
+                  <div className="field">
+                    <span className="label">PDF</span>
+                    <label className="card col" style={{ alignItems: 'center', padding: 24, borderStyle: 'dashed', cursor: 'pointer', gap: 6 }}>
+                      <Icon name="upload" size={24} />
+                      <span className="strong">{pdf || 'Choose a PDF'}</span>
+                      <span className="hint">Up to 10 pages · prototype: content is simulated</span>
+                      <input type="file" accept="application/pdf" className="sr-only" onChange={(e) => { setPdf(e.target.files?.[0]?.name ?? ''); setErrors([]); }} />
+                    </label>
+                  </div>
+                )}
+
+                <div className="field">
+                  <span className="label">Grammar focus <span className="muted" style={{ fontWeight: 400 }}>(optional)</span></span>
+                  <div className="row" style={{ gap: 6 }}>
+                    {Array.from(new Set([...grammar, ...(level ? GRAMMAR_BY_LEVEL[level] : [])])).map((gm) => (
+                      <button key={gm} className={'chip' + (grammar.includes(gm) ? ' on' : '')} aria-pressed={grammar.includes(gm)} onClick={() => setGrammar((x) => toggle(x, gm))}>{gm}</button>
+                    ))}
+                    <form className="row" style={{ gap: 4 }} onSubmit={(e) => { e.preventDefault(); if (grammarInput.trim()) { setGrammar((x) => [...x, grammarInput.trim()]); setGrammarInput(''); } }}>
+                      <input className="input" style={{ height: 32, width: 170 }} placeholder="Other grammar…" aria-label="Add another grammar point" value={grammarInput} onChange={(e) => setGrammarInput(e.target.value)} />
+                    </form>
+                  </div>
+                  <div className="hint">Suggestions for {level || 'the level'}. Leave empty to practise the topic in general.</div>
+                </div>
+
+                <div className="field">
+                  <span className="label">Vocabulary <span className="muted" style={{ fontWeight: 400 }}>(optional)</span></span>
+                  <div className="row" style={{ gap: 6 }}>
+                    {Array.from(new Set([...vocab, ...((source === 'topic' ? topic : text || pdf) ? vocabSuggestions : [])])).map((v) => (
+                      <button key={v} className={'chip' + (vocab.includes(v) ? ' on' : '')} aria-pressed={vocab.includes(v)} onClick={() => setVocab((x) => toggle(x, v))}>{v}</button>
+                    ))}
+                    <form className="row" style={{ gap: 4 }} onSubmit={(e) => { e.preventDefault(); const w = vocabInput.trim(); if (w) { setVocab((x) => (x.includes(w) ? x : [...x, w])); setVocabInput(''); } }}>
+                      <input className="input" style={{ height: 32, width: 170 }} placeholder="Add a word + Enter" aria-label="Add a word" value={vocabInput} onChange={(e) => setVocabInput(e.target.value)} />
+                    </form>
+                  </div>
+                  <div className="hint">{topic || text || pdf ? 'Suggested from the topic — click to include.' : 'Write a topic to see suggestions.'}</div>
+                </div>
+              </section>
+            )}
+
+            {/* ---------- STEP 3 ---------- */}
+            {step === 2 && (
+              <section className="card pad col" style={{ gap: 18 }}>
+                <div>
+                  <h2 className="section-title">How should {s ? s.name.split(' ')[0] : 'the student'} practise?</h2>
+                  <div className="hint">Pick one or more formats — they can be mixed in the same exercise. Each format costs 1 credit.</div>
+                </div>
+                <div className="grid-3" role="group" aria-label="Practice formats">
+                  {PRACTICES.map((p) => {
+                    const on = formats.includes(p.id);
+                    return (
+                      <div key={p.id} className={'pick' + (on ? ' on' : '')} style={{ cursor: 'default', padding: 10 }}>
+                        <button onClick={() => { setFormats((f) => toggle(f, p.id)); setErrors([]); }} aria-pressed={on} style={{ all: 'unset', cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 8 }}>
+                          <PracticeMotion type={p.id} />
+                          <span className="spread">
+                            <span className="strong">{p.name}</span>
+                            <span style={{ width: 22, height: 22, borderRadius: 6, border: '2px solid ' + (on ? 'var(--navy)' : 'var(--line-2)'), background: on ? 'var(--navy)' : '#fff', color: '#fff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 13 }}>{on ? '✓' : ''}</span>
+                          </span>
+                          <span className="hint" style={{ fontWeight: 600, color: 'var(--navy-2)' }}>{p.skill}</span>
+                          <span className="small muted">{p.desc}</span>
+                        </button>
+                        {on && (
+                          <div className="spread" style={{ borderTop: '1px solid var(--line)', paddingTop: 8 }}>
+                            <span className="small">Questions</span>
+                            <Stepper label={`${p.name} questions`} value={counts[p.id] ?? 5} onChange={(n) => setCounts((c) => ({ ...c, [p.id]: n }))} />
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {hasAudio && (
+                  <div className="field">
+                    <span className="label">Voice for the audio</span>
+                    <div className="grid-2">
+                      {VOICES.map((v) => (
+                        <div key={v.id} className={'pick' + (voice === v.id ? ' on' : '')} style={{ flexDirection: 'row', alignItems: 'center', padding: 10 }}>
+                          <button className="icon-btn" aria-label={`Play ${v.label}`} onClick={() => speak('Hi! I will read the sentences in your exercise.', v.lang)}><Icon name="play" size={14} /></button>
+                          <button style={{ all: 'unset', cursor: 'pointer', flex: 1 }} aria-pressed={voice === v.id} onClick={() => setVoice(v.id)}>{v.label}</button>
+                          {voice === v.id && <Icon name="check" />}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </section>
+            )}
+          </div>
+
+          {/* ---------- SUMMARY ---------- */}
+          <aside className="card pad col" style={{ gap: 12, position: 'sticky', top: 16 }} aria-label="Summary">
+            <div className="strong" style={{ color: 'var(--navy)' }}>Summary</div>
+            <Row k="For">{s ? <span className="row" style={{ gap: 6 }}><Avatar name={s.name} color={s.color} size={20} />{s.name}</span> : g ? g.name : target === 'none' ? 'No one yet' : '—'}</Row>
+            <Row k="Level">{level ? <LevelBadge level={level} /> : '—'}</Row>
+            <Row k="Goal">{goal}</Row>
+            <Row k={source === 'topic' ? 'Topic' : 'Source'}>{subject || '—'}</Row>
+            {grammar.length > 0 && <Row k="Grammar">{grammar.join(', ')}</Row>}
+            {vocab.length > 0 && <Row k="Vocabulary">{vocab.length} words</Row>}
+            <Row k="Formats">{formats.length ? formats.map(practiceName).join(', ') : '—'}</Row>
+            {formats.length > 0 && <Row k="Questions">{totalQ}</Row>}
+            <hr style={{ border: 0, borderTop: '1px solid var(--line)', width: '100%', margin: 0 }} />
+            <div className="spread"><span className="strong">Cost</span><span className="strong" style={{ color: 'var(--ai)' }}>{cost} credit{cost === 1 ? '' : 's'}</span></div>
+            <div className="hint">{formats.length} format{formats.length === 1 ? '' : 's'} × 1 credit <span className="badge pending">to confirm</span>. Editing and regenerating single questions is free. If generation fails, credits come back.</div>
+            <div className="spread small"><span className="muted">Balance after</span><span>{(balance - cost).toLocaleString('en-US')}</span></div>
+            {cost > balance && <div className="banner bad small">Not enough credits.</div>}
+          </aside>
+        </div>
+      </div>
+
+      <div className="footer-bar">
+        <button className="btn" onClick={() => (step === 0 ? history.back() : goStep(step - 1))}><Icon name="back" size={16} /> {step === 0 ? 'Cancel' : 'Back'}</button>
+        <span className="muted small">Step {step + 1} of 3</span>
+        {step < 2 ? (
+          <button className="btn primary" onClick={() => { const e = validate(step); if (e.length) setErrors(e); else goStep(step + 1); }}>
+            Next: {STEPS[step + 1]} <Icon name="chevron" size={16} />
+          </button>
+        ) : (
+          <button className="btn primary" style={{ background: 'var(--ai)', borderColor: 'var(--ai)' }} disabled={cost > balance} onClick={submit}>
+            <Icon name="spark" /> Generate · {cost} credit{cost === 1 ? '' : 's'}
+          </button>
+        )}
+      </div>
+    </>
+  );
+}
+
+const Row = ({ k, children }: { k: string; children: React.ReactNode }) => (
+  <div className="spread small" style={{ alignItems: 'flex-start', flexWrap: 'nowrap' }}>
+    <span className="muted" style={{ flex: 'none' }}>{k}</span>
+    <span style={{ textAlign: 'right', minWidth: 0 }}>{children}</span>
+  </div>
+);
