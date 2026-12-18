@@ -10,7 +10,9 @@ import AiList from './pages/AiList';
 import Wizard from './pages/Wizard';
 import Generating from './pages/Generating';
 import Review from './pages/Review';
-import Start, { Soon } from './pages/Start';
+import Start, { Guide, Soon } from './pages/Start';
+import LessonSummary from './pages/Lesson';
+import Planner from './pages/Planner';
 
 function Router() {
   const { route } = useApp();
@@ -26,6 +28,9 @@ function Router() {
   else if (a === 'ai' && b) page = <Review key={b} />;
   else if (a === 'ai') page = <AiList />;
   else if (a === 'start') page = <Start />;
+  else if (a === 'guide') page = <Guide />;
+  else if (a === 'planner') page = <Planner />;
+  else if (a === 'lessons' && b) page = <LessonSummary key={key} />;
   else page = <Soon />;
   return page;
 }
@@ -38,6 +43,7 @@ function App() {
         <Router />
       </main>
       <Toasts />
+      <a href="#/guide" className="btn sm" style={{ position: 'fixed', left: 256, bottom: 16, zIndex: 50, background: '#fff8e6', borderColor: '#e0b44c', color: '#7a5200' }}>Protótipo: guia e controles</a>
     </div>
   );
 }

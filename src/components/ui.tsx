@@ -165,14 +165,38 @@ export function PageHeader({ title, crumbs, actions, sub }: { title: React.React
   );
 }
 
+export function BuyCredits({ onClose }: { onClose: () => void }) {
+  const { buy, toast, balance } = useApp();
+  const packs = [{ n: 50, ex: '≈ 25 exercises' }, { n: 200, ex: '≈ 100 exercises' }, { n: 500, ex: '≈ 250 exercises' }];
+  const [sel, setSel] = useState(200);
+  return (
+    <Modal title="Buy AI credits" onClose={onClose} width={560} footer={<><span className="hint grow">Prices and packs <span className="badge pending">to confirm · P8</span></span><button className="btn" onClick={onClose}>Cancel</button><button className="btn primary" onClick={() => { buy(sel); toast({ tone: 'ok', text: `${sel} credits added (simulated). Balance: ${(balance + sel).toLocaleString('en-US')}.` }); onClose(); }}>Buy {sel} credits</button></>}>
+      <div className="muted small">An exercise with 2 formats uses 2 credits. Editing, regenerating single questions and sending are free.</div>
+      <div className="grid-3" role="radiogroup" aria-label="Credit pack">
+        {packs.map((p) => (
+          <button key={p.n} role="radio" aria-checked={sel === p.n} className={'pick' + (sel === p.n ? ' on' : '')} onClick={() => setSel(p.n)} style={{ alignItems: 'center', textAlign: 'center' }}>
+            <span style={{ fontSize: 22, fontWeight: 700, color: 'var(--navy)' }}>{p.n}</span>
+            <span className="small">credits</span>
+            <span className="hint">{p.ex}</span>
+          </button>
+        ))}
+      </div>
+    </Modal>
+  );
+}
+
+export const LOW_BALANCE = 10;
+
 export function CreditsPill() {
   const { balance } = useApp();
   const [how, setHow] = useState(false);
+  const [buyOpen, setBuyOpen] = useState(false);
+  const low = balance < LOW_BALANCE;
   return (
     <>
       <Menu
         trigger={(t) => (
-          <button className="btn ai" onClick={t} aria-label={`AI credits: ${balance}`}>
+          <button className="btn ai" onClick={t} aria-label={`AI credits: ${balance}`} style={low ? { borderColor: 'var(--warn)', color: 'var(--warn)', background: 'var(--warn-soft)' } : undefined}>
             <Icon name="coin" /> {balance.toLocaleString('en-US')} credits
           </button>
         )}
@@ -185,11 +209,14 @@ export function CreditsPill() {
             <div className="spread"><span className="muted">Regenerating 1 question</span><span>Free</span></div>
             <div className="spread"><span className="muted">If generation fails</span><span>Refunded</span></div>
             <hr style={{ border: 0, borderTop: '1px solid var(--line)', width: '100%' }} />
+            {low && <div className="banner warn small">Low balance — enough for {balance} format{balance === 1 ? '' : 's'}.</div>}
+            <button className="btn sm primary" onClick={() => { close(); setBuyOpen(true); }}>Buy credits</button>
             <button className="btn sm" onClick={() => { close(); setHow(true); }}>How AI Exercises work</button>
           </div>
         )}
       </Menu>
       {how && <HowItWorks onClose={() => setHow(false)} />}
+      {buyOpen && <BuyCredits onClose={() => setBuyOpen(false)} />}
     </>
   );
 }

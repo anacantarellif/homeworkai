@@ -86,6 +86,8 @@ export default function Library() {
           refId={send.id}
           title={send.title}
           presetStudents={sid ? [sid] : []}
+          presetDue={route.query.due ? Number(route.query.due) : undefined}
+          origin={route.query.due ? 'planner' : 'library'}
           onClose={() => setSend(null)}
           onSent={(id) => go(`/homework?sent=${id}`)}
         />

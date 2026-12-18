@@ -81,6 +81,11 @@ export default function AiList() {
                     {e.status === 'draft' && <button className="btn sm primary" onClick={open}>Review</button>}
                     {e.status === 'published' && <button className="btn sm primary" onClick={() => setSend(e)}><Icon name="send" size={14} /> Send</button>}
                     {(e.status === 'generating' || e.status === 'failed') && <button className="btn sm" onClick={open}>See status</button>}
+                    {(e.status === 'draft' || e.status === 'published') && (
+                      <button className="btn sm" title="Free — makes an editable copy" onClick={() => { const id = duplicateExercise(e.id); toast({ tone: 'ok', text: 'Copy created as a draft. No credits used.', action: { label: 'Open', to: `/ai/${id}` } }); }}>
+                        <Icon name="copy" size={14} /> Duplicate
+                      </button>
+                    )}
                     <Menu trigger={(t) => <button className="icon-btn" aria-label={`More actions for ${e.title}`} onClick={t}><Icon name="dots" /></button>}>
                       {(close) => (
                         <>
@@ -94,9 +99,6 @@ export default function AiList() {
                               </button>
                             </>
                           )}
-                          <button onClick={() => { close(); const id = duplicateExercise(e.id); toast({ tone: 'ok', text: 'Copy created as a draft. No credits used.', action: { label: 'Open', to: `/ai/${id}` } }); }}>
-                            <span className="strong">Duplicate</span><span className="hint">Free — makes an editable copy</span>
-                          </button>
                           <button onClick={() => { close(); go(`/ai/new?like=${e.id}`); }}>
                             <span className="strong">Create a new one like this</span><span className="hint">Same settings, new questions (uses credits)</span>
                           </button>
@@ -116,7 +118,7 @@ export default function AiList() {
 
       {how && <HowItWorks onClose={() => { setHow(false); setSeenHowItWorks(); }} />}
       {send && (
-        <SendDrawer kind="ai" refId={send.id} title={send.title} presetStudents={send.forStudentId ? [send.forStudentId] : []} presetGroup={send.forGroupId} onClose={() => setSend(null)} onSent={(id) => { updateExercise(send.id, { status: 'published' }); go(`/homework?sent=${id}`); }} />
+        <SendDrawer kind="ai" origin={send.origin} presetDue={send.dueHint} refId={send.id} title={send.title} presetStudents={send.forStudentId ? [send.forStudentId] : []} presetGroup={send.forGroupId} onClose={() => setSend(null)} onSent={(id) => { updateExercise(send.id, { status: 'published' }); go(`/homework?sent=${id}`); }} />
       )}
       {del && (
         <Modal title="Delete this exercise?" onClose={() => setDel(null)} footer={<><button className="btn" onClick={() => setDel(null)}>Cancel</button><button className="btn danger primary" onClick={() => { deleteExercise(del.id); setDel(null); toast({ text: 'Exercise deleted.' }); }}>Delete</button></>}>

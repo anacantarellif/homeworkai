@@ -9,19 +9,22 @@ type Props = {
   presetStudents?: string[];
   presetGroup?: string;
   publishing?: boolean; // AI exercise still a draft
+  presetDue?: number;
+  origin?: string;
   onClose: () => void;
   onSent: (hwId: string | null, recipientsLabel: string, dueLabel: string) => void;
 };
 
-export default function SendDrawer({ kind, refId, title, presetStudents = [], presetGroup, publishing, onClose, onSent }: Props) {
-  const { students, groups, student, group, sendHomework, balance } = useApp();
+export default function SendDrawer({ kind, refId, title, presetStudents = [], presetGroup, publishing, presetDue, origin, onClose, onSent }: Props) {
+  const { students, groups, student, group, sendHomework, balance, track } = useApp();
   const [sel, setSel] = useState<string[]>(presetStudents);
   const [grp, setGrp] = useState<string | undefined>(presetGroup);
   const [q, setQ] = useState('');
-  const [due, setDue] = useState(toIso(addDays(7)));
+  const [due, setDue] = useState(toIso(addDays(presetDue != null && presetDue >= 0 ? presetDue : 7)));
   const [name, setName] = useState(title);
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
+  const [goal, setGoal] = useState(true);
 
   const recipients = Array.from(new Set([...(grp ? group(grp)!.studentIds : []), ...sel]));
   const matches = q.trim()
@@ -36,7 +39,8 @@ export default function SendDrawer({ kind, refId, title, presetStudents = [], pr
   const send = () => {
     if (!recipients.length) return setErr('Choose at least one student or group.');
     if (offsetFromIso(due) < 0) return setErr('The due date can’t be in the past.');
-    const id = sendHomework({ kind, refId, title: name.trim() || title, studentIds: recipients, groupId: grp, dueInDays: offsetFromIso(due), message: msg || undefined });
+    const id = sendHomework({ kind, refId, title: name.trim() || title, studentIds: recipients, groupId: grp, dueInDays: offsetFromIso(due), message: msg || undefined, countsForGoal: goal });
+    track('sent', origin ?? 'menu');
     onSent(id, label, fmt(new Date(due + 'T00:00')));
   };
 
@@ -123,6 +127,14 @@ export default function SendDrawer({ kind, refId, title, presetStudents = [], pr
         <label htmlFor="sd-msg">Message to the student <span className="muted" style={{ fontWeight: 400 }}>(optional)</span></label>
         <textarea id="sd-msg" className="textarea" style={{ minHeight: 70 }} placeholder="E.g. Practise this before our class on Thursday!" value={msg} onChange={(e) => setMsg(e.target.value)} />
       </div>
+
+      <label className="card row" style={{ padding: 12, cursor: 'pointer', flexWrap: 'nowrap', alignItems: 'flex-start' }}>
+        <input type="checkbox" checked={goal} onChange={(e) => setGoal(e.target.checked)} style={{ width: 18, height: 18, marginTop: 2 }} />
+        <span className="col" style={{ gap: 2 }}>
+          <span className="strong">Counts towards the weekly goal</span>
+          <span className="hint">Shows in the student’s trail under Homework. Study time and points count like any trail activity. <span className="badge pending">to confirm · P7</span></span>
+        </span>
+      </label>
 
       {kind === 'ai' && (
         <div className="banner info small">

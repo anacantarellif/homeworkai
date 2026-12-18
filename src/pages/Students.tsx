@@ -2,9 +2,11 @@ import { useState } from 'react';
 import { Student } from '../data';
 import { fmtOffset, go, studentStatus, useApp } from '../store';
 import { Avatar, Icon, LevelBadge, Menu, PageHeader } from '../components/ui';
+import { MistakesList, practiceMistakesLink } from './HomeworkHub';
+import { LastLessonCard } from './Lesson';
 
 export function aiLinkFor(s: Student, extra: Record<string, string> = {}) {
-  const p = new URLSearchParams({ student: s.id, ...extra });
+  const p = new URLSearchParams({ student: s.id, from: 'student', ...extra });
   return '/ai/new?' + p.toString();
 }
 
@@ -120,7 +122,7 @@ export function StudentProfile() {
               </div>
             )}
             <div className="stats">
-              <div className="stat" style={{ cursor: 'default' }}><span className="muted small">Study time this week</span><span className="n">3h 20m</span></div>
+              <div className="stat" style={{ cursor: 'default' }}><span className="muted small">Weekly goal</span><span className="n">3h 20m <span className="muted small" style={{ fontWeight: 500 }}>of 4h</span></span><span className="hint">{hs.filter((h) => h.countsForGoal).length ? `Includes ${hs.filter((h) => h.countsForGoal).length} homework` : 'Homework can count too'}</span></div>
               <div className="stat" style={{ cursor: 'default' }}><span className="muted small">Average accuracy</span><span className="n">68%</span></div>
               <div className="stat" style={{ cursor: 'default' }}><span className="muted small">Homework done</span><span className="n">{doneCount}/{hs.length}</span></div>
               <div className="stat" style={{ cursor: 'default' }}><span className="muted small">Last activity</span><span className="n" style={{ fontSize: 20 }}>{s.lastActivityDays === 0 ? 'Today' : `${s.lastActivityDays}d ago`}</span></div>
@@ -149,7 +151,14 @@ export function StudentProfile() {
                     </div>
                   </div>
                 ))}
+                <div className="spread" style={{ marginTop: 6 }}>
+                  <span className="label">Mistakes from homework</span>
+                  <button className="btn sm" style={{ color: 'var(--ai)', borderColor: 'var(--ai)' }} onClick={() => go(practiceMistakesLink(s.id))}><Icon name="spark" size={14} /> Practise these mistakes</button>
+                </div>
+                <MistakesList sid={s.id} />
               </section>
+              <div className="col" style={{ gap: 16 }}>
+              <LastLessonCard studentId={s.id} />
               <section className="card pad col" style={{ gap: 10 }}>
                 <h2 className="section-title">About {first}</h2>
                 <div className="hint">Used to personalise AI Exercises. Edit in the student’s profile.</div>
@@ -159,6 +168,7 @@ export function StudentProfile() {
                   <div className="row" style={{ gap: 6, marginTop: 4 }}>{s.interests.map((i) => <span key={i} className="chip static">{i}</span>)}</div>
                 </div>
               </section>
+              </div>
             </div>
           </>
         ) : (

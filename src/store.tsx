@@ -56,6 +56,7 @@ type State = {
   balance: number;
   failNext: boolean;
   seenHowItWorks: boolean;
+  events: { t: 'started' | 'generated' | 'sent'; from: string; at: number }[];
 };
 
 const seed = (): State => {
@@ -78,13 +79,13 @@ const seed = (): State => {
     questions: generate(['gap', 'mc'], { gap: 5, mc: 3 }, 'job'), cost: 2, source: 'topic', personalized: true,
   };
   const homeworks: Homework[] = [
-    { id: 'h1', kind: 'ai', refId: 'e1', title: e1.title, studentIds: ['s2'], sentDaysAgo: 5, dueInDays: 2, doneBy: [], scores: {} },
+    { id: 'h1', kind: 'ai', refId: 'e1', title: e1.title, studentIds: ['s2'], sentDaysAgo: 5, dueInDays: 2, doneBy: [], scores: {}, countsForGoal: true },
     { id: 'h2', kind: 'ai', refId: 'e2', title: e2.title, studentIds: ['s5'], sentDaysAgo: 8, dueInDays: -1, doneBy: [], scores: {} },
-    { id: 'h3', kind: 'flexge', refId: 'l3', title: 'Talking about past holidays', studentIds: ['s1'], sentDaysAgo: 6, dueInDays: -2, doneBy: ['s1'], scores: { s1: 80 } },
+    { id: 'h3', kind: 'flexge', refId: 'l3', title: 'Talking about past holidays', studentIds: ['s1'], sentDaysAgo: 6, dueInDays: -2, doneBy: ['s1'], scores: { s1: 80 }, countsForGoal: true },
     { id: 'h4', kind: 'flexge', refId: 'l5', title: 'Present perfect — life experiences', studentIds: ['s2', 's4'], groupId: 'g1', sentDaysAgo: 3, dueInDays: 4, doneBy: ['s4'], scores: { s4: 90 } },
     { id: 'h5', kind: 'flexge', refId: 'l2', title: 'Daily routine — present simple', studentIds: ['s3'], sentDaysAgo: 10, dueInDays: -3, doneBy: ['s3'], scores: { s3: 70 } },
   ];
-  return { exercises: [e3, e2, e1], homeworks, balance: INITIAL_BALANCE, failNext: false, seenHowItWorks: false };
+  return { exercises: [e3, e2, e1], homeworks, balance: INITIAL_BALANCE, failNext: false, seenHowItWorks: false, events: [] };
 };
 
 const KEY = 'homework-ai-prototype-v1';
@@ -126,6 +127,8 @@ type Ctx = State & {
   deleteHomework: (id: string) => void;
   setFailNext: (v: boolean) => void;
   spend: (n: number) => void;
+  track: (t: 'started' | 'generated' | 'sent', from: string) => void;
+  buy: (n: number) => void;
   setSeenHowItWorks: () => void;
   reset: () => void;
 };
@@ -261,6 +264,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       deleteHomework: (id) => setState((s) => ({ ...s, homeworks: s.homeworks.filter((h) => h.id !== id) })),
       setFailNext: (v) => setState((s) => ({ ...s, failNext: v })),
       spend: (n) => setState((s) => ({ ...s, balance: s.balance - n })),
+      track: (t, from) => setState((s) => ({ ...s, events: [...(s.events ?? []), { t, from, at: Date.now() }] })),
+      buy: (n) => setState((s) => ({ ...s, balance: s.balance + n })),
       setSeenHowItWorks: () => setState((s) => ({ ...s, seenHowItWorks: true })),
       reset: () => {
         setState(seed());

@@ -27,4 +27,12 @@ Stack: React 18 + Vite + TypeScript, no UI library. Data is fake and saved in `l
 | `#/ai/:id/generating` | Progress, can leave the page, toast when ready, failure with credit refund | Blocking loading, no refund rule |
 | `#/ai/:id` | Review: inline edit, regenerate one question, add question/format, interactive student preview, Publish & send drawer | No preview before publish, can't add or mix, assignment was a checkbox |
 
+Added after reviewing the discovery opportunities:
+- Review: Duplicate (free) × Generate a new version (replaces, uses credits) × new exercise; instructions for the student; report a problem per question
+- Homework: "By student" view, mistakes in one place with "Practise these mistakes", homework that counts towards the weekly goal
+- `#/lessons/:id` Class summary → homework from the class, post-class suggestion in Homework (phase 2, P4)
+- `#/planner` Planner with homework per upcoming class, due on the class day (phase 2, P4)
+- `#/start` Get Started with real use cases; `#/guide` prototype guide with a funnel per entry point (started → generated → sent)
+- Buy credits and low-balance warnings
+
 Costs marked **to confirm** still depend on product decisions (P8).

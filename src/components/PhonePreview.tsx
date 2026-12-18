@@ -5,7 +5,7 @@ import { Icon, speak } from './ui';
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9 ]/g, '').replace(/\s+/g, ' ').trim();
 
 // Interactive "student view". Used before publishing, so the teacher sees exactly what the student gets.
-export default function PhonePreview({ questions, title, index, onIndex, lang = 'en-US' }: { questions: Question[]; title: string; index: number; onIndex: (i: number) => void; lang?: string }) {
+export default function PhonePreview({ questions, title, description, index, onIndex, lang = 'en-US' }: { questions: Question[]; title: string; description?: string; index: number; onIndex: (i: number) => void; lang?: string }) {
   const [sel, setSel] = useState<string | null>(null);
   const [typed, setTyped] = useState('');
   const [checked, setChecked] = useState(false);
@@ -58,6 +58,9 @@ export default function PhonePreview({ questions, title, index, onIndex, lang = 
         <span>{index + 1}/{questions.length}</span>
       </div>
       <div className="progress"><span style={{ width: `${(index / questions.length) * 100}%`, background: 'var(--green-lv)' }} /></div>
+      {index === 0 && description?.trim() && (
+        <div className="banner info small" style={{ padding: '8px 10px' }}><Icon name="chat" size={14} /> {description}</div>
+      )}
       <div className="small muted" style={{ textTransform: 'uppercase', letterSpacing: '.05em', fontWeight: 700 }}>{practiceName(q.type)}</div>
 
       <div className="col grow" style={{ gap: 12, overflowY: 'auto', minHeight: 0 }}>

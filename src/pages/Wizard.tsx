@@ -2,13 +2,15 @@ import { useEffect, useMemo, useState } from 'react';
 import { GRAMMAR_BY_LEVEL, LEVELS, Level, PRACTICES, PracticeType, TOPIC_SUGGESTIONS, VOICES, practiceName } from '../data';
 import { suggestedVocab } from '../generator';
 import { costFor, go, useApp } from '../store';
-import { Avatar, Icon, LevelBadge, PageHeader, Stepper, speak } from '../components/ui';
+import { Avatar, BuyCredits, Icon, LOW_BALANCE, LevelBadge, PageHeader, Stepper, speak } from '../components/ui';
 import PracticeMotion from '../components/PracticeMotion';
 
 const STEPS = ['For whom', 'What to practise', 'Formats'];
 
 export default function Wizard() {
-  const { route, students, groups, student, group, exercise, balance, startGeneration } = useApp();
+  const { route, students, groups, student, group, exercise, balance, startGeneration, track } = useApp();
+  const origin = route.query.from || (route.query.like ? 'like' : 'menu');
+  useEffect(() => { track('started', origin); }, []);
   const q = route.query;
   const like = exercise(q.like);
   const pre = student(q.student ?? like?.forStudentId);
@@ -26,12 +28,13 @@ export default function Wizard() {
   const [pdf, setPdf] = useState('');
   const [grammar, setGrammar] = useState<string[]>(q.grammar ? [q.grammar] : like?.grammar ?? []);
   const [grammarInput, setGrammarInput] = useState('');
-  const [vocab, setVocab] = useState<string[]>(like?.vocab ?? []);
+  const [vocab, setVocab] = useState<string[]>(q.vocab ? q.vocab.split(',') : like?.vocab ?? []);
   const [vocabInput, setVocabInput] = useState('');
   const [formats, setFormats] = useState<PracticeType[]>((q.practice?.split(',') as PracticeType[]) ?? like?.formats ?? []);
   const [counts, setCounts] = useState<Partial<Record<PracticeType, number>>>(like?.counts ?? {});
   const [voice, setVoice] = useState(like?.voice ?? 'us-f');
   const [errors, setErrors] = useState<string[]>([]);
+  const [buyOpen, setBuyOpen] = useState(false);
 
   const s = target === 'student' ? student(sid) : undefined;
   const g = target === 'group' ? group(gid) : undefined;
@@ -85,12 +88,15 @@ export default function Wizard() {
       grammar, vocab, goal,
       formats, counts: Object.fromEntries(formats.map((f) => [f, counts[f] ?? 5])),
       voice, cost, personalized: !!s && personalize, source,
+      dueHint: q.due ? Number(q.due) : undefined,
+      origin,
     });
+    track('generated', origin);
     go(`/ai/${id}/generating`);
   };
 
   const toggle = <T,>(arr: T[], v: T) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
-  const fromLabel = q.from === 'recommendation' ? `Pre-filled from ${pre?.name.split(' ')[0]}’s difficulties` : q.from === 'trail' ? `Pre-filled to review the trail ${pre?.name.split(' ')[0]} just completed` : q.from === 'library' ? 'Pre-filled from your library search' : like ? `Same settings as “${like.title}”` : '';
+  const fromLabel = q.from === 'recommendation' ? `Pre-filled from ${pre?.name.split(' ')[0]}’s difficulties` : q.from === 'trail' ? `Pre-filled to review the trail ${pre?.name.split(' ')[0]} just completed` : q.from === 'library' ? 'Pre-filled from your library search' : q.from === 'planner' ? `Pre-filled from your next class with ${pre?.name.split(' ')[0]} — due on the day of the class` : q.from === 'lesson' ? `Pre-filled from your class with ${pre?.name.split(' ')[0]}` : q.from === 'mistakes' ? `Pre-filled from ${pre?.name.split(' ')[0]}’s mistakes in homework` : like ? `Same settings as “${like.title}”` : '';
 
   return (
     <>
@@ -346,11 +352,16 @@ export default function Wizard() {
             <div className="spread"><span className="strong">Cost</span><span className="strong" style={{ color: 'var(--ai)' }}>{cost} credit{cost === 1 ? '' : 's'}</span></div>
             <div className="hint">{formats.length} format{formats.length === 1 ? '' : 's'} × 1 credit <span className="badge pending">to confirm</span>. Editing and regenerating single questions is free. If generation fails, credits come back.</div>
             <div className="spread small"><span className="muted">Balance after</span><span>{(balance - cost).toLocaleString('en-US')}</span></div>
-            {cost > balance && <div className="banner bad small">Not enough credits.</div>}
+            {cost > balance ? (
+              <div className="banner bad small"><span className="grow">Not enough credits.</span><button className="btn sm" onClick={() => setBuyOpen(true)}>Buy credits</button></div>
+            ) : balance - cost < LOW_BALANCE ? (
+              <div className="banner warn small"><span className="grow">Low balance after this one.</span><button className="link-btn small" onClick={() => setBuyOpen(true)}>Buy credits</button></div>
+            ) : null}
           </aside>
         </div>
       </div>
 
+      {buyOpen && <BuyCredits onClose={() => setBuyOpen(false)} />}
       <div className="footer-bar">
         <button className="btn" onClick={() => (step === 0 ? history.back() : goStep(step - 1))}><Icon name="back" size={16} /> {step === 0 ? 'Cancel' : 'Back'}</button>
         <span className="muted small">Step {step + 1} of 3</span>

@@ -32,6 +32,34 @@ const SCENARIOS = [
     tasks: ['Crie uma revisão do que o Lucas acabou de terminar'],
   },
   {
+    tag: 'Prioridade 2',
+    title: 'Erros reunidos',
+    desc: 'Homework “By student” mostra os erros de cada aluno num lugar só, com “Practise these mistakes”.',
+    to: '/homework?view=student',
+    tasks: ['Descubra quais erros o Lucas mais comete', 'Crie uma prática com esses erros'],
+  },
+  {
+    tag: 'Fase 2 · P4',
+    title: 'Depois da aula (Lesson Summary)',
+    desc: 'Aviso no Homework quando houve aula hoje; o resumo da aula vira homework de revisão.',
+    to: '/homework',
+    tasks: ['Você acabou de dar aula pro Lucas. Mande algo sobre a aula de hoje'],
+  },
+  {
+    tag: 'Fase 2 · P4',
+    title: 'Planner',
+    desc: 'Próximas aulas com “Add homework”; o prazo vem na data da aula.',
+    to: '/planner',
+    tasks: ['Prepare a Mariana para a aula de amanhã'],
+  },
+  {
+    tag: 'Base',
+    title: 'Get Started com casos de uso',
+    desc: 'Página de produto com 4 casos reais do discovery e atalhos para a comunidade.',
+    to: '/start',
+    tasks: ['Você nunca usou AI Exercises. O que ele faz por você?'],
+  },
+  {
     tag: 'Base',
     title: 'Acompanhar homework',
     desc: 'Hub de Homework com status, atrasados, filtros, editar prazo, lembrar alunos e excluir.',
@@ -47,11 +75,14 @@ const SCENARIOS = [
   },
 ];
 
-export default function Start() {
-  const { setFailNext, failNext, reset } = useApp();
+export function Guide() {
+  const { setFailNext, failNext, reset, events, balance, spend, toast } = useApp();
+  const LABEL: Record<string, string> = { menu: 'Menu → AI Exercises', homework: 'Homework → Create with AI', library: 'Library (didn’t find / empty search)', student: 'Student → New homework', recommendation: 'Student difficulties', trail: 'Trail completed', mistakes: 'Mistakes in homework', lesson: 'Class summary', planner: 'Planner', like: 'Same settings', getstarted: 'Get Started (use cases)' };
+  const froms = Array.from(new Set((events ?? []).map((e) => e.from)));
+  const count = (f: string, t: string) => (events ?? []).filter((e) => e.from === f && e.t === t).length;
   return (
     <>
-      <PageHeader title="Guia do protótipo" sub="Homework + AI Exercises — jornada nova. Esta página não faz parte do produto." />
+      <PageHeader title="Guia do protótipo" sub="Homework + AI Exercises — jornada nova. Esta página não faz parte do produto." crumbs={[{ label: "Get Started", to: "/start" }, { label: "Guia do protótipo" }]} />
       <div className="page">
         <div className="banner info">
           <Icon name="info" />
@@ -62,7 +93,7 @@ export default function Start() {
         <div className="grid-3">
           {SCENARIOS.map((s) => (
             <article key={s.title} className="card pad col" style={{ gap: 8 }}>
-              <span className={'badge ' + (s.tag === 'Prioridade 1' ? 'late' : s.tag === 'Prioridade 2' ? 'pending' : 'draft')} style={{ alignSelf: 'flex-start' }}>{s.tag}</span>
+              <span className={'badge ' + (s.tag === 'Prioridade 1' ? 'late' : s.tag === 'Prioridade 2' ? 'pending' : s.tag.startsWith('Fase') ? 'ai' : 'draft')} style={{ alignSelf: 'flex-start' }}>{s.tag}</span>
               <div className="strong" style={{ fontSize: 15 }}>{s.title}</div>
               <div className="muted small">{s.desc}</div>
               <ul className="small" style={{ margin: 0, paddingLeft: 18 }}>
@@ -73,12 +104,33 @@ export default function Start() {
           ))}
         </div>
         <section className="card pad col" style={{ gap: 10 }}>
+          <h2 className="section-title">Rastreio por ponto de entrada</h2>
+          <div className="hint">Quantos começaram a criar, geraram e enviaram como homework, por ponto de entrada. É o funil que o produto real precisaria medir.</div>
+          {froms.length === 0 ? (
+            <div className="muted small">Nenhum evento ainda. Faça um dos cenários e volte aqui.</div>
+          ) : (
+            <div className="table-wrap">
+              <table className="t" style={{ minWidth: 0 }}>
+                <thead><tr><th>Ponto de entrada</th><th>Começou a criar</th><th>Gerou</th><th>Enviou</th></tr></thead>
+                <tbody>
+                  {froms.map((f) => (
+                    <tr key={f}><td>{LABEL[f] ?? f}</td><td>{count(f, 'started')}</td><td>{count(f, 'generated')}</td><td>{count(f, 'sent')}</td></tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+        <section className="card pad col" style={{ gap: 10 }}>
           <h2 className="section-title">Controles do protótipo</h2>
           <label className="row" style={{ cursor: 'pointer' }}>
             <input type="checkbox" checked={failNext} onChange={(e) => setFailNext(e.target.checked)} style={{ width: 18, height: 18 }} />
             Simular falha na próxima geração (testa a devolução de créditos)
           </label>
-          <div><button className="btn sm danger" onClick={reset}>Resetar dados do protótipo</button></div>
+          <div className="row">
+            <button className="btn sm" onClick={() => { spend(balance - 3); toast({ text: 'Saldo agora é 3 créditos.' }); }}>Simular saldo baixo (3 créditos)</button>
+            <button className="btn sm danger" onClick={reset}>Resetar dados do protótipo</button>
+          </div>
         </section>
       </div>
     </>
@@ -101,6 +153,55 @@ export function Soon() {
           )}
           <button className="btn" onClick={() => go('/homework')}>Go to Homework</button>
         </div>
+      </div>
+    </>
+  );
+}
+
+
+const USE_CASES = [
+  { icon: 'user', title: 'Vocabulary for a student’s job', desc: 'A student needs the words of their own field — nursing, sales, tech. Make a practice about exactly that.', to: '/ai/new?from=getstarted&student=s1&topic=Job%20interview&practice=presentation,vocab' },
+  { icon: 'flag', title: 'The student finished the trail', desc: 'They already did every activity on the topic. Give them extra practice that still counts for the goal.', to: '/students/s1' },
+  { icon: 'spark', title: 'A topic the student loves', desc: 'Football, anime, ancient Greece: practise the grammar of the week with their interests.', to: '/ai/new?from=getstarted&student=s5&topic=Music&grammar=Present%20simple&practice=gap,dictation' },
+  { icon: 'text', title: 'From a text you already use', desc: 'Paste an article or your class notes — no need to export a PDF — and get questions about it.', to: '/ai/new?from=getstarted' },
+];
+
+export default function Start() {
+  const { toast } = useApp();
+  return (
+    <>
+      <PageHeader title="Get Started" sub="Homework made for each student, in a few minutes." />
+      <div className="page">
+        <section className="card pad row" style={{ gap: 20, flexWrap: 'nowrap', background: 'linear-gradient(120deg,#fff 60%,#f4f0ff)' }}>
+          <div className="col grow" style={{ gap: 8 }}>
+            <span className="badge ai" style={{ alignSelf: 'flex-start' }}>✦ AI Exercises</span>
+            <h2 style={{ margin: 0, color: 'var(--navy)', fontSize: 22 }}>When the library doesn’t have it, create it.</h2>
+            <div className="muted" style={{ maxWidth: 560 }}>Pick a student, tell us the topic, choose the formats. You review everything as the student will see it, then send it as homework that counts for their goal.</div>
+            <div className="row">
+              <button className="btn primary" onClick={() => go('/ai/new?from=getstarted')}><Icon name="spark" /> Create your first exercise</button>
+              <button className="btn" onClick={() => go('/homework')}>Go to Homework</button>
+            </div>
+          </div>
+        </section>
+        <h2 className="section-title">How teachers use it</h2>
+        <div className="grid-2">
+          {USE_CASES.map((u) => (
+            <article key={u.title} className="card pad row" style={{ alignItems: 'flex-start', flexWrap: 'nowrap' }}>
+              <span style={{ width: 38, height: 38, borderRadius: 10, background: 'var(--ai-soft)', color: 'var(--ai)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}><Icon name={u.icon} /></span>
+              <div className="col grow" style={{ gap: 4 }}>
+                <div className="strong">{u.title}</div>
+                <div className="muted small">{u.desc}</div>
+                <button className="link-btn small" style={{ alignSelf: 'flex-start' }} onClick={() => go(u.to)}>Try it →</button>
+              </div>
+            </article>
+          ))}
+        </div>
+        <section className="card pad row">
+          <Icon name="chat" />
+          <span className="grow">Share how you use AI Exercises and see other teachers’ ideas.</span>
+          <button className="btn sm" onClick={() => toast({ text: 'Opens the WhatsApp community (prototype).' })}>WhatsApp community</button>
+          <button className="btn sm" onClick={() => toast({ text: 'Opens Teachers Lounge (prototype).' })}>Teachers Lounge</button>
+        </section>
       </div>
     </>
   );

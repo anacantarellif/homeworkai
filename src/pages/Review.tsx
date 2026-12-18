@@ -20,7 +20,8 @@ const issuesOf = (q: Question): string[] => {
 };
 
 export default function Review() {
-  const { route, exercise, student, group, updateExercise, toast, balance } = useApp();
+  const { route, exercise, student, group, updateExercise, toast, balance, duplicateExercise, retryGeneration } = useApp();
+  const [newVersion, setNewVersion] = useState(false);
   const e = exercise(route.path[1]);
   const [idx, setIdx] = useState(0);
   const [editTitle, setEditTitle] = useState(false);
@@ -98,11 +99,32 @@ export default function Review() {
         }
         sub={<span className="row" style={{ gap: 8 }}><LevelBadge level={e.level} /> {e.topic}{e.grammar.length ? ' · ' + e.grammar.join(', ') : ''} · {qs.length} questions · <span className="row" style={{ gap: 4 }}><Icon name="check" size={14} /> Saved automatically</span></span>}
         actions={
-          e.status === 'published' ? (
-            <button className="btn primary" onClick={publish}><Icon name="send" /> Send as homework</button>
-          ) : (
-            <button className="btn primary" onClick={publish}><Icon name="send" /> Publish &amp; send</button>
-          )
+          <>
+            <Menu trigger={(t) => <button className="btn" onClick={t} aria-label="More actions">More <Icon name="down" size={14} /></button>}>
+              {(close) => (
+                <>
+                  <button onClick={() => { close(); const id = duplicateExercise(e.id); toast({ tone: 'ok', text: 'Copy created as a draft. No credits used.', action: { label: 'Open copy', to: `/ai/${id}` } }); }}>
+                    <span className="strong">Duplicate</span><span className="hint">Free · an editable copy, this one stays as it is</span>
+                  </button>
+                  <button onClick={() => { close(); setNewVersion(true); }}>
+                    <span className="strong">Generate a new version</span><span className="hint">Replaces all questions · same settings · {e.cost} credit{e.cost > 1 ? 's' : ''}</span>
+                  </button>
+                  <hr />
+                  <button onClick={() => { close(); go(`/ai/new?like=${e.id}`); }}>
+                    <span className="strong">New exercise with these settings</span><span className="hint">Keeps this one · you can change anything</span>
+                  </button>
+                  <button onClick={() => { close(); go('/ai/new'); }}>
+                    <span className="strong">New exercise from scratch</span><span className="hint">Keeps this one · empty form</span>
+                  </button>
+                </>
+              )}
+            </Menu>
+            {e.status === 'published' ? (
+              <button className="btn primary" onClick={publish}><Icon name="send" /> Send as homework</button>
+            ) : (
+              <button className="btn primary" onClick={publish}><Icon name="send" /> Publish &amp; send</button>
+            )}
+          </>
         }
       />
       <div className="page">
@@ -122,6 +144,10 @@ export default function Review() {
             {g && <><Icon name="users" size={16} /> Made for <b style={{ color: 'var(--ink)' }}>{g.name}</b></>}
           </div>
         )}
+        <div className="field">
+          <label htmlFor="ex-desc">Instructions for the student <span className="muted" style={{ fontWeight: 400 }}>(optional · shown before the first question)</span></label>
+          <textarea id="ex-desc" className="textarea" style={{ minHeight: 56 }} placeholder="E.g. Practise the verbs we saw in class. Take your time and listen to the audio twice." value={e.description ?? ''} onChange={(x) => updateExercise(e.id, { description: x.target.value })} />
+        </div>
         {undo && (
           <div className="banner warn small">
             <span className="grow">Question deleted.</span>
@@ -166,6 +192,7 @@ export default function Review() {
                       onSelect={() => setIdx(i)}
                       onPatch={(p) => patchQ(q.id, p)}
                       onRegen={() => regen(q)}
+                      onFlag={(r) => patchQ(q.id, { flagged: r })}
                       onDelete={() => removeQ(q)}
                       onMove={(d) => move(q, d)}
                     />
@@ -183,7 +210,7 @@ export default function Review() {
               <span className="strong" style={{ color: 'var(--navy)' }}><Icon name="eye" size={16} style={{ verticalAlign: -3 }} /> Preview as student</span>
               <span className="hint">Click a question to jump</span>
             </div>
-            <PhonePreview questions={qs} title={e.title} index={idx} onIndex={setIdx} lang={lang} />
+            <PhonePreview questions={qs} title={e.title} description={e.description} index={idx} onIndex={setIdx} lang={lang} />
           </aside>
         </div>
       </div>
@@ -194,6 +221,8 @@ export default function Review() {
           refId={e.id}
           title={e.title}
           publishing={e.status !== 'published'}
+          presetDue={e.dueHint}
+          origin={e.origin}
           presetStudents={e.forStudentId ? [e.forStudentId] : []}
           presetGroup={e.forGroupId}
           onClose={() => setSend(false)}
@@ -204,6 +233,21 @@ export default function Review() {
             else toast({ tone: 'ok', text: 'Published. You can send it any time from AI Exercises.' });
           }}
         />
+      )}
+      {newVersion && (
+        <Modal
+          title="Generate a new version?"
+          onClose={() => setNewVersion(false)}
+          footer={
+            <>
+              <button className="btn" onClick={() => setNewVersion(false)}>Cancel</button>
+              <button className="btn primary" disabled={balance < e.cost} onClick={() => { retryGeneration(e.id); setNewVersion(false); }}><Icon name="refresh" /> Generate new version · {e.cost} credit{e.cost > 1 ? 's' : ''}</button>
+            </>
+          }
+        >
+          <p style={{ margin: 0 }}>All {qs.length} questions will be <b>replaced</b> by new ones with the same settings. Your edits to them will be lost.</p>
+          <div className="banner info small"><Icon name="info" size={16} /> Want to keep this version? Use <b>Duplicate</b> first (free), or just regenerate the questions you don’t like (free).</div>
+        </Modal>
       )}
       {addFormat && (
         <AddFormatModal
@@ -257,9 +301,9 @@ function AddFormatModal({ existing, onClose, onAdd, balance }: { existing: Pract
   );
 }
 
-function QuestionCard({ q, n, selected, showIssues, lang, first, last, onSelect, onPatch, onRegen, onDelete, onMove }: {
+function QuestionCard({ q, n, selected, showIssues, lang, first, last, onSelect, onPatch, onRegen, onFlag, onDelete, onMove }: {
   q: Question; n: number; selected: boolean; showIssues: boolean; lang: string; first: boolean; last: boolean;
-  onSelect: () => void; onPatch: (p: Partial<Question>) => void; onRegen: () => void; onDelete: () => void; onMove: (d: -1 | 1) => void;
+  onSelect: () => void; onPatch: (p: Partial<Question>) => void; onRegen: () => void; onFlag: (reason: string) => void; onDelete: () => void; onMove: (d: -1 | 1) => void;
 }) {
   const issues = issuesOf(q);
   const setOpt = (i: number, v: string) => {
@@ -319,11 +363,28 @@ function QuestionCard({ q, n, selected, showIssues, lang, first, last, onSelect,
                 {q.options!.length < 5 && <button className="link-btn small" style={{ alignSelf: 'flex-start' }} onClick={() => onPatch({ options: [...q.options!, ''] })}>+ Add option</button>}
               </div>
             )}
+            {q.flagged && (
+              <div className="banner warn small" style={{ padding: '6px 10px' }} onClick={(x) => x.stopPropagation()}>
+                <Icon name="flag" size={14} /> <span className="grow">Reported: {q.flagged}. Thanks — this goes to the team that tunes the AI.</span>
+                <button className="btn sm" onClick={onRegen}><Icon name="refresh" size={14} /> Regenerate (free)</button>
+                <button className="link-btn small" onClick={() => onPatch({ flagged: undefined })}>Undo</button>
+              </div>
+            )}
             {showIssues && issues.length > 0 && <div className="small" style={{ color: 'var(--bad)' }} role="alert">⚠ {issues.join(' ')}</div>}
           </>
         )}
       </div>
       <div className="row" style={{ gap: 4, flexWrap: 'nowrap', alignSelf: 'flex-start' }}>
+        <Menu trigger={(t) => <button className="icon-btn" title="Report a problem" aria-label={`Report a problem with question ${n}`} onClick={(x) => { x.stopPropagation(); t(); }} style={q.flagged ? { color: 'var(--warn)', borderColor: 'var(--warn)' } : undefined}><Icon name="flag" size={16} /></button>}>
+          {(close) => (
+            <>
+              <div className="hint" style={{ padding: '6px 10px' }}>What’s wrong with this question?</div>
+              {['Wrong correct answer', 'Options don’t make sense', 'Too easy or too hard for the level', 'Unnatural English', 'Off topic'].map((r) => (
+                <button key={r} onClick={(x) => { x.stopPropagation(); close(); onFlag(r); }}>{r}</button>
+              ))}
+            </>
+          )}
+        </Menu>
         <button className="icon-btn" title="Regenerate this question (free)" aria-label={`Regenerate question ${n}`} disabled={q.regenerating} onClick={(x) => { x.stopPropagation(); onRegen(); }}><Icon name="refresh" size={16} /></button>
         <button className="icon-btn" aria-label={`Move question ${n} up`} disabled={first} onClick={(x) => { x.stopPropagation(); onMove(-1); }}><Icon name="up" size={16} /></button>
         <button className="icon-btn" aria-label={`Move question ${n} down`} disabled={last} onClick={(x) => { x.stopPropagation(); onMove(1); }}><Icon name="down" size={16} /></button>

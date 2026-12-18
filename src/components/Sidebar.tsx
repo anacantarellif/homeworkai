@@ -14,7 +14,7 @@ export default function Sidebar() {
       title: 'TEACH',
       items: [
         { label: 'Get Started', icon: 'home', to: '/start', key: 'start' },
-        { label: 'Planner', icon: 'calendar', to: '/soon/planner', key: 'soon-planner' },
+        { label: 'Planner', icon: 'calendar', to: '/planner', key: 'planner' },
         { label: 'Lesson Plan Library', icon: 'book', to: '/library', key: 'library' },
         {
           label: 'AI Exercises', icon: 'spark', to: '/ai', key: 'ai',

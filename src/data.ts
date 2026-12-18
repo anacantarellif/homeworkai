@@ -56,6 +56,7 @@ export type Question = {
   extra?: string; // emoji for presentation, example sentence, etc.
   example?: string;
   regenerating?: boolean;
+  flagged?: string;
 };
 
 export type Exercise = {
@@ -78,6 +79,9 @@ export type Exercise = {
   progress?: number;
   personalized?: boolean;
   source: 'topic' | 'text' | 'pdf';
+  description?: string;
+  dueHint?: number;
+  origin?: string;
 };
 
 export type LibraryItem = {
@@ -101,6 +105,7 @@ export type Homework = {
   doneBy: string[]; // student ids
   scores: Record<string, number>;
   message?: string;
+  countsForGoal?: boolean;
 };
 
 export const STUDENTS: Student[] = [
@@ -174,6 +179,30 @@ export const STUDENTS: Student[] = [
   },
 ];
 
+// Mistakes students made in homework (mock). Used for "mistakes in one place".
+export const MISTAKES: Record<string, { q: string; given: string; correct: string; topic: string }[]> = {
+  s1: [
+    { q: 'Yesterday I ___ to the interview by bus.', given: 'goed', correct: 'went', topic: 'Past simple (irregular verbs)' },
+    { q: 'She ___ me a lot of questions.', given: 'asked me', correct: 'asked', topic: 'Past simple' },
+    { q: 'The interview is on the ___ of May.', given: 'fiveth', correct: 'fifth', topic: 'Numbers and dates' },
+  ],
+  s2: [
+    { q: 'I ___ to Canada twice.', given: 'went', correct: 'have been', topic: 'Present perfect' },
+    { q: 'Have you ever ___ maple syrup?', given: 'tried it', correct: 'tried', topic: 'Present perfect' },
+  ],
+  s3: [
+    { q: 'He ___ in a bank.', given: 'work', correct: 'works', topic: 'Present simple' },
+    { q: '___ she start at nine?', given: 'Do', correct: 'Does', topic: 'Present simple' },
+  ],
+  s4: [
+    { q: 'Carbon ___ is the CO₂ you produce.', given: 'print', correct: 'footprint', topic: 'Environment vocabulary' },
+  ],
+  s5: [
+    { q: 'Listen: “wanna go out tonight?”', given: 'want go out tonight', correct: 'want to go out tonight', topic: 'Connected speech' },
+    { q: 'She ___ to school by skateboard.', given: 'go', correct: 'goes', topic: 'Present simple' },
+  ],
+};
+
 export const GROUPS: Group[] = [
   { id: 'g1', name: 'Saturday conversation', level: 'B1', studentIds: ['s2', 's4'] },
   { id: 'g2', name: 'A2 evening class', level: 'A2', studentIds: ['s1', 's5'] },
@@ -209,3 +238,46 @@ export const VOICES = [
 
 export const CREDIT_PER_FORMAT = 1; // to confirm with Product
 export const INITIAL_BALANCE = 120;
+
+// Lesson records (mock) — what the teacher logged in class. Phase 2: depends on P4 and on Tech confirming lessons are saved.
+export type Lesson = {
+  id: string;
+  studentId: string;
+  daysAgo: number; // 0 = today
+  minutes: number;
+  title: string;
+  topics: string[];
+  grammar: string[];
+  vocab: string[];
+  notes: string;
+  toPractise: string[];
+};
+export const LESSONS: Lesson[] = [
+  {
+    id: 'ls1', studentId: 's1', daysAgo: 0, minutes: 60, title: 'Talking about your work experience',
+    topics: ['Job interview'], grammar: ['Past simple (irregular verbs)'], vocab: ['interview', 'skill', 'colleague', 'apply'],
+    notes: 'Role-play of an interview for a junior developer position. Lucas was more confident than last week but still avoids irregular verbs.',
+    toPractise: ['Irregular past forms (went, took, gave)', 'Talking about strengths with examples'],
+  },
+  {
+    id: 'ls2', studentId: 's2', daysAgo: 2, minutes: 45, title: 'Planning a trip to Canada',
+    topics: ['Travel'], grammar: ['Present perfect'], vocab: ['layover', 'booking', 'itinerary', 'luggage'],
+    notes: 'Mariana described past trips. Mixed present perfect and past simple a few times.',
+    toPractise: ['Present perfect × past simple', 'The “th” sound'],
+  },
+  {
+    id: 'ls3', studentId: 's5', daysAgo: 1, minutes: 60, title: 'Music and free time',
+    topics: ['Daily routine'], grammar: ['Present simple'], vocab: ['usually', 'schedule', 'nap'],
+    notes: 'Listened to a short interview with a skater. Rafael understood the gist but missed connected speech.',
+    toPractise: ['Connected speech: wanna, gonna', 'Third person -s'],
+  },
+];
+
+// Upcoming classes (mock) for the Planner. Phase 2: depends on P4.
+export const UPCOMING: { id: string; studentId: string; inDays: number; time: string; plan: string }[] = [
+  { id: 'u1', studentId: 's1', inDays: 2, time: '19:00', plan: 'Mock interview — part 2' },
+  { id: 'u2', studentId: 's2', inDays: 1, time: '08:30', plan: 'At the airport' },
+  { id: 'u3', studentId: 's3', inDays: 3, time: '12:00', plan: 'Introducing your company' },
+  { id: 'u4', studentId: 's5', inDays: 4, time: '17:30', plan: 'Describing your weekend' },
+  { id: 'u5', studentId: 's4', inDays: 5, time: '20:00', plan: 'IELTS Writing Task 2 — environment' },
+];
