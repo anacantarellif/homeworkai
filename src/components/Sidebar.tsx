@@ -18,7 +18,7 @@ export default function Sidebar() {
         { label: 'Lesson Plan Library', icon: 'book', to: '/library', key: 'library' },
         {
           label: 'AI Exercises', icon: 'spark', to: '/ai', key: 'ai',
-          badge: generating ? <span className="badge ai"><span className="spinner" style={{ width: 10, height: 10 }} /> {generating}</span> : <span className="badge ai">BETA</span>,
+          badge: generating ? <span className="badge ai"><span className="spinner" style={{ width: 10, height: 10 }} /> {generating}</span> : undefined,
         },
         { label: 'My Resources', icon: 'folder', to: '/soon/resources', key: 'soon-resources' },
         { label: 'Flexge Lessons', icon: 'play', to: '/soon/lessons', key: 'soon-lessons' },

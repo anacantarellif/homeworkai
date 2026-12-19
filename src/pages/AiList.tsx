@@ -16,7 +16,7 @@ export default function AiList() {
   return (
     <>
       <PageHeader
-        title={<span className="row">AI Exercises <span className="badge ai">BETA</span></span>}
+        title="AI Exercises"
         sub="Practices made by AI for your students. You review everything before sending."
         actions={
           <>
