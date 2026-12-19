@@ -1,3 +1,5 @@
+import { MISTAKES } from '../data';
+import LibrarySuggest from '../components/LibrarySuggest';
 import { KindBadge } from './HomeworkHub';
 import { useState } from 'react';
 import { Student } from '../data';
@@ -99,13 +101,17 @@ export function StudentProfile() {
         {tab === 'overview' ? (
           <>
             {s.trail && (
-              <div className="banner info">
-                <Icon name="flag" />
-                <span className="grow"><b>{first} completed {s.trail.name}</b> {s.trail.completedDaysAgo === 1 ? 'yesterday' : `${s.trail.completedDaysAgo} days ago`}. A short review now helps the content stick.</span>
-                <Button variant="outline" size="small" onClick={() => go(aiLinkFor(s, { topic: 'Job interview', from: 'trail', goal: 'Review', practice: 'presentation,vocab,gap' }))}>
-                  <Icon name="spark" size={14} /> Create a review practice
-                </Button>
-              </div>
+              <section className="card pad" style={{ borderColor: 'var(--ds-color-flexge-blue-200)', background: 'var(--ds-primary-soft)' }}>
+                <div className="row" style={{ flexWrap: 'nowrap', alignItems: 'flex-start' }}>
+                  <Icon name="flag" />
+                  <span className="grow"><b>{first} completed {s.trail.name}</b> {s.trail.completedDaysAgo === 1 ? 'yesterday' : `${s.trail.completedDaysAgo} days ago`}. A short review now helps the content stick.</span>
+                </div>
+                <LibrarySuggest
+                  need={{ topic: s.trail.name, label: s.trail.name, level: s.level }}
+                  studentId={s.id} origin="trail" aiLabel="Create a review with AI"
+                  aiLink={aiLinkFor(s, { topic: 'Job interview', from: 'trail', goal: 'Review', practice: 'presentation,vocab,gap' })}
+                />
+              </section>
             )}
             <div className="stats">
               <div className="stat" style={{ cursor: 'default' }}><span className="muted small">Weekly goal</span><span className="n">3h 20m <span className="muted small" style={{ fontWeight: 500 }}>of 4h</span></span><span className="hint">{hs.filter((h) => h.countsForGoal).length ? `Includes ${hs.filter((h) => h.countsForGoal).length} homework` : 'Homework can count too'}</span></div>
@@ -128,20 +134,26 @@ export function StudentProfile() {
                         <div className="muted small">{d.detail}</div>
                         <div className="progress" style={{ maxWidth: 260 }}><span style={{ width: d.accuracy + '%', background: d.accuracy < 50 ? 'var(--bad)' : 'var(--warn)' }} /></div>
                       </div>
-                      <div className="row">
-                        <Button variant="outline" size="small" onClick={() => go(`/library?student=${s.id}&q=${encodeURIComponent(d.grammar ?? d.topic ?? '')}`)}>Find in library</Button>
-                        <Button variant="accent" size="small" onClick={() => go(aiLinkFor(s, { from: 'recommendation', topic: d.topic ?? '', ...(d.grammar ? { grammar: d.grammar } : {}), practice: d.practice.join(',') }))}>
-                          <Icon name="spark" size={14} /> Create practice
-                        </Button>
-                      </div>
                     </div>
+                    <LibrarySuggest
+                      need={{ grammar: d.grammar, topic: d.topic, label: d.label, level: s.level }}
+                      studentId={s.id}
+                      origin="recommendation"
+                      aiLabel="Create practice with AI"
+                      aiLink={aiLinkFor(s, { from: 'recommendation', topic: d.topic ?? '', ...(d.grammar ? { grammar: d.grammar } : {}), practice: d.practice.join(',') })}
+                    />
                   </div>
                 ))}
                 <div className="spread" style={{ marginTop: 6 }}>
                   <span className="label">Mistakes from homework</span>
-                  <Button variant="outline" size="small" onClick={() => go(practiceMistakesLink(s.id))}><Icon name="spark" size={14} /> Practise these mistakes</Button>
                 </div>
                 <MistakesList sid={s.id} />
+                {(MISTAKES[s.id] ?? []).length > 0 && (
+                  <LibrarySuggest
+                    need={{ grammar: MISTAKES[s.id][0].topic, label: MISTAKES[s.id].map((m) => m.topic).join(' '), level: s.level }}
+                    studentId={s.id} origin="mistakes" aiLabel="Practise these mistakes with AI" aiLink={practiceMistakesLink(s.id)}
+                  />
+                )}
               </section>
               <div className="col" style={{ gap: 16 }}>
               <LastLessonCard studentId={s.id} />

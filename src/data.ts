@@ -258,7 +258,47 @@ export const LIBRARY: LibraryItem[] = [
   { id: 'l7', title: 'Climate change — reading', level: 'B2', skill: 'Reading', minutes: 18, tags: ['environment', 'climate'] },
   { id: 'l8', title: 'Numbers, prices and dates', level: 'A1', skill: 'Listening', minutes: 8, tags: ['numbers', 'dates', 'prices'] },
   { id: 'l9', title: 'Making plans with "going to"', level: 'A2', skill: 'Grammar', minutes: 11, tags: ['future', 'plans', 'going to'] },
+  { id: 'l10', title: 'Irregular verbs in the past — at work', level: 'A2', skill: 'Grammar', minutes: 12, tags: ['past simple', 'irregular verbs', 'work', 'job'] },
+  { id: 'l11', title: 'Job interviews — talking about your experience', level: 'B1', skill: 'Speaking', minutes: 15, tags: ['job interview', 'work', 'experience', 'past simple'] },
+  { id: 'l12', title: 'Present perfect or past simple?', level: 'B1', skill: 'Grammar', minutes: 13, tags: ['present perfect', 'past simple', 'travel'] },
+  { id: 'l13', title: 'The "th" sound — pronunciation drill', level: 'A2', skill: 'Pronunciation', minutes: 8, tags: ['pronunciation', 'th sound', 'speaking'] },
+  { id: 'l14', title: 'He works, she goes — 3rd person -s', level: 'A1', skill: 'Grammar', minutes: 9, tags: ['present simple', '3rd person', 'routine'] },
+  { id: 'l15', title: 'Connected speech — listening practice', level: 'A2', skill: 'Listening', minutes: 10, tags: ['listening', 'connected speech', 'daily'] },
+  { id: 'l16', title: 'Academic words — the environment', level: 'B2', skill: 'Vocabulary', minutes: 14, tags: ['academic vocabulary', 'environment', 'vocabulary'] },
+  { id: 'l17', title: 'First conditional — if it rains…', level: 'B1', skill: 'Grammar', minutes: 11, tags: ['first conditional', 'conditionals', 'future'] },
+  { id: 'l18', title: 'Second conditional — what would you do?', level: 'B2', skill: 'Grammar', minutes: 12, tags: ['second conditional', 'conditionals'] },
+  { id: 'l19', title: 'Passive voice in business reports', level: 'B2', skill: 'Grammar', minutes: 14, tags: ['passive voice', 'business', 'reports'] },
+  { id: 'l20', title: 'Must, have to, should', level: 'B1', skill: 'Grammar', minutes: 10, tags: ['modals of obligation', 'modals'] },
+  { id: 'l21', title: 'Present continuous — what are you doing?', level: 'A2', skill: 'Grammar', minutes: 9, tags: ['present continuous', 'daily'] },
+  { id: 'l22', title: 'Numbers and dates on the phone', level: 'A2', skill: 'Listening', minutes: 9, tags: ['numbers', 'dates', 'listening', 'phone calls'] },
 ];
+
+/* ---------- library matching for insights ---------- */
+const LV = ['A1', 'A2', 'B1', 'B2', 'C1'];
+const clean = (x: string) => x.toLowerCase().replace(/\(.*?\)/g, ' ').replace(/[—–-]/g, ' ').replace(/\s+/g, ' ').trim();
+export type LibraryMatch = { item: LibraryItem; reason: string };
+/** Ranks Flexge library content for a need (grammar point, topic, skill words), closest level first. */
+export function matchLibrary(need: { grammar?: string; topic?: string; label?: string; level?: Level }, limit = 2): LibraryMatch[] {
+  const g = need.grammar ? clean(need.grammar) : '';
+  const t = need.topic ? clean(need.topic) : '';
+  const words = need.label ? clean(need.label).split(' ').filter((w) => w.length > 3) : [];
+  const scored = LIBRARY.map((item) => {
+    const tags = item.tags.map(clean);
+    const title = clean(item.title);
+    let score = 0;
+    let reason = '';
+    if (g && tags.some((x) => x === g || g.includes(x) || x.includes(g))) { score += 4; reason = 'Same grammar point'; }
+    const hits = words.filter((w) => tags.some((x) => x.includes(w)) || title.includes(w) || clean(item.skill).includes(w));
+    if (hits.length) { score += 1.5 * hits.length; if (!reason) reason = 'Same skill'; }
+    if (t && tags.some((x) => t.includes(x) || x.includes(t.split(' ')[0]))) { score += 1; if (!reason) reason = 'Same topic'; }
+    if (need.level) {
+      const d = Math.abs(LV.indexOf(item.level) - LV.indexOf(need.level));
+      score += d === 0 ? 1 : d === 1 ? 0.3 : -1;
+    }
+    return { item, reason, score };
+  });
+  return scored.filter((x) => x.score >= 2.5).sort((a, b) => b.score - a.score).slice(0, limit).map(({ item, reason }) => ({ item, reason }));
+}
 
 export const TOPIC_CATALOG = [
   'Job interview', 'Travel', 'Food and restaurants', 'Daily routine', 'Environment', 'Shopping', 'Health and fitness', 'Technology',

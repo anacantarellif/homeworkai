@@ -21,9 +21,9 @@ const SCENARIOS = [
   {
     tag: 'Prioridade 2',
     title: 'Recomendação pedagógica',
-    desc: 'O perfil do aluno mostra onde ele tem dificuldade e oferece “Create practice” já preenchido.',
+    desc: 'O perfil do aluno mostra onde ele tem dificuldade e sugere primeiro o que já existe pronto na biblioteca da Flexge (sem créditos); a IA entra quando o professor quer algo mais personalizado ou quando a biblioteca não cobre.',
     to: '/students/s1',
-    tasks: ['Descubra em que o Lucas precisa de ajuda', 'Crie uma prática para isso e veja como o aluno vai ver'],
+    tasks: ['Descubra em que o Lucas precisa de ajuda', 'Mande algo da biblioteca para isso', 'Agora veja o Bruno: o que acontece quando a biblioteca não tem nada?'],
   },
   {
     tag: 'Prioridade 2',

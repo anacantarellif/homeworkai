@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { GRAMMAR_BY_LEVEL, LEVELS, Level, PRACTICES, PracticeType, TOPIC_CATALOG, TOPIC_SUGGESTIONS, TOPICS_BY_LEVEL, VOCAB_POPULAR, VOICES, practiceName } from '../data';
 import { allVocab, suggestedVocab } from '../generator';
 import SuggestPicker from '../components/SuggestPicker';
+import SendDrawer from '../components/SendDrawer';
+import { LibraryItem, matchLibrary } from '../data';
 import { costFor, go, useApp } from '../store';
 import { Avatar, BuyCredits, Icon, LOW_BALANCE, LevelBadge, PageHeader, Stepper, speak } from '../components/ui';
 import PracticeMotion from '../components/PracticeMotion';
@@ -31,6 +33,8 @@ export default function Wizard() {
   const [grammar, setGrammar] = useState<string[]>(q.grammar ? [q.grammar] : like?.grammar ?? []);
   const [vocab, setVocab] = useState<string[]>(q.vocab ? q.vocab.split(',') : like?.vocab ?? []);
   const [who, setWho] = useState('');
+  const [libSend, setLibSend] = useState<LibraryItem | null>(null);
+  const [libHidden, setLibHidden] = useState('');
   const [formats, setFormats] = useState<PracticeType[]>((q.practice?.split(',') as PracticeType[]) ?? like?.formats ?? []);
   const [counts, setCounts] = useState<Partial<Record<PracticeType, number>>>(like?.counts ?? {});
   const [voice, setVoice] = useState(like?.voice ?? 'us-f');
@@ -296,6 +300,33 @@ export default function Wizard() {
                   />
                   <div className="hint">{topic || text || pdf ? 'Words recommended from the topic appear above — click to include.' : 'Write a topic to get recommended words.'}</div>
                 </div>
+                {(() => {
+                  if (source !== 'topic' || (!topic.trim() && !grammar.length)) return null;
+                  const m = matchLibrary({ grammar: grammar[0], topic, label: topic, level: (level || undefined) as Level | undefined }, 2);
+                  const key = m.map((x) => x.item.id).join(',');
+                  if (!m.length || libHidden === key) return null;
+                  return (
+                    <div className="card" style={{ padding: 14, background: 'var(--ds-primary-soft)', borderColor: 'var(--ds-color-flexge-blue-200)' }}>
+                      <div className="spread" style={{ alignItems: 'flex-start' }}>
+                        <span className="row strong" style={{ gap: 6 }}><Icon name="book" size={16} /> This is already in the Flexge library</span>
+                        <IconButton label="Dismiss library suggestion" variant="ghost" size="small" icon={<Icon name="x" />} onClick={() => setLibHidden(key)} />
+                      </div>
+                      <div className="hint" style={{ marginBottom: 8 }}>Ready-made and reviewed by our pedagogy team. Sending it uses no credits — or keep going to create a personalised version with AI.</div>
+                      <div className="col" style={{ gap: 6 }}>
+                        {m.map(({ item, reason }) => (
+                          <div key={item.id} className="lib-item" style={{ background: 'var(--ds-surface)' }}>
+                            <div className="col grow" style={{ gap: 2, minWidth: 0 }}>
+                              <span className="strong small">{item.title}</span>
+                              <span className="hint">{item.level} · {item.skill} · {item.minutes} min · {reason}</span>
+                            </div>
+                            <Button variant="outline" size="small" startIcon={<Icon name="send" />} onClick={() => setLibSend(item)}>Send this instead</Button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })()}
+
               </section>
             )}
 
@@ -387,6 +418,10 @@ export default function Wizard() {
           </Button>
         )}
       </div>
+      {libSend && (
+        <SendDrawer kind="flexge" refId={libSend.id} title={libSend.title} presetStudents={sid && target === 'student' ? [sid] : []} presetGroup={target === 'group' ? gid : undefined} origin="ai-wizard-library"
+          onClose={() => setLibSend(null)} onSent={(id) => go(`/homework?sent=${id}`)} />
+      )}
     </>
   );
 }

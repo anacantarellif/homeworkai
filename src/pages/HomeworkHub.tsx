@@ -4,6 +4,7 @@ import { lessonHomeworkLink } from './Lesson';
 import { fmtOffset, go, hwStatus, offsetFromIso, studentStatus, toIso, addDays, useApp, HwStatus } from '../store';
 import { Avatar, Drawer, Icon, Modal, PageHeader, STATUS_TONE } from '../components/ui';
 import SendDrawer, { fmtSize } from '../components/SendDrawer';
+import LibrarySuggest from '../components/LibrarySuggest';
 import type { Attachment } from '../data';
 import { Badge, Button, DropdownMenu, IconButton, Input, LinkButton, SearchInput, Select, Switch, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Tabs, Textarea } from '../design-system';
 
@@ -294,7 +295,7 @@ function HomeworkDetails({ id, onClose, onDelete, onRemind }: { id: string; onCl
                   <summary className="small" style={{ cursor: 'pointer', color: 'var(--navy-2)' }}>See mistakes</summary>
                   <div className="col" style={{ gap: 6, marginTop: 6 }}>
                     <MistakesList sid={sid} compact />
-                    <Button variant="outline" size="small" onClick={() => go(practiceMistakesLink(sid))}><Icon name="spark" size={14} /> Practise these mistakes</Button>
+                    <LibrarySuggest compact need={{ grammar: MISTAKES[sid][0].topic, label: MISTAKES[sid].map((m) => m.topic).join(' '), level: s.level }} studentId={sid} origin="mistakes" aiLabel="Practise with AI" aiLink={practiceMistakesLink(sid)} />
                   </div>
                 </details>
               )}
@@ -444,10 +445,13 @@ function ByStudent({ onOpen }: { onOpen: (id: string) => void }) {
         <Drawer
           title={`${ms.name.split(' ')[0]}’s mistakes`}
           onClose={() => setMist(null)}
-          footer={<><Button variant="outline" onClick={() => setMist(null)}>Close</Button><Button variant="accent" onClick={() => go(practiceMistakesLink(ms.id))}><Icon name="spark" /> Practise these mistakes</Button></>}
+          footer={<Button variant="outline" onClick={() => setMist(null)}>Close</Button>}
         >
           <div className="muted small">Wrong answers from all homework, in one place.</div>
           <MistakesList sid={ms.id} />
+          {(MISTAKES[ms.id] ?? []).length > 0 && (
+            <LibrarySuggest need={{ grammar: MISTAKES[ms.id][0].topic, label: MISTAKES[ms.id].map((m) => m.topic).join(' '), level: ms.level }} studentId={ms.id} origin="mistakes" aiLabel="Practise these mistakes with AI" aiLink={practiceMistakesLink(ms.id)} />
+          )}
         </Drawer>
       )}
     </div>

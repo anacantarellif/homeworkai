@@ -193,3 +193,9 @@ a.att:hover { border-color: var(--ds-primary); }
 .sp-tag .ds-icon-button { width: 22px; height: 22px; min-height: 0; }
 .pick-search { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .pick-scroll { max-height: 420px; overflow: auto; padding: 4px; margin: -4px; }
+
+/* insight → library first, AI second */
+.lib-suggest { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.lib-suggest-head { display: flex; align-items: center; gap: 6px; font-size: var(--ds-font-size-sm); font-weight: 600; color: var(--ds-primary); }
+.lib-item { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border: 1px solid var(--ds-border); border-radius: var(--ds-radius-sm); background: var(--ds-surface-soft); }
+.lib-suggest-foot { gap: 8px; padding-top: 6px; border-top: 1px dashed var(--ds-border); }
