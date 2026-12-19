@@ -55,7 +55,7 @@ export default function Sidebar() {
       <DSSidebar collapsed={collapsed} aria-label="Product sidebar">
         <SidebarMain>
           <div className="app-sidebar__header">
-            {!collapsed && <img src="/flexge-logo.svg" width={68} height={32} alt="Flexge" />}
+            {!collapsed && <img src="./flexge-logo.svg" width={68} height={32} alt="Flexge" />}
             <IconButton variant="ghost" size="small" label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!collapsed} icon={collapsed ? <PanelLeftOpen /> : <PanelLeftClose />} onClick={() => setCollapsed((v) => !v)} />
           </div>
           <SidebarNavigation groups={groups} activeId={activeId} collapsed={collapsed} />

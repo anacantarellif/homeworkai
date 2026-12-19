@@ -111,8 +111,8 @@ export default function SendDrawer({ kind, refId, title, presetStudents = [], pr
       </label>
 
       {kind === 'ai' && (
-        <div className="banner info small">
-          <Icon name="coin" /> Sending is free — credits were only used to generate. Balance: {balance.toLocaleString('en-US')}.
+        <div className="banner info small" style={{ flexWrap: 'nowrap' }}>
+          <Icon name="coin" /><span className="grow">Sending is free — credits were only used to generate. Balance: {balance.toLocaleString('en-US')}.</span>
         </div>
       )}
       {err && <div className="banner bad" role="alert"><Icon name="alert" /> {err}</div>}
