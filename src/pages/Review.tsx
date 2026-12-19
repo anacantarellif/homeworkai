@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { PRACTICES, PracticeType, Question, VOICES, practiceName } from '../data';
 import { blankQuestion, makeQuestion, bankKey, regenerateOne } from '../generator';
 import { go, useApp } from '../store';
-import { Avatar, Icon, LevelBadge, Modal, PageHeader, speak } from '../components/ui';
+import { Avatar, Icon, LevelBadge, Modal, PageHeader, Stepper, speak } from '../components/ui';
 import PhonePreview from '../components/PhonePreview';
 import PracticeMotion from '../components/PracticeMotion';
 import SendDrawer from '../components/SendDrawer';
@@ -28,6 +28,8 @@ export default function Review() {
   const [editTitle, setEditTitle] = useState(false);
   const [send, setSend] = useState(false);
   const [addFormat, setAddFormat] = useState(false);
+  const [genMore, setGenMore] = useState<PracticeType | null>(null);
+  const [genCount, setGenCount] = useState(3);
   const [showIssues, setShowIssues] = useState(false);
   const [fresh, setFresh] = useState(!!route.query.fresh);
   const [undo, setUndo] = useState<Question[] | null>(null);
@@ -166,7 +168,7 @@ export default function Review() {
                       trigger={<Button variant="outline" size="small" startIcon={<Icon name="plus" />}>Add question</Button>}
                       items={[
                         { id: 'own', label: 'Write my own', description: 'Start from an empty question', icon: <Icon name="edit" />, onSelect: () => { const nq = blankQuestion(type); insertAfterType(type, nq); setTimeout(() => setIdx(qs.length), 0); } },
-                        { id: 'ai', label: 'Generate one with AI', description: 'Free (to confirm)', icon: <Icon name="spark" />, onSelect: () => { const nq = makeQuestion(type, bankKey(e.topic), Math.floor(Math.random() * 8)); insertAfterType(type, nq); toast({ tone: 'ok', text: 'New question added at the end of this section.' }); } },
+                        { id: 'ai', label: 'Generate more with AI', description: 'Choose how many · free (to confirm)', icon: <Icon name="spark" />, onSelect: () => setGenMore(type) },
                       ]}
                     />
                   </div>
@@ -240,6 +242,48 @@ export default function Review() {
           <div className="banner info small"><Icon name="info" size={16} /> Want to keep this version? Use <b>Duplicate</b> first (free), or just regenerate the questions you don’t like (free).</div>
         </Modal>
       )}
+      {genMore && (
+        <Modal
+          title={`Generate more ${practiceName(genMore)} questions`}
+          onClose={() => setGenMore(null)}
+          footer={
+            <>
+              <Button variant="outline" onClick={() => setGenMore(null)}>Cancel</Button>
+              <Button
+                variant="accent"
+                startIcon={<Icon name="spark" />}
+                onClick={() => {
+                  const key = bankKey(e.topic);
+                  const start = Math.floor(Math.random() * 8);
+                  // Avoid repeating questions already in the exercise (the prototype's bank is small).
+                  const seen = new Set(qs.map((x) => x.prompt));
+                  const nqs: Question[] = [];
+                  for (let i = 0; nqs.length < genCount && i < 40; i++) {
+                    const cand = makeQuestion(genMore, key, start + i);
+                    if (!seen.has(cand.prompt) || i >= 20) { seen.add(cand.prompt); nqs.push(cand); }
+                  }
+                  setQs((arr) => {
+                    const last = arr.map((x) => x.type).lastIndexOf(genMore);
+                    const copy = [...arr];
+                    copy.splice(last + 1, 0, ...nqs);
+                    return copy;
+                  });
+                  toast({ tone: 'ok', text: `${genCount} new question${genCount > 1 ? 's' : ''} added at the end of ${practiceName(genMore)}.` });
+                  setGenMore(null);
+                }}
+              >
+                Generate {genCount} question{genCount > 1 ? 's' : ''}
+              </Button>
+            </>
+          }
+        >
+          <div className="spread">
+            <span className="label">How many questions?</span>
+            <Stepper label="questions" value={genCount} min={1} max={10} onChange={setGenCount} />
+          </div>
+          <div className="hint">Same topic, level and settings as the rest of the exercise. They go to the end of the {practiceName(genMore)} section and you can edit or delete any of them. Free <Badge tone="warning">to confirm</Badge></div>
+        </Modal>
+      )}
       {addFormat && (
         <AddFormatModal
           existing={formatsInOrder}
@@ -260,6 +304,7 @@ export default function Review() {
 
 function AddFormatModal({ existing, onClose, onAdd, balance }: { existing: PracticeType[]; onClose: () => void; onAdd: (t: PracticeType, n: number) => void; balance: number }) {
   const [sel, setSel] = useState<PracticeType | null>(null);
+  const [count, setCount] = useState(5);
   const { spend } = useApp();
   const opts = PRACTICES.filter((p) => !existing.includes(p.id));
   return (
@@ -271,7 +316,8 @@ function AddFormatModal({ existing, onClose, onAdd, balance }: { existing: Pract
         <>
           <span className="hint grow">1 credit <Badge tone="warning">to confirm</Badge> · balance {balance}</span>
           <Button variant="outline" onClick={onClose}>Cancel</Button>
-          <Button variant="primary" disabled={!sel} onClick={() => { spend(1); onAdd(sel!, 5); }}><Icon name="spark" /> Generate 5 questions · 1 credit</Button>
+          <span className="row" style={{ gap: 'var(--ds-space-2)' }}><span className="small">Questions</span><Stepper label="questions" value={count} min={1} max={15} onChange={setCount} /></span>
+          <Button variant="accent" startIcon={<Icon name="spark" />} disabled={!sel} onClick={() => { spend(1); onAdd(sel!, count); }}>Generate {count} · 1 credit</Button>
         </>
       }
     >
