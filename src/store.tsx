@@ -10,6 +10,7 @@ import {
   Student,
 } from './data';
 import { generate } from './generator';
+import { toast as dsToast } from './design-system';
 
 /* ---------------- dates ---------------- */
 export const today = () => {
@@ -157,10 +158,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     } catch {}
   }, [state]);
 
+  // Notifications go through the DS Sonner toaster.
   const toast = (t: Omit<Toast, 'id'>) => {
-    const id = tid.current++;
-    setToasts((x) => [...x, { ...t, id }]);
-    setTimeout(() => setToasts((x) => x.filter((y) => y.id !== id)), t.tone === 'bad' ? 15000 : 8000);
+    dsToast(t.text, {
+      duration: t.tone === 'bad' ? 15000 : 8000,
+      action: t.action ? { label: t.action.label, onClick: () => go(t.action!.to) } : undefined,
+    });
   };
 
   // generation ticker

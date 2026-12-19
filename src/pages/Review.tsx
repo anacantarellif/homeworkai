@@ -2,11 +2,11 @@ import { useEffect, useState } from 'react';
 import { PRACTICES, PracticeType, Question, VOICES, practiceName } from '../data';
 import { blankQuestion, makeQuestion, bankKey, regenerateOne } from '../generator';
 import { go, useApp } from '../store';
-import { Avatar, Icon, LevelBadge, Menu, Modal, PageHeader, speak } from '../components/ui';
+import { Avatar, Icon, LevelBadge, Modal, PageHeader, speak } from '../components/ui';
 import PhonePreview from '../components/PhonePreview';
 import PracticeMotion from '../components/PracticeMotion';
 import SendDrawer from '../components/SendDrawer';
-import { Badge, Button, IconButton, Input, Radio, SegmentedControl, Spinner, Textarea } from '../design-system';
+import { Badge, Button, DropdownMenu, IconButton, Input, Radio, SegmentedControl, Spinner, Textarea } from '../design-system';
 
 const issuesOf = (q: Question): string[] => {
   const out: string[] = [];
@@ -101,25 +101,18 @@ export default function Review() {
         sub={<span className="row" style={{ gap: 8 }}><LevelBadge level={e.level} /> {e.topic}{e.grammar.length ? ' · ' + e.grammar.join(', ') : ''} · {qs.length} questions · <span className="row" style={{ gap: 4 }}><Icon name="check" size={14} /> Saved automatically</span></span>}
         actions={
           <>
-            <Menu trigger={(t) => <Button variant="outline" onClick={t} aria-label="More actions">More <Icon name="down" size={14} /></Button>}>
-              {(close) => (
-                <>
-                  <button onClick={() => { close(); const id = duplicateExercise(e.id); toast({ tone: 'ok', text: 'Copy created as a draft. No credits used.', action: { label: 'Open copy', to: `/ai/${id}` } }); }}>
-                    <span className="strong">Duplicate</span><span className="hint">Free · an editable copy, this one stays as it is</span>
-                  </button>
-                  <button onClick={() => { close(); setNewVersion(true); }}>
-                    <span className="strong">Generate a new version</span><span className="hint">Replaces all questions · same settings · {e.cost} credit{e.cost > 1 ? 's' : ''}</span>
-                  </button>
-                  <hr />
-                  <button onClick={() => { close(); go(`/ai/new?like=${e.id}`); }}>
-                    <span className="strong">New exercise with these settings</span><span className="hint">Keeps this one · you can change anything</span>
-                  </button>
-                  <button onClick={() => { close(); go('/ai/new'); }}>
-                    <span className="strong">New exercise from scratch</span><span className="hint">Keeps this one · empty form</span>
-                  </button>
-                </>
-              )}
-            </Menu>
+            <DropdownMenu
+              label="More actions"
+              align="end"
+              trigger={<Button variant="outline" aria-label="More actions" endIcon={<Icon name="down" />}>More</Button>}
+              items={[
+                { id: 'dup', label: 'Duplicate', description: 'Free · an editable copy, this one stays as it is', icon: <Icon name="copy" />, onSelect: () => { const id = duplicateExercise(e.id); toast({ tone: 'ok', text: 'Copy created as a draft. No credits used.', action: { label: 'Open copy', to: `/ai/${id}` } }); } },
+                { id: 'ver', label: 'Generate a new version', description: `Replaces all questions · same settings · ${e.cost} credit${e.cost > 1 ? 's' : ''}`, icon: <Icon name="refresh" />, onSelect: () => setNewVersion(true) },
+                { id: 'sep', separator: true },
+                { id: 'like', label: 'New exercise with these settings', description: 'Keeps this one · you can change anything', icon: <Icon name="spark" />, onSelect: () => go(`/ai/new?like=${e.id}`) },
+                { id: 'new', label: 'New exercise from scratch', description: 'Keeps this one · empty form', icon: <Icon name="plus" />, onSelect: () => go('/ai/new') },
+              ]}
+            />
             {e.status === 'published' ? (
               <Button variant="primary" startIcon={<Icon name="send" />} onClick={publish}>Send as homework</Button>
             ) : (
@@ -167,18 +160,15 @@ export default function Review() {
                 <section key={type} className="col" style={{ gap: 10 }} aria-label={practiceName(type)}>
                   <div className="spread">
                     <h2 className="section-title">{practiceName(type)} <span className="muted small" style={{ fontWeight: 500 }}>· {list.length} question{list.length > 1 ? 's' : ''}</span></h2>
-                    <Menu trigger={(t) => <Button variant="outline" size="small" startIcon={<Icon name="plus" />} onClick={t}>Add question</Button>}>
-                      {(close) => (
-                        <>
-                          <button onClick={() => { close(); const nq = blankQuestion(type); insertAfterType(type, nq); setTimeout(() => setIdx(qs.length), 0); }}>
-                            <span className="strong">Write my own</span><span className="hint">Start from an empty question</span>
-                          </button>
-                          <button onClick={() => { close(); const nq = makeQuestion(type, bankKey(e.topic), Math.floor(Math.random() * 8)); insertAfterType(type, nq); toast({ tone: 'ok', text: 'New question added at the end of this section.' }); }}>
-                            <span className="strong" style={{ color: 'var(--ai)' }}>✦ Generate one with AI</span><span className="hint">Free <Badge tone="warning">to confirm</Badge></span>
-                          </button>
-                        </>
-                      )}
-                    </Menu>
+                    <DropdownMenu
+                      label="Add question"
+                      align="end"
+                      trigger={<Button variant="outline" size="small" startIcon={<Icon name="plus" />}>Add question</Button>}
+                      items={[
+                        { id: 'own', label: 'Write my own', description: 'Start from an empty question', icon: <Icon name="edit" />, onSelect: () => { const nq = blankQuestion(type); insertAfterType(type, nq); setTimeout(() => setIdx(qs.length), 0); } },
+                        { id: 'ai', label: 'Generate one with AI', description: 'Free (to confirm)', icon: <Icon name="spark" />, onSelect: () => { const nq = makeQuestion(type, bankKey(e.topic), Math.floor(Math.random() * 8)); insertAfterType(type, nq); toast({ tone: 'ok', text: 'New question added at the end of this section.' }); } },
+                      ]}
+                    />
                   </div>
                   {list.map(({ q, i }, k) => (
                     <QuestionCard
@@ -374,16 +364,14 @@ function QuestionCard({ q, n, selected, showIssues, lang, first, last, onSelect,
         )}
       </div>
       <div className="row" style={{ gap: 4, flexWrap: 'nowrap', alignSelf: 'flex-start' }}>
-        <Menu trigger={(t) => <IconButton variant="ghost" size="small" title="Report a problem" label={`Report a problem with question ${n}`} onClick={(x) => { x.stopPropagation(); t(); }} style={q.flagged ? { color: 'var(--warn)', borderColor: 'var(--warn)' } : undefined}><Icon name="flag" /></IconButton>}>
-          {(close) => (
-            <>
-              <div className="hint" style={{ padding: '6px 10px' }}>What’s wrong with this question?</div>
-              {['Wrong correct answer', 'Options don’t make sense', 'Too easy or too hard for the level', 'Unnatural English', 'Off topic'].map((r) => (
-                <button key={r} onClick={(x) => { x.stopPropagation(); close(); onFlag(r); }}>{r}</button>
-              ))}
-            </>
-          )}
-        </Menu>
+        <span onClick={(x) => x.stopPropagation()}>
+          <DropdownMenu
+            label="What’s wrong with this question?"
+            align="end"
+            trigger={<IconButton variant={q.flagged ? 'secondary' : 'ghost'} size="small" title="Report a problem" label={`Report a problem with question ${n}`} icon={<Icon name="flag" />} />}
+            items={['Wrong correct answer', 'Options don’t make sense', 'Too easy or too hard for the level', 'Unnatural English', 'Off topic'].map((r) => ({ id: r, label: r, onSelect: () => onFlag(r) }))}
+          />
+        </span>
         <IconButton variant="ghost" size="small" title="Regenerate this question (free)" label={`Regenerate question ${n}`} disabled={q.regenerating} onClick={(x) => { x.stopPropagation(); onRegen(); }}><Icon name="refresh" /></IconButton>
         <IconButton variant="ghost" size="small" label={`Move question ${n} up`} disabled={first} onClick={(x) => { x.stopPropagation(); onMove(-1); }}><Icon name="up" /></IconButton>
         <IconButton variant="ghost" size="small" label={`Move question ${n} down`} disabled={last} onClick={(x) => { x.stopPropagation(); onMove(1); }}><Icon name="down" /></IconButton>

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { addDays, fmt, offsetFromIso, toIso, useApp } from '../store';
 import { Avatar, Drawer, Icon } from './ui';
-import { Badge, Button, Checkbox, IconButton, Input, SearchInput, Textarea, Toggle } from '../design-system';
+import { Badge, Button, Checkbox, FormField, IconButton, Input, MultiSelect, Textarea, Toggle } from '../design-system';
 
 type Props = {
   kind: 'ai' | 'flexge';
@@ -20,7 +20,6 @@ export default function SendDrawer({ kind, refId, title, presetStudents = [], pr
   const { students, groups, student, group, sendHomework, balance, track } = useApp();
   const [sel, setSel] = useState<string[]>(presetStudents);
   const [grp, setGrp] = useState<string | undefined>(presetGroup);
-  const [q, setQ] = useState('');
   const [due, setDue] = useState(toIso(addDays(presetDue != null && presetDue >= 0 ? presetDue : 7)));
   const [name, setName] = useState(title);
   const [msg, setMsg] = useState('');
@@ -28,12 +27,6 @@ export default function SendDrawer({ kind, refId, title, presetStudents = [], pr
   const [goal, setGoal] = useState(true);
 
   const recipients = Array.from(new Set([...(grp ? group(grp)!.studentIds : []), ...sel]));
-  const matches = q.trim()
-    ? [
-        ...groups.filter((g) => g.name.toLowerCase().includes(q.toLowerCase()) && g.id !== grp).map((g) => ({ kind: 'g' as const, id: g.id, label: g.name, sub: `Group · ${g.studentIds.length} students` })),
-        ...students.filter((s) => s.name.toLowerCase().includes(q.toLowerCase()) && !sel.includes(s.id)).map((s) => ({ kind: 's' as const, id: s.id, label: s.name, sub: `Student · ${s.level}` })),
-      ]
-    : [];
 
   const label = grp ? group(grp)!.name + (sel.length ? ` + ${sel.length}` : '') : sel.map((id) => student(id)!.name.split(' ')[0]).join(', ');
 
@@ -57,43 +50,27 @@ export default function SendDrawer({ kind, refId, title, presetStudents = [], pr
         </>
       }
     >
-      <div className="field">
-        <label htmlFor="sd-search">Send to</label>
-        <div className="row" style={{ gap: 6 }}>
-          {grp && (
-            <Badge tone="info" startIcon={<Icon name="users" />}>
-              {group(grp)!.name}
-              <IconButton variant="ghost" size="mini" label={`Remove ${group(grp)!.name}`} icon={<Icon name="x" />} onClick={() => setGrp(undefined)} />
-            </Badge>
-          )}
-          {sel.map((id) => (
-            <Badge key={id} tone="info">
-              {student(id)!.name}
-              <IconButton variant="ghost" size="mini" label={`Remove ${student(id)!.name}`} icon={<Icon name="x" />} onClick={() => setSel((s) => s.filter((x) => x !== id))} />
-            </Badge>
-          ))}
-        </div>
-        <div style={{ position: 'relative' }}>
-          <SearchInput id="sd-search" placeholder="Add a student or group" value={q} onChange={(e) => { setQ(e.target.value); setErr(''); }} autoComplete="off" />
-          {matches.length > 0 && (
-            <div className="menu" style={{ top: 44, left: 0, right: 0 }}>
-              {matches.map((m) => (
-                <button key={m.kind + m.id} onClick={() => { m.kind === 'g' ? setGrp(m.id) : setSel((s) => [...s, m.id]); setQ(''); }}>
-                  <span className="strong">{m.label}</span>
-                  <span className="hint">{m.sub}</span>
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-        {!q && (
-          <div className="row" style={{ gap: 6 }}>
-            <span className="hint">Quick add:</span>
-            {students.filter((s) => !sel.includes(s.id)).slice(0, 4).map((s) => (
-              <Button variant="outline" size="small" roundness="round" key={s.id} style={{ height: 28 }} onClick={() => setSel((x) => [...x, s.id])}>+ {s.name.split(' ')[0]}</Button>
-            ))}
-          </div>
-        )}
+      <FormField label="Send to" hint="Pick students and groups. A group sends to everyone in it.">
+        <MultiSelect
+          id="sd-search"
+          label="Send to"
+          placeholder="Choose students or groups"
+          searchPlaceholder="Search students or groups"
+          emptyMessage="No student or group found"
+          options={[
+            ...groups.map((g) => ({ value: 'g:' + g.id, label: `${g.name} (group)`, icon: <Icon name="users" />, keywords: ['group'] })),
+            ...students.map((st) => ({ value: 's:' + st.id, label: st.name, keywords: [st.level] })),
+          ]}
+          value={[...(grp ? ['g:' + grp] : []), ...sel.map((id) => 's:' + id)]}
+          onValueChange={(v) => {
+            const gs = v.filter((x) => x.startsWith('g:')).map((x) => x.slice(2));
+            setGrp(gs[gs.length - 1]);
+            setSel(v.filter((x) => x.startsWith('s:')).map((x) => x.slice(2)));
+            setErr('');
+          }}
+        />
+      </FormField>
+      <div className="field" style={{ marginTop: 'calc(var(--ds-space-3) * -1)' }}>
         {recipients.length > 0 && (
           <div className="row" style={{ gap: 4 }}>
             {recipients.map((id) => <Avatar key={id} name={student(id)!.name} color={student(id)!.color} size={24} />)}

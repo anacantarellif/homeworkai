@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { go, useApp } from '../store';
-import { Avatar as DSAvatar, Badge, Button, IconButton, Input, type BadgeTone } from '../design-system';
+import { Avatar as DSAvatar, Badge, Button, Dialog, IconButton, Popover, Separator, Sheet, Sonner, type BadgeTone } from '../design-system';
 
 /* ---------- icons (simple inline SVGs) ---------- */
 const P: Record<string, string> = {
@@ -70,40 +70,16 @@ export function Link({ to, children, className, style }: { to: string; children:
   );
 }
 
-/* ---------- overlays ---------- */
-export function Drawer({ title, onClose, children, footer, width }: { title: React.ReactNode; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode; width?: number }) {
-  useEsc(onClose);
-  return (
-    <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <aside className="drawer" role="dialog" aria-modal="true" aria-label={typeof title === 'string' ? title : undefined} style={width ? { width } : undefined}>
-        <div className="drawer-head">
-          <h2>{title}</h2>
-          <IconButton variant="ghost" size="small" onClick={onClose} label="Close">
-            <Icon name="x" />
-          </IconButton>
-        </div>
-        <div className="drawer-body">{children}</div>
-        {footer && <div className="drawer-foot">{footer}</div>}
-      </aside>
-    </div>
-  );
+/* ---------- overlays (DS Sheet and Dialog, controlled) ---------- */
+export function Drawer({ title, onClose, children, footer }: { title: string; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode; width?: number }) {
+  return <Sheet open onOpenChange={(o) => !o && onClose()} title={title} footer={footer}>{children}</Sheet>;
 }
 
-export function Modal({ title, onClose, children, footer, width }: { title: React.ReactNode; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode; width?: number }) {
-  useEsc(onClose);
+export function Modal({ title, onClose, children, footer, width }: { title: string; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode; width?: number }) {
   return (
-    <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal" role="dialog" aria-modal="true" style={width ? { width } : undefined}>
-        <div className="spread">
-          <h2>{title}</h2>
-          <IconButton variant="ghost" size="small" onClick={onClose} label="Close">
-            <Icon name="x" />
-          </IconButton>
-        </div>
-        {children}
-        {footer && <div className="row" style={{ justifyContent: 'flex-end' }}>{footer}</div>}
-      </div>
-    </div>
+    <Dialog open onOpenChange={(o) => !o && onClose()} trigger={<span hidden />} title={title} size={width && width > 520 ? 'wide' : 'regular'} footer={footer}>
+      <div className="col" style={{ gap: 'var(--ds-space-3)' }}>{children}</div>
+    </Dialog>
   );
 }
 
@@ -115,26 +91,6 @@ export function useEsc(fn: () => void) {
   }, [fn]);
 }
 
-export function Menu({ trigger, children, align = 'right' }: { trigger: (open: () => void) => React.ReactNode; children: (close: () => void) => React.ReactNode; align?: 'left' | 'right' }) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const on = (e: MouseEvent) => ref.current && !ref.current.contains(e.target as Node) && setOpen(false);
-    document.addEventListener('mousedown', on);
-    return () => document.removeEventListener('mousedown', on);
-  }, [open]);
-  return (
-    <div ref={ref} style={{ position: 'relative', display: 'inline-block' }}>
-      {trigger(() => setOpen((o) => !o))}
-      {open && (
-        <div className="menu" style={{ top: 'calc(100% + 6px)', [align]: 0 } as any} role="menu">
-          {children(() => setOpen(false))}
-        </div>
-      )}
-    </div>
-  );
-}
 
 /* ---------- header ---------- */
 export function PageHeader({ title, crumbs, actions, sub }: { title: React.ReactNode; crumbs?: { label: string; to?: string }[]; actions?: React.ReactNode; sub?: React.ReactNode }) {
@@ -188,29 +144,33 @@ export function CreditsPill() {
   const { balance } = useApp();
   const [how, setHow] = useState(false);
   const [buyOpen, setBuyOpen] = useState(false);
+  const [pillOpen, setPillOpen] = useState(false);
   const low = balance < LOW_BALANCE;
   return (
     <>
-      <Menu
-        trigger={(t) => (
-          <Button variant="outline" startIcon={<Icon name="coin" />} onClick={t} aria-label={`AI credits: ${balance}`} style={low ? { borderColor: 'var(--warn)', color: 'var(--warn)', background: 'var(--warn-soft)' } : undefined}>{balance.toLocaleString('en-US')} credits
+      <Popover
+        label="AI credits"
+        align="end"
+        open={pillOpen}
+        onOpenChange={setPillOpen}
+        trigger={
+          <Button variant={low ? 'secondary' : 'outline'} startIcon={<Icon name="coin" />} aria-label={`AI credits: ${balance}`}>
+            {balance.toLocaleString('en-US')} credits
           </Button>
-        )}
+        }
       >
-        {(close) => (
-          <div style={{ padding: 8, width: 290 }} className="col">
-            <div className="strong">AI credits</div>
-            <div className="spread"><span className="muted">Balance</span><span className="strong">{balance.toLocaleString('en-US')}</span></div>
-            <div className="spread"><span className="muted">Each practice format</span><span>1 credit <Badge tone="warning">to confirm</Badge></span></div>
-            <div className="spread"><span className="muted">Regenerating 1 question</span><span>Free</span></div>
-            <div className="spread"><span className="muted">If generation fails</span><span>Refunded</span></div>
-            <hr style={{ border: 0, borderTop: '1px solid var(--line)', width: '100%' }} />
-            {low && <div className="banner warn small">Low balance — enough for {balance} format{balance === 1 ? '' : 's'}.</div>}
-            <Button variant="primary" size="small" onClick={() => { close(); setBuyOpen(true); }}>Buy credits</Button>
-            <Button variant="outline" size="small" onClick={() => { close(); setHow(true); }}>How AI Exercises work</Button>
-          </div>
-        )}
-      </Menu>
+        <div className="col">
+          <div className="strong">AI credits</div>
+          <div className="spread"><span className="muted">Balance</span><span className="strong">{balance.toLocaleString('en-US')}</span></div>
+          <div className="spread"><span className="muted">Each practice format</span><span>1 credit <Badge tone="warning">to confirm</Badge></span></div>
+          <div className="spread"><span className="muted">Regenerating 1 question</span><span>Free</span></div>
+          <div className="spread"><span className="muted">If generation fails</span><span>Refunded</span></div>
+          <Separator />
+          {low && <Badge tone="warning">Low balance — enough for {balance} format{balance === 1 ? '' : 's'}</Badge>}
+          <Button variant="primary" size="small" onClick={() => { setPillOpen(false); setBuyOpen(true); }}>Buy credits</Button>
+          <Button variant="outline" size="small" onClick={() => { setPillOpen(false); setHow(true); }}>How AI Exercises work</Button>
+        </div>
+      </Popover>
       {how && <HowItWorks onClose={() => setHow(false)} />}
       {buyOpen && <BuyCredits onClose={() => setBuyOpen(false)} />}
     </>
@@ -246,25 +206,7 @@ export function HowItWorks({ onClose }: { onClose: () => void }) {
 
 /* ---------- toasts ---------- */
 export function Toasts() {
-  const { toasts, dismiss } = useApp();
-  return (
-    <div className="toasts" aria-live="polite">
-      {toasts.map((t) => (
-        <div key={t.id} className={'toast ' + (t.tone ?? '')}>
-          <Icon name={t.tone === 'bad' ? 'alert' : t.tone === 'ok' ? 'check' : 'info'} />
-          <span className="grow">{t.text}</span>
-          {t.action && (
-            <Button variant="outline" size="small" style={{ background: 'var(--ds-surface)' }} onClick={() => { go(t.action!.to); dismiss(t.id); }}>
-              {t.action.label}
-            </Button>
-          )}
-          <button className="link-btn" style={{ color: 'var(--ds-surface)' }} aria-label="Dismiss" onClick={() => dismiss(t.id)}>
-            <Icon name="x" size={16} />
-          </button>
-        </div>
-      ))}
-    </div>
-  );
+  return <Sonner />;
 }
 
 export function Stepper({ value, onChange, min = 1, max = 15, label }: { value: number; onChange: (n: number) => void; min?: number; max?: number; label: string }) {

@@ -1,7 +1,7 @@
 import { UPCOMING } from '../data';
 import { addDays, go, studentStatus, useApp } from '../store';
-import { Avatar, Icon, Menu, PageHeader, STATUS_TONE } from '../components/ui';
-import { Badge, Button } from '../design-system';
+import { Avatar, Icon, PageHeader, STATUS_TONE } from '../components/ui';
+import { Badge, Button, DropdownMenu } from '../design-system';
 
 const dayLabel = (n: number) => {
   const d = addDays(n);
@@ -33,18 +33,15 @@ export default function Planner() {
                       <span className="strong">{s.name}</span>
                       <span className="small muted">Lesson plan: {u.plan}</span>
                     </div>
-                    <Menu trigger={(t) => <Button variant="outline" size="small" startIcon={<Icon name="plus" />} onClick={t}>Add homework</Button>}>
-                      {(close) => (
-                        <>
-                          <button onClick={() => { close(); go(`/library?${qp}&q=${encodeURIComponent(u.plan.split(' —')[0])}`); }}>
-                            <span className="strong">From Flexge library</span><span className="hint">Search “{u.plan.split(' —')[0]}”</span>
-                          </button>
-                          <button onClick={() => { close(); go(`/ai/new?${qp}&from=planner&topic=${encodeURIComponent(u.plan)}&goal=Introduce`); }}>
-                            <span className="strong" style={{ color: 'var(--ai)' }}>✦ Create with AI</span><span className="hint">Prepares {s.name.split(' ')[0]} for this class</span>
-                          </button>
-                        </>
-                      )}
-                    </Menu>
+                    <DropdownMenu
+                      label="Add homework"
+                      align="end"
+                      trigger={<Button variant="outline" size="small" startIcon={<Icon name="plus" />}>Add homework</Button>}
+                      items={[
+                        { id: 'lib', label: 'From Flexge library', description: `Search “${u.plan.split(' —')[0]}”`, icon: <Icon name="book" />, onSelect: () => go(`/library?${qp}&q=${encodeURIComponent(u.plan.split(' —')[0])}`) },
+                        { id: 'ai', label: 'Create with AI', description: `Prepares ${s.name.split(' ')[0]} for this class`, icon: <Icon name="spark" />, onSelect: () => go(`/ai/new?${qp}&from=planner&topic=${encodeURIComponent(u.plan)}&goal=Introduce`) },
+                      ]}
+                    />
                   </div>
                   <div style={{ marginTop: 10, paddingLeft: 62 }}>
                     {hw.length ? (

@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Exercise, practiceName } from '../data';
 import { go, useApp } from '../store';
-import { Avatar, HowItWorks, Icon, LevelBadge, Menu, Modal, PageHeader } from '../components/ui';
+import { Avatar, HowItWorks, Icon, LevelBadge, Modal, PageHeader } from '../components/ui';
 import SendDrawer from '../components/SendDrawer';
-import { Badge, Button, IconButton, Spinner, Tabs } from '../design-system';
+import { Badge, Button, DropdownMenu, IconButton, Spinner, Tabs } from '../design-system';
 
 export default function AiList() {
   const { exercises, student, group, homeworks, seenHowItWorks, setSeenHowItWorks, deleteExercise, duplicateExercise, updateExercise, toast } = useApp();
@@ -81,27 +81,22 @@ export default function AiList() {
                         <Icon name="copy" size={14} /> Duplicate
                       </Button>
                     )}
-                    <Menu trigger={(t) => <IconButton variant="ghost" size="small" label={`More actions for ${e.title}`} onClick={t}><Icon name="dots" /></IconButton>}>
-                      {(close) => (
-                        <>
-                          {(e.status === 'draft' || e.status === 'published') && (
-                            <>
-                              <button onClick={() => { close(); go(`/ai/${e.id}`); }}>
-                                <span className="strong">Edit</span><span className="hint">Change questions, add or regenerate</span>
-                              </button>
-                              <button onClick={() => { close(); go(`/ai/${e.id}?preview=1`); }}>
-                                <span className="strong">Preview as student</span>
-                              </button>
-                            </>
-                          )}
-                          <button onClick={() => { close(); go(`/ai/new?like=${e.id}`); }}>
-                            <span className="strong">Create a new one like this</span><span className="hint">Same settings, new questions (uses credits)</span>
-                          </button>
-                          <hr />
-                          <button style={{ color: 'var(--bad)' }} onClick={() => { close(); setDel(e); }}>Delete</button>
-                        </>
-                      )}
-                    </Menu>
+                    <DropdownMenu
+                      label={`More actions for ${e.title}`}
+                      align="end"
+                      trigger={<IconButton variant="ghost" size="small" label={`More actions for ${e.title}`} icon={<Icon name="dots" />} />}
+                      items={[
+                        ...(e.status === 'draft' || e.status === 'published'
+                          ? [
+                              { id: 'edit', label: 'Edit', description: 'Change questions, add or regenerate', icon: <Icon name="edit" />, onSelect: () => go(`/ai/${e.id}`) },
+                              { id: 'prev', label: 'Preview as student', icon: <Icon name="eye" />, onSelect: () => go(`/ai/${e.id}?preview=1`) },
+                            ]
+                          : []),
+                        { id: 'like', label: 'Create a new one like this', description: 'Same settings, new questions (uses credits)', icon: <Icon name="spark" />, onSelect: () => go(`/ai/new?like=${e.id}`) },
+                        { id: 'sep', separator: true },
+                        { id: 'del', label: 'Delete', destructive: true, icon: <Icon name="trash" />, onSelect: () => setDel(e) },
+                      ]}
+                    />
                   </div>
                 </div>
               </article>

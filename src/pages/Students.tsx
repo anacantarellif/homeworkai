@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { Student } from '../data';
 import { fmtOffset, go, studentStatus, useApp } from '../store';
-import { Avatar, Icon, LevelBadge, Menu, PageHeader, STATUS_TONE } from '../components/ui';
+import { Avatar, Icon, LevelBadge, PageHeader, STATUS_TONE } from '../components/ui';
 import { MistakesList, practiceMistakesLink } from './HomeworkHub';
 import { LastLessonCard } from './Lesson';
-import { Badge, Button, SearchInput, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Tabs } from '../design-system';
+import { Badge, Button, DropdownMenu, SearchInput, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Tabs } from '../design-system';
 
 export function aiLinkFor(s: Student, extra: Record<string, string> = {}) {
   const p = new URLSearchParams({ student: s.id, from: 'student', ...extra });
@@ -13,26 +13,15 @@ export function aiLinkFor(s: Student, extra: Record<string, string> = {}) {
 
 function NewHomeworkMenu({ s, primary }: { s: Student; primary?: boolean }) {
   return (
-    <Menu
-      trigger={(t) => (
-        <Button variant={primary ? 'primary' : 'outline'} size={primary ? 'regular' : 'small'} startIcon={<Icon name="plus" />} onClick={t}>
-          New homework
-        </Button>
-      )}
-    >
-      {(close) => (
-        <>
-          <button onClick={() => { close(); go(`/library?student=${s.id}`); }}>
-            <span className="strong">From Flexge library</span>
-            <span className="hint">Ready-made lessons and activities</span>
-          </button>
-          <button onClick={() => { close(); go(aiLinkFor(s)); }}>
-            <span className="strong" style={{ color: 'var(--ai)' }}>✦ Create with AI</span>
-            <span className="hint">Personalised for {s.name.split(' ')[0]}’s level and goals</span>
-          </button>
-        </>
-      )}
-    </Menu>
+    <DropdownMenu
+      label="New homework"
+      align="end"
+      trigger={<Button variant={primary ? 'primary' : 'outline'} size={primary ? 'regular' : 'small'} startIcon={<Icon name="plus" />}>New homework</Button>}
+      items={[
+        { id: 'lib', label: 'From Flexge library', description: 'Ready-made lessons and activities', icon: <Icon name="book" />, onSelect: () => go(`/library?student=${s.id}`) },
+        { id: 'ai', label: 'Create with AI', description: `Personalised for ${s.name.split(' ')[0]}’s level and goals`, icon: <Icon name="spark" />, onSelect: () => go(aiLinkFor(s)) },
+      ]}
+    />
   );
 }
 

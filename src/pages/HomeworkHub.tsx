@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { Homework, LESSONS, MISTAKES } from '../data';
 import { lessonHomeworkLink } from './Lesson';
 import { fmtOffset, go, hwStatus, offsetFromIso, studentStatus, toIso, addDays, useApp, HwStatus } from '../store';
-import { Avatar, Drawer, Icon, Menu, Modal, PageHeader, STATUS_TONE } from '../components/ui';
-import { Badge, Button, IconButton, Input, LinkButton, SearchInput, Select, Switch, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Tabs } from '../design-system';
+import { Avatar, Drawer, Icon, Modal, PageHeader, STATUS_TONE } from '../components/ui';
+import { Badge, Button, DropdownMenu, IconButton, Input, LinkButton, SearchInput, Select, Switch, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Tabs } from '../design-system';
 
 const STATUS_LABEL: Record<HwStatus, string> = { pending: 'Pending', late: 'Late', done: 'Done' };
 
@@ -144,17 +144,18 @@ export default function HomeworkHub() {
                     </TableCell>
                     <TableCell>{scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) + '%' : <span className="muted">—</span>}</TableCell>
                     <TableCell align="right">
-                      <Menu trigger={(t) => <IconButton variant="ghost" size="small" label={`Actions for ${h.title}`} onClick={t}><Icon name="dots" /></IconButton>}>
-                        {(close) => (
-                          <>
-                            <button onClick={() => { close(); setOpen(h.id); }}>View details and edit</button>
-                            {h.kind === 'ai' && <button onClick={() => { close(); go(`/ai/${h.refId}`); }}>Open exercise</button>}
-                            {st !== 'done' && <button onClick={() => { close(); remind(h); }}>Remind students</button>}
-                            <hr />
-                            <button style={{ color: 'var(--bad)' }} onClick={() => { close(); setDel(h); }}>Delete homework</button>
-                          </>
-                        )}
-                      </Menu>
+                      <DropdownMenu
+                        label={`Actions for ${h.title}`}
+                        align="end"
+                        trigger={<IconButton variant="ghost" size="small" label={`Actions for ${h.title}`} icon={<Icon name="dots" />} />}
+                        items={[
+                          { id: 'det', label: 'View details and edit', icon: <Icon name="edit" />, onSelect: () => setOpen(h.id) },
+                          ...(h.kind === 'ai' ? [{ id: 'open', label: 'Open exercise', icon: <Icon name="eye" />, onSelect: () => go(`/ai/${h.refId}`) }] : []),
+                          ...(st !== 'done' ? [{ id: 'rem', label: 'Remind students', icon: <Icon name="bell" />, onSelect: () => remind(h) }] : []),
+                          { id: 'sep', separator: true },
+                          { id: 'del', label: 'Delete homework', destructive: true, icon: <Icon name="trash" />, onSelect: () => setDel(h) },
+                        ]}
+                      />
                     </TableCell>
                   </TableRow>
                 );
