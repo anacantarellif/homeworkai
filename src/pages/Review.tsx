@@ -200,7 +200,7 @@ export default function Review() {
                 </section>
               );
             })}
-            <button className="card pad row" style={{ borderStyle: 'dashed', cursor: 'pointer', justifyContent: 'center', color: 'var(--navy-2)', fontWeight: 600, background: '#fff' }} onClick={() => setAddFormat(true)}>
+            <button className="card pad row" style={{ borderStyle: 'dashed', cursor: 'pointer', justifyContent: 'center', color: 'var(--navy-2)', fontWeight: 600, background: 'var(--ds-surface)' }} onClick={() => setAddFormat(true)}>
               <Icon name="plus" /> Add another format to this exercise
             </button>
           </div>
@@ -315,7 +315,7 @@ function QuestionCard({ q, n, selected, showIssues, lang, first, last, onSelect,
     <article
       className="card q"
       onClick={onSelect}
-      style={{ borderColor: selected ? 'var(--navy-2)' : showIssues && issues.length ? '#f2c2c4' : undefined, boxShadow: selected ? '0 0 0 3px rgba(39,93,139,.12)' : undefined, opacity: q.regenerating ? 0.6 : 1 }}
+      style={{ borderColor: selected ? 'var(--navy-2)' : showIssues && issues.length ? 'var(--ds-badge-danger-border)' : undefined, boxShadow: selected ? '0 0 0 3px rgba(39,93,139,.12)' : undefined, opacity: q.regenerating ? 0.6 : 1 }}
       aria-label={`Question ${n}`}
     >
       <span className="q-num">{n}</span>

@@ -126,7 +126,7 @@ export default function HomeworkHub() {
                     <td>
                       <div className="row" style={{ gap: 6, flexWrap: 'nowrap' }}>
                         <span className="row" style={{ gap: 0, flexWrap: 'nowrap' }}>
-                          {h.studentIds.slice(0, 3).map((s, i) => <span key={s} style={{ marginLeft: i ? -8 : 0, border: '2px solid #fff', borderRadius: '50%', display: 'inline-flex' }}><Avatar name={student(s)!.name} color={student(s)!.color} size={26} /></span>)}
+                          {h.studentIds.slice(0, 3).map((s, i) => <span key={s} style={{ marginLeft: i ? -8 : 0, border: '2px solid var(--ds-surface)', borderRadius: '50%', display: 'inline-flex' }}><Avatar name={student(s)!.name} color={student(s)!.color} size={26} /></span>)}
                         </span>
                         <span>{h.groupId ? group(h.groupId)!.name : h.studentIds.map((s) => student(s)!.name).join(', ')}</span>
                       </div>
@@ -330,7 +330,7 @@ function ByStudent({ onOpen }: { onOpen: (id: string) => void }) {
                 {hs.map((h) => {
                   const k = studentStatus(h, s.id);
                   return (
-                    <button key={h.id} className="card row" style={{ padding: '8px 12px', cursor: 'pointer', background: '#fff', textAlign: 'left', flexWrap: 'nowrap' }} onClick={() => onOpen(h.id)}>
+                    <button key={h.id} className="card row" style={{ padding: '8px 12px', cursor: 'pointer', background: 'var(--ds-surface)', textAlign: 'left', flexWrap: 'nowrap' }} onClick={() => onOpen(h.id)}>
                       <span className="grow strong small">{h.title}</span>
                       {h.kind === 'ai' ? <span className="badge ai">✦ AI</span> : <span className="badge flexge">Flexge</span>}
                       <span className="small muted">Due {fmtOffset(h.dueInDays)}</span>

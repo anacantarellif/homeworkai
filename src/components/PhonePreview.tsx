@@ -113,7 +113,7 @@ export default function PhonePreview({ questions, title, description, index, onI
             <button className="link-btn small" style={{ alignSelf: 'flex-start' }} onClick={() => speak(q.prompt, lang)}>▶ Listen first</button>
             <button
               className="btn lg"
-              style={{ alignSelf: 'center', borderRadius: 40, width: 80, height: 80, background: rec === 'rec' ? 'var(--bad)' : rec === 'done' ? 'var(--green-lv)' : '#fff', color: rec === 'idle' ? 'var(--bad)' : '#fff', borderColor: rec === 'done' ? 'var(--green-lv)' : 'var(--bad)' }}
+              style={{ alignSelf: 'center', borderRadius: 40, width: 80, height: 80, background: rec === 'rec' ? 'var(--bad)' : rec === 'done' ? 'var(--green-lv)' : 'var(--ds-surface)', color: rec === 'idle' ? 'var(--bad)' : 'var(--ds-surface)', borderColor: rec === 'done' ? 'var(--green-lv)' : 'var(--bad)' }}
               aria-label={rec === 'rec' ? 'Recording' : 'Record'}
               disabled={checked}
               onClick={() => { setRec('rec'); setTimeout(() => setRec('done'), 1600); }}

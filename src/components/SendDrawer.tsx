@@ -63,13 +63,13 @@ export default function SendDrawer({ kind, refId, title, presetStudents = [], pr
           {grp && (
             <span className="chip static on">
               <Icon name="users" size={14} /> {group(grp)!.name}
-              <button className="link-btn" style={{ color: '#fff' }} aria-label={`Remove ${group(grp)!.name}`} onClick={() => setGrp(undefined)}><Icon name="x" size={14} /></button>
+              <button className="link-btn" style={{ color: 'var(--ds-surface)' }} aria-label={`Remove ${group(grp)!.name}`} onClick={() => setGrp(undefined)}><Icon name="x" size={14} /></button>
             </span>
           )}
           {sel.map((id) => (
             <span key={id} className="chip static on">
               {student(id)!.name}
-              <button className="link-btn" style={{ color: '#fff' }} aria-label={`Remove ${student(id)!.name}`} onClick={() => setSel((s) => s.filter((x) => x !== id))}><Icon name="x" size={14} /></button>
+              <button className="link-btn" style={{ color: 'var(--ds-surface)' }} aria-label={`Remove ${student(id)!.name}`} onClick={() => setSel((s) => s.filter((x) => x !== id))}><Icon name="x" size={14} /></button>
             </span>
           ))}
         </div>

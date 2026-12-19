@@ -172,7 +172,7 @@ export default function Start() {
     <>
       <PageHeader title="Get Started" sub="Homework made for each student, in a few minutes." />
       <div className="page">
-        <section className="card pad row" style={{ gap: 20, flexWrap: 'nowrap', background: 'linear-gradient(120deg,#fff 60%,#f4f0ff)' }}>
+        <section className="card pad row" style={{ gap: 20, flexWrap: 'nowrap', background: 'linear-gradient(120deg, var(--ds-surface) 60%, var(--ds-status-violet-soft))' }}>
           <div className="col grow" style={{ gap: 8 }}>
             <span className="badge ai" style={{ alignSelf: 'flex-start' }}>✦ AI Exercises</span>
             <h2 style={{ margin: 0, color: 'var(--navy)', fontSize: 22 }}>When the library doesn’t have it, create it.</h2>

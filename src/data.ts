@@ -122,7 +122,7 @@ export const STUDENTS: Student[] = [
     ],
     trail: { name: 'A2 · Unit 4 — Work and jobs', completedDaysAgo: 1 },
     lastActivityDays: 0,
-    color: '#2c7be5',
+    color: 'var(--ds-color-flexge-blue-500)',
   },
   {
     id: 's2',
@@ -136,7 +136,7 @@ export const STUDENTS: Student[] = [
       { label: 'Pronunciation — "th" sound', detail: 'Flagged in 6 speaking activities', accuracy: 60, topic: 'Travel', practice: ['pronunciation'] },
     ],
     lastActivityDays: 2,
-    color: '#d6336c',
+    color: 'var(--ds-color-rose-500)',
   },
   {
     id: 's3',
@@ -149,7 +149,7 @@ export const STUDENTS: Student[] = [
       { label: 'Present simple — 3rd person', detail: '48% correct in the last 2 lessons', accuracy: 48, grammar: 'Present simple', topic: 'Daily routine', practice: ['gap', 'mc'] },
     ],
     lastActivityDays: 6,
-    color: '#0ca678',
+    color: 'var(--ds-color-teal-600)',
   },
   {
     id: 's4',
@@ -162,7 +162,7 @@ export const STUDENTS: Student[] = [
       { label: 'Academic vocabulary', detail: '63% correct in vocabulary activities', accuracy: 63, topic: 'Environment', practice: ['vocab', 'presentation'] },
     ],
     lastActivityDays: 1,
-    color: '#ae3ec9',
+    color: 'var(--ds-color-flexge-violet-500)',
   },
   {
     id: 's5',
@@ -175,7 +175,7 @@ export const STUDENTS: Student[] = [
       { label: 'Listening — connected speech', detail: '45% correct in listening activities', accuracy: 45, topic: 'Daily routine', practice: ['dictation'] },
     ],
     lastActivityDays: 4,
-    color: '#f08c00',
+    color: 'var(--ds-color-amber-600)',
   },
 ];
 

@@ -50,7 +50,7 @@ export default function Sidebar() {
   return (
     <nav className="sidebar" aria-label="Main">
       <div className="logo">
-        <span style={{ width: 28, height: 28, borderRadius: 7, background: 'var(--navy)', color: '#fff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 14 }}>F</span>
+        <span style={{ width: 28, height: 28, borderRadius: 7, background: 'var(--navy)', color: 'var(--ds-surface)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 14 }}>F</span>
         flexge <span className="muted small" style={{ fontWeight: 500 }}>partner</span>
       </div>
       {groups.map((g) => (

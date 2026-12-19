@@ -55,7 +55,7 @@ export function Icon({ name, size = 18, stroke = 1.8, style }: { name: string; s
 export function Avatar({ name, color, size = 34 }: { name: string; color: string; size?: number }) {
   const ini = name.split(' ').map((p) => p[0]).slice(0, 2).join('');
   return (
-    <span aria-hidden="true" style={{ width: size, height: size, borderRadius: '50%', background: color, color: '#fff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: size * 0.38, flex: 'none' }}>
+    <span aria-hidden="true" style={{ width: size, height: size, borderRadius: '50%', background: color, color: 'var(--ds-surface)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: size * 0.38, flex: 'none' }}>
       {ini}
     </span>
   );
@@ -258,11 +258,11 @@ export function Toasts() {
           <Icon name={t.tone === 'bad' ? 'alert' : t.tone === 'ok' ? 'check' : 'info'} />
           <span className="grow">{t.text}</span>
           {t.action && (
-            <button className="btn sm" style={{ background: '#fff' }} onClick={() => { go(t.action!.to); dismiss(t.id); }}>
+            <button className="btn sm" style={{ background: 'var(--ds-surface)' }} onClick={() => { go(t.action!.to); dismiss(t.id); }}>
               {t.action.label}
             </button>
           )}
-          <button className="link-btn" style={{ color: '#fff' }} aria-label="Dismiss" onClick={() => dismiss(t.id)}>
+          <button className="link-btn" style={{ color: 'var(--ds-surface)' }} aria-label="Dismiss" onClick={() => dismiss(t.id)}>
             <Icon name="x" size={16} />
           </button>
         </div>

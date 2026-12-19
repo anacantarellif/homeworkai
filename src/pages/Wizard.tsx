@@ -162,7 +162,7 @@ export default function Wizard() {
                 {target === 'none' && <div className="banner info small"><Icon name="info" size={16} /> The exercise goes to your AI Exercises. You can send it to anyone later.</div>}
 
                 {s && (
-                  <div className="card" style={{ padding: 14, background: '#fbfaff', borderColor: 'var(--ai-line)' }}>
+                  <div className="card" style={{ padding: 14, background: 'var(--ds-status-violet-soft)', borderColor: 'var(--ai-line)' }}>
                     <label className="row" style={{ cursor: 'pointer', flexWrap: 'nowrap' }}>
                       <input type="checkbox" checked={personalize} onChange={(e) => setPersonalize(e.target.checked)} style={{ width: 18, height: 18 }} />
                       <span className="strong">Personalise with {s.name.split(' ')[0]}’s profile</span>
@@ -303,7 +303,7 @@ export default function Wizard() {
                           <PracticeMotion type={p.id} />
                           <span className="spread">
                             <span className="strong">{p.name}</span>
-                            <span style={{ width: 22, height: 22, borderRadius: 6, border: '2px solid ' + (on ? 'var(--navy)' : 'var(--line-2)'), background: on ? 'var(--navy)' : '#fff', color: '#fff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 13 }}>{on ? '✓' : ''}</span>
+                            <span style={{ width: 22, height: 22, borderRadius: 6, border: '2px solid ' + (on ? 'var(--navy)' : 'var(--line-2)'), background: on ? 'var(--navy)' : 'var(--ds-surface)', color: 'var(--ds-surface)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 13 }}>{on ? '✓' : ''}</span>
                           </span>
                           <span className="hint" style={{ fontWeight: 600, color: 'var(--navy-2)' }}>{p.skill}</span>
                           <span className="small muted">{p.desc}</span>
