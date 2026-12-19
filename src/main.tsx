@@ -1,4 +1,6 @@
+import React from 'react';
 import { createRoot } from 'react-dom/client';
+import './design-system';
 import './styles.css';
 import { AppProvider, useApp } from './store';
 import Sidebar from './components/Sidebar';
@@ -18,7 +20,7 @@ function Router() {
   const { route } = useApp();
   const [a, b, c] = route.path;
   const key = route.path.join('/') + '?' + JSON.stringify(route.query);
-  let page: JSX.Element;
+  let page: React.ReactElement;
   if (a === 'homework') page = <HomeworkHub key={key} />;
   else if (a === 'library') page = <Library key={key} />;
   else if (a === 'students' && b) page = <StudentProfile key={key} />;
@@ -37,7 +39,7 @@ function Router() {
 
 function App() {
   return (
-    <div className="app">
+    <div className="app ds-root">
       <Sidebar />
       <main className="main" id="main">
         <Router />

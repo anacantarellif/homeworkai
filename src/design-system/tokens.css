@@ -1,0 +1,164 @@
+@import "./palette.css";
+
+/* Shared timing and easing for component interactions. */
+:root {
+  --ds-motion-fast: 120ms;
+  --ds-motion-enter: 160ms;
+  --ds-motion-exit: 120ms;
+  --ds-motion-dialog-enter: 200ms;
+  --ds-motion-dialog-exit: 150ms;
+  --ds-motion-layout: 200ms;
+  --ds-motion-loading: 1600ms;
+  --ds-motion-ease: cubic-bezier(.2, 0, .38, .9);
+  --ds-motion-ease-enter: cubic-bezier(0, 0, .38, .9);
+  --ds-motion-ease-exit: cubic-bezier(.2, 0, 1, .9);
+  --ds-motion-distance: 4px;
+  --ds-motion-scale: .98;
+  --ds-background: var(--ds-color-gray-50);
+  --ds-surface: var(--ds-color-white);
+  --ds-surface-soft: var(--ds-color-gray-50);
+  --ds-secondary: var(--ds-color-gray-100);
+  --ds-placeholder: var(--ds-color-slate-200);
+  --ds-slider-track: var(--ds-color-slate-300);
+  --ds-border: var(--ds-color-gray-300);
+  --ds-foreground: var(--ds-color-gray-700);
+  --ds-muted: var(--ds-color-gray-500);
+  --ds-primary: var(--ds-color-flexge-blue-600);
+  --ds-primary-hover: #214f78;
+  --ds-primary-active: color-mix(in srgb, var(--ds-primary-hover) 85%, black);
+  --ds-accent-active: color-mix(in srgb, var(--ds-accent-hover) 85%, black);
+  --ds-danger-active: color-mix(in srgb, var(--ds-danger-hover) 85%, black);
+  --ds-primary-soft: #eaf4fc;
+  --ds-menu-highlight: var(--ds-color-flexge-blue-100);
+  --ds-menu-selected: var(--ds-color-flexge-blue-200);
+  --ds-accent: var(--ds-color-flexge-violet-600);
+  --ds-accent-hover: #6a32db;
+  --ds-danger: var(--ds-color-red-600);
+  --ds-success: var(--ds-color-teal-700);
+  --ds-warning: var(--ds-color-amber-700);
+  --ds-status-slate: var(--ds-color-slate-500);
+  --ds-status-slate-soft: var(--ds-color-slate-100);
+  --ds-status-amber: var(--ds-color-amber-700);
+  --ds-status-amber-soft: var(--ds-color-amber-100);
+  --ds-status-violet: var(--ds-color-flexge-violet-700);
+  --ds-status-violet-soft: var(--ds-color-flexge-violet-50);
+  --ds-status-teal: var(--ds-color-teal-700);
+  --ds-status-teal-soft: var(--ds-color-teal-100);
+  --ds-radius-sm: 6px;
+  --ds-overlay-radius: var(--ds-radius-sm);
+  --ds-radius-md: 10px;
+  --ds-radius-lg: 14px;
+  --ds-radius-xl: 18px;
+  --ds-radius-full: 9999px;
+  --ds-space-1: 4px;
+  --ds-space-2: 8px;
+  --ds-space-3: 12px;
+  --ds-space-4: 16px;
+  --ds-space-5: 20px;
+  --ds-space-6: 24px;
+  --ds-shadow-sm: 0 1px 2px rgba(0, 0, 0, .05);
+  --ds-shadow-md: 0 1px 3px rgba(15, 23, 42, .08), 0 6px 16px rgba(15, 23, 42, .06);
+  --ds-shadow-lg: 0 12px 28px rgba(15, 23, 42, .14), 0 2px 6px rgba(15, 23, 42, .08);
+  --ds-shadow-popover: 0 14px 32px rgba(15, 23, 42, .16), 0 2px 6px rgba(15, 23, 42, .07);
+  --ds-control-height: 32px;
+  --ds-focus-ring: 0 0 0 3px var(--ds-focus-color);
+  --ds-error-ring: 0 0 0 3px var(--ds-error-color);
+  --ds-font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --ds-font-size-xs: 0.75rem;
+  --ds-line-height-xs: 1rem;
+  --ds-font-size-sm: 0.875rem;
+  --ds-line-height-sm: 1.3125rem;
+  --ds-font-size-base: 1rem;
+  --ds-line-height-base: 1.5rem;
+  --ds-font-size-lg: 1.125rem;
+  --ds-line-height-lg: 1.75rem;
+  --ds-font-size-xl: 1.25rem;
+  --ds-line-height-xl: 1.75rem;
+  --ds-font-size-2xl: 1.5rem;
+  --ds-line-height-2xl: 2rem;
+  --ds-font-size-3xl: 1.875rem;
+  --ds-line-height-3xl: 2.25rem;
+  --ds-font-size-4xl: 2.25rem;
+  --ds-line-height-4xl: 2.5rem;
+  --ds-line-height-none: 1;
+  --ds-font-weight-normal: 400;
+  --ds-font-weight-medium: 500;
+  --ds-font-weight-semibold: 600;
+  --ds-font-weight-bold: 700;
+}
+
+[data-theme="dark"] {
+  --ds-background: #181a20;
+  --ds-surface: #181a20;
+  --ds-surface-soft: #20232b;
+  --ds-secondary: #272b34;
+  --ds-placeholder: #3a404b;
+  --ds-slider-track: var(--ds-color-slate-600);
+  --ds-border: #3a404b;
+  --ds-foreground: #f5f7fa;
+  --ds-muted: #a8b3c2;
+  --ds-primary: #4f86b5;
+  --ds-primary-hover: #6399c7;
+  --ds-primary-soft: #1d344a;
+  --ds-menu-highlight: #1d344a;
+  --ds-menu-selected: #244969;
+  --ds-accent: #8b65ed;
+  --ds-accent-hover: #9d7bf2;
+  --ds-danger: #ff8b83;
+  --ds-success: #5fd2c2;
+  --ds-warning: #f5b84b;
+  --ds-status-slate: #a8b3c2;
+  --ds-status-slate-soft: #2b313b;
+  --ds-status-amber: #f5b84b;
+  --ds-status-amber-soft: #493719;
+  --ds-status-violet: #b29af5;
+  --ds-status-violet-soft: #302747;
+  --ds-status-teal: #5fd2c2;
+  --ds-status-teal-soft: #173d3c;
+  --ds-shadow-sm: 0 1px 2px rgba(0, 0, 0, .24);
+  --ds-shadow-md: 0 1px 3px rgba(0, 0, 0, .28), 0 8px 20px rgba(0, 0, 0, .18);
+  --ds-shadow-lg: 0 16px 36px rgba(0, 0, 0, .34), 0 2px 8px rgba(0, 0, 0, .24);
+  --ds-shadow-popover: 0 18px 40px rgba(0, 0, 0, .42), 0 2px 8px rgba(0, 0, 0, .28);
+}
+
+.ds-root {
+  color: var(--ds-foreground);
+  background: var(--ds-background);
+  font-family: var(--ds-font-sans);
+  font-size: var(--ds-font-size-sm); line-height: var(--ds-line-height-sm);
+}
+
+.ds-root *, .ds-root *::before, .ds-root *::after { box-sizing: border-box; }
+.ds-root button, .ds-root input, .ds-root select, .ds-root textarea { font-family: inherit; }
+:root {
+  --ds-focus-color: var(--ds-color-flexge-blue-200);
+  --ds-error-color: var(--ds-color-red-100);
+  --ds-secondary-ring: 0 0 0 3px var(--ds-secondary);
+  --ds-danger-hover: var(--ds-color-red-700);
+  --ds-badge-neutral: var(--ds-color-slate-50);
+  --ds-badge-neutral-strong: var(--ds-color-slate-100);
+  --ds-badge-danger: var(--ds-color-red-50);
+  --ds-badge-danger-strong: var(--ds-color-red-100);
+  --ds-badge-danger-border: var(--ds-color-red-300);
+  --ds-badge-success: var(--ds-color-teal-50);
+  --ds-badge-success-strong: var(--ds-color-teal-100);
+  --ds-badge-success-border: var(--ds-color-teal-300);
+  --ds-shadow-md: 0 1px 3px rgb(0 0 0 / .1), 0 1px 2px -1px rgb(0 0 0 / .1);
+}
+[data-theme="dark"] {
+  --ds-focus-color: #1d344a;
+  --ds-error-color: #49302e;
+  --ds-danger-hover: #ef7770;
+  --ds-badge-neutral: #20232b;
+  --ds-badge-neutral-strong: #2b313b;
+  --ds-badge-danger: #302323;
+  --ds-badge-danger-strong: #49302e;
+  --ds-badge-danger-border: #a74b46;
+  --ds-badge-success: #173d3c;
+  --ds-badge-success-strong: #20524c;
+  --ds-badge-success-border: #31766b;
+  --ds-shadow-md: 0 1px 3px rgb(0 0 0 / .28), 0 1px 2px -1px rgb(0 0 0 / .28);
+}
+
+:root { --ds-avatar-foreground:var(--ds-color-flexge-blue-700); }
+[data-theme="dark"] { --ds-avatar-foreground:#9fc8ed; }
