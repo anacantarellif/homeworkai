@@ -39,7 +39,7 @@ function Router() {
 
 function App() {
   return (
-    <div className="app ds-root">
+    <div className="app ds-root" data-theme="light">
       <Sidebar />
       <main className="main" id="main">
         <Router />
@@ -48,6 +48,16 @@ function App() {
     </div>
   );
 }
+
+// Light mode only: keep the DS light theme even if the host page or the OS asks for dark.
+const forceLight = () => {
+  const html = document.documentElement;
+  if (html.getAttribute('data-theme') !== 'light') html.setAttribute('data-theme', 'light');
+  html.style.colorScheme = 'light';
+  html.classList.remove('dark');
+};
+forceLight();
+new MutationObserver(forceLight).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class', 'style'] });
 
 createRoot(document.getElementById('root')!).render(
   <AppProvider>
