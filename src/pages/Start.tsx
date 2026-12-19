@@ -1,6 +1,6 @@
 import { go, useApp } from '../store';
 import { Icon, PageHeader } from '../components/ui';
-import { Badge, Button, Switch } from '../design-system';
+import { Badge, Button, Switch, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../design-system';
 
 // Prototype guide (in Portuguese, for the team and usability tests). Not part of the product.
 const SCENARIOS = [
@@ -111,14 +111,14 @@ export function Guide() {
             <div className="muted small">Nenhum evento ainda. Faça um dos cenários e volte aqui.</div>
           ) : (
             <div className="table-wrap">
-              <table className="t" style={{ minWidth: 0 }}>
-                <thead><tr><th>Ponto de entrada</th><th>Começou a criar</th><th>Gerou</th><th>Enviou</th></tr></thead>
-                <tbody>
+              <Table>
+                <TableHeader><TableRow><TableHead>Ponto de entrada</TableHead><TableHead>Começou a criar</TableHead><TableHead>Gerou</TableHead><TableHead>Enviou</TableHead></TableRow></TableHeader>
+                <TableBody>
                   {froms.map((f) => (
-                    <tr key={f}><td>{LABEL[f] ?? f}</td><td>{count(f, 'started')}</td><td>{count(f, 'generated')}</td><td>{count(f, 'sent')}</td></tr>
+                    <TableRow key={f}><TableCell>{LABEL[f] ?? f}</TableCell><TableCell>{count(f, 'started')}</TableCell><TableCell>{count(f, 'generated')}</TableCell><TableCell>{count(f, 'sent')}</TableCell></TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           )}
         </section>

@@ -3,7 +3,7 @@ import { Homework, LESSONS, MISTAKES } from '../data';
 import { lessonHomeworkLink } from './Lesson';
 import { fmtOffset, go, hwStatus, offsetFromIso, studentStatus, toIso, addDays, useApp, HwStatus } from '../store';
 import { Avatar, Drawer, Icon, Menu, Modal, PageHeader, STATUS_TONE } from '../components/ui';
-import { Badge, Button, IconButton, Input, LinkButton, SearchInput, Select, Switch, Tabs } from '../design-system';
+import { Badge, Button, IconButton, Input, LinkButton, SearchInput, Select, Switch, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Tabs } from '../design-system';
 
 const STATUS_LABEL: Record<HwStatus, string> = { pending: 'Pending', late: 'Late', done: 'Done' };
 
@@ -12,6 +12,7 @@ export default function HomeworkHub() {
   const [filter, setFilter] = useState<'all' | HwStatus>((route.query.filter as any) || 'all');
   const [q, setQ] = useState('');
   const [who, setWho] = useState('');
+  const [sort, setSort] = useState<{ key: 'due' | 'sent'; dir: 'ascending' | 'descending' } | null>(null);
   const [view, setView] = useState<'homework' | 'student'>(route.query.view === 'student' ? 'student' : 'homework');
   const [open, setOpen] = useState<string | null>(null);
   const [del, setDel] = useState<Homework | null>(null);
@@ -27,7 +28,16 @@ export default function HomeworkHub() {
   const rows = homeworks
     .filter((h) => filter === 'all' || hwStatus(h) === filter)
     .filter((h) => !q || h.title.toLowerCase().includes(q.toLowerCase()))
-    .filter((h) => !who || h.studentIds.includes(who));
+    .filter((h) => !who || h.studentIds.includes(who))
+    .sort((a, b) => {
+      if (!sort) return 0;
+      const va = sort.key === 'due' ? a.dueInDays : -a.sentDaysAgo;
+      const vb = sort.key === 'due' ? b.dueInDays : -b.sentDaysAgo;
+      return sort.dir === 'ascending' ? va - vb : vb - va;
+    });
+  const sortBy = (key: 'due' | 'sent') =>
+    setSort((cur) => (cur?.key === key ? { key, dir: cur.dir === 'ascending' ? 'descending' : 'ascending' } : { key, dir: 'ascending' }));
+  const dirOf = (key: 'due' | 'sent') => (sort?.key === key ? sort.dir : 'none');
   const justSent = highlight ? homeworks.find((h) => h.id === highlight) : undefined;
 
   const remind = (h: Homework) => {
@@ -83,33 +93,33 @@ export default function HomeworkHub() {
 
         <div className="row">
           <div className="grow" style={{ maxWidth: 380 }}><SearchInput aria-label="Search homework" placeholder="Search by exercise name" value={q} onChange={(e) => setQ(e.target.value)} /></div>
-          <Select style={{ width: 220 }} aria-label="Filter by student" value={who} onChange={(e) => setWho(e.target.value)}>
+          <div style={{ width: 220 }}><Select aria-label="Filter by student" value={who} onChange={(e) => setWho(e.target.value)}>
             <option value="">All students</option>
             {students.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-          </Select>
+          </Select></div>
         </div>
 
         <div className="table-wrap">
-          <table className="t">
-            <thead>
-              <tr>
-                <th>Homework</th>
-                <th>Sent to</th>
-                <th>Sent</th>
-                <th>Due</th>
-                <th>Status</th>
-                <th>Avg. score</th>
-                <th><span className="sr-only">Actions</span></th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Homework</TableHead>
+                <TableHead>Sent to</TableHead>
+                <TableHead onSort={() => sortBy('sent')} sortDirection={dirOf('sent')}>Sent</TableHead>
+                <TableHead onSort={() => sortBy('due')} sortDirection={dirOf('due')}>Due</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Avg. score</TableHead>
+                <TableHead><span className="sr-only">Actions</span></TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {rows.map((h) => {
                 const st = hwStatus(h);
                 const done = h.doneBy.length;
                 const scores = Object.values(h.scores);
                 return (
-                  <tr key={h.id} className="clickable" style={h.id === highlight ? { outline: '2px solid var(--green-lv)', outlineOffset: -2 } : undefined}>
-                    <td>
+                  <TableRow key={h.id} style={h.id === highlight ? { outline: '2px solid var(--green-lv)', outlineOffset: -2 } : undefined}>
+                    <TableCell>
                       <button className="link-btn" style={{ textDecoration: 'none', color: 'var(--ink)', textAlign: 'left' }} onClick={() => setOpen(h.id)}>
                         <div className="strong">{h.title}</div>
                       </button>
@@ -117,23 +127,23 @@ export default function HomeworkHub() {
                         {h.kind === 'ai' ? <Badge tone="accent">✦ AI Exercise</Badge> : <Badge tone="info">Flexge content</Badge>}
                         {h.countsForGoal && <Badge tone="success" title="Counts towards the student’s weekly goal">◎ Goal</Badge>}
                       </div>
-                    </td>
-                    <td>
+                    </TableCell>
+                    <TableCell>
                       <div className="row" style={{ gap: 6, flexWrap: 'nowrap' }}>
                         <span className="row" style={{ gap: 0, flexWrap: 'nowrap' }}>
                           {h.studentIds.slice(0, 3).map((s, i) => <span key={s} style={{ marginLeft: i ? -8 : 0, border: '2px solid var(--ds-surface)', borderRadius: '50%', display: 'inline-flex' }}><Avatar name={student(s)!.name} color={student(s)!.color} size={26} /></span>)}
                         </span>
                         <span>{h.groupId ? group(h.groupId)!.name : h.studentIds.map((s) => student(s)!.name).join(', ')}</span>
                       </div>
-                    </td>
-                    <td className="muted">{fmtOffset(-h.sentDaysAgo)}</td>
-                    <td style={{ color: st === 'late' ? 'var(--bad)' : undefined, fontWeight: st === 'late' ? 600 : 400 }}>{fmtOffset(h.dueInDays)}</td>
-                    <td>
+                    </TableCell>
+                    <TableCell className="muted">{fmtOffset(-h.sentDaysAgo)}</TableCell>
+                    <TableCell style={{ color: st === 'late' ? 'var(--bad)' : undefined, fontWeight: st === 'late' ? 600 : 400 }}>{fmtOffset(h.dueInDays)}</TableCell>
+                    <TableCell>
                       <Badge tone={STATUS_TONE[st]}>{STATUS_LABEL[st]}</Badge>
                       {h.studentIds.length > 1 && <div className="hint" style={{ marginTop: 4 }}>{done}/{h.studentIds.length} done</div>}
-                    </td>
-                    <td>{scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) + '%' : <span className="muted">—</span>}</td>
-                    <td style={{ textAlign: 'right' }}>
+                    </TableCell>
+                    <TableCell>{scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) + '%' : <span className="muted">—</span>}</TableCell>
+                    <TableCell align="right">
                       <Menu trigger={(t) => <IconButton variant="ghost" size="small" label={`Actions for ${h.title}`} onClick={t}><Icon name="dots" /></IconButton>}>
                         {(close) => (
                           <>
@@ -145,23 +155,23 @@ export default function HomeworkHub() {
                           </>
                         )}
                       </Menu>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 );
               })}
               {!rows.length && (
-                <tr>
-                  <td colSpan={7} style={{ textAlign: 'center', padding: 40 }}>
+                <TableRow>
+                  <TableCell colSpan={7} style={{ textAlign: 'center', padding: 40 }}>
                     <div className="col" style={{ alignItems: 'center' }}>
                       <div className="strong">No homework here</div>
                       <div className="muted">Try another filter, or send something new.</div>
                       <Button variant="outline" onClick={() => go('/ai/new')}><Icon name="spark" /> Create with AI</Button>
                     </div>
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
           </>
         ) : (

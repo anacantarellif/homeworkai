@@ -4,7 +4,7 @@ import { fmtOffset, go, studentStatus, useApp } from '../store';
 import { Avatar, Icon, LevelBadge, Menu, PageHeader, STATUS_TONE } from '../components/ui';
 import { MistakesList, practiceMistakesLink } from './HomeworkHub';
 import { LastLessonCard } from './Lesson';
-import { Badge, Button, SearchInput, Tabs } from '../design-system';
+import { Badge, Button, SearchInput, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Tabs } from '../design-system';
 
 export function aiLinkFor(s: Student, extra: Record<string, string> = {}) {
   const p = new URLSearchParams({ student: s.id, from: 'student', ...extra });
@@ -46,39 +46,39 @@ export function StudentsList() {
       <div className="page">
         <div style={{ maxWidth: 380 }}><SearchInput aria-label="Search students" placeholder="Search students" value={q} onChange={(e) => setQ(e.target.value)} /></div>
         <div className="table-wrap">
-          <table className="t">
-            <thead>
-              <tr><th>Student</th><th>Level</th><th>Homework</th><th>Needs help with</th><th>Last activity</th><th><span className="sr-only">Actions</span></th></tr>
-            </thead>
-            <tbody>
+          <Table>
+            <TableHeader>
+              <TableRow><TableHead>Student</TableHead><TableHead>Level</TableHead><TableHead>Homework</TableHead><TableHead>Needs help with</TableHead><TableHead>Last activity</TableHead><TableHead><span className="sr-only">Actions</span></TableHead></TableRow>
+            </TableHeader>
+            <TableBody>
               {rows.map((s) => {
                 const hs = homeworks.filter((h) => h.studentIds.includes(s.id));
                 const late = hs.filter((h) => studentStatus(h, s.id) === 'late').length;
                 const pending = hs.filter((h) => studentStatus(h, s.id) === 'pending').length;
                 return (
-                  <tr key={s.id} className="clickable">
-                    <td>
+                  <TableRow key={s.id}>
+                    <TableCell>
                       <a href={`#/students/${s.id}`} className="row" style={{ textDecoration: 'none', color: 'var(--ink)', flexWrap: 'nowrap' }}>
                         <Avatar name={s.name} color={s.color} />
                         <span className="strong">{s.name}</span>
                       </a>
-                    </td>
-                    <td><LevelBadge level={s.level} /></td>
-                    <td>
+                    </TableCell>
+                    <TableCell><LevelBadge level={s.level} /></TableCell>
+                    <TableCell>
                       <a href={`#/students/${s.id}/homework`} className="row" style={{ gap: 6, textDecoration: 'none' }}>
                         {late > 0 && <Badge tone="danger">{late} late</Badge>}
                         {pending > 0 && <Badge tone="warning">{pending} pending</Badge>}
                         {!late && !pending && <span className="muted small">All done</span>}
                       </a>
-                    </td>
-                    <td className="small">{s.difficulties[0]?.label}</td>
-                    <td className="muted">{s.lastActivityDays === 0 ? 'Today' : `${s.lastActivityDays} days ago`}</td>
-                    <td style={{ textAlign: 'right' }}><NewHomeworkMenu s={s} /></td>
-                  </tr>
+                    </TableCell>
+                    <TableCell className="small">{s.difficulties[0]?.label}</TableCell>
+                    <TableCell className="muted">{s.lastActivityDays === 0 ? 'Today' : `${s.lastActivityDays} days ago`}</TableCell>
+                    <TableCell align="right"><NewHomeworkMenu s={s} /></TableCell>
+                  </TableRow>
                 );
               })}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       </div>
     </>
@@ -168,27 +168,27 @@ export function StudentProfile() {
           </>
         ) : (
           <div className="table-wrap">
-            <table className="t">
-              <thead><tr><th>Homework</th><th>Sent</th><th>Due</th><th>Status</th><th>Score</th></tr></thead>
-              <tbody>
+            <Table>
+              <TableHeader><TableRow><TableHead>Homework</TableHead><TableHead>Sent</TableHead><TableHead>Due</TableHead><TableHead>Status</TableHead><TableHead>Score</TableHead></TableRow></TableHeader>
+              <TableBody>
                 {hs.map((h) => {
                   const st = studentStatus(h, s.id);
                   return (
-                    <tr key={h.id}>
-                      <td>
+                    <TableRow key={h.id}>
+                      <TableCell>
                         <div className="strong">{h.title}</div>
                         <div style={{ marginTop: 4 }}>{h.kind === 'ai' ? <Badge tone="accent">✦ AI Exercise</Badge> : <Badge tone="info">Flexge content</Badge>}</div>
-                      </td>
-                      <td className="muted">{fmtOffset(-h.sentDaysAgo)}</td>
-                      <td>{fmtOffset(h.dueInDays)}</td>
-                      <td><Badge tone={STATUS_TONE[st]}>{st === 'done' ? 'Done' : st === 'late' ? 'Late' : 'Pending'}</Badge></td>
-                      <td>{h.scores[s.id] != null ? h.scores[s.id] + '%' : <span className="muted">—</span>}</td>
-                    </tr>
+                      </TableCell>
+                      <TableCell className="muted">{fmtOffset(-h.sentDaysAgo)}</TableCell>
+                      <TableCell>{fmtOffset(h.dueInDays)}</TableCell>
+                      <TableCell><Badge tone={STATUS_TONE[st]}>{st === 'done' ? 'Done' : st === 'late' ? 'Late' : 'Pending'}</Badge></TableCell>
+                      <TableCell>{h.scores[s.id] != null ? h.scores[s.id] + '%' : <span className="muted">—</span>}</TableCell>
+                    </TableRow>
                   );
                 })}
-                {!hs.length && <tr><td colSpan={5} className="muted" style={{ textAlign: 'center', padding: 30 }}>No homework yet.</td></tr>}
-              </tbody>
-            </table>
+                {!hs.length && <TableRow><TableCell colSpan={5} className="muted" style={{ textAlign: 'center', padding: 30 }}>No homework yet.</TableCell></TableRow>}
+              </TableBody>
+            </Table>
           </div>
         )}
       </div>
