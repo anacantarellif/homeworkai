@@ -2,54 +2,26 @@ import React, { useEffect, useRef, useState } from 'react';
 import { go, useApp } from '../store';
 import { Avatar as DSAvatar, Badge, Button, Dialog, IconButton, Popover, Separator, Sheet, Sonner, type BadgeTone } from '../design-system';
 
-/* ---------- icons (simple inline SVGs) ---------- */
-const P: Record<string, string> = {
-  home: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
-  calendar: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
-  book: 'M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 21V5',
-  spark: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z',
-  folder: 'M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z',
-  play: 'M7 4l13 8-13 8z',
-  user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',
-  users: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M16 3.5a4 4 0 0 1 0 7.5M18 14a6 6 0 0 1 4 7',
-  clipboard: 'M9 4h6v3H9zM7 5H5v16h14V5h-2M9 12h6M9 16h4',
-  chat: 'M4 5h16v11H8l-4 4z',
-  target: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
-  check: 'M5 12l5 5 9-10',
-  phone: 'M7 2h10v20H7zM11 18h2',
-  chart: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
-  award: 'M12 15a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM8.5 14L7 22l5-3 5 3-1.5-8',
-  trophy: 'M8 4h8v5a4 4 0 0 1-8 0zM4 4h4v3a3 3 0 0 1-4 0zM16 4h4v3a3 3 0 0 1-4 0zM12 13v4M8 21h8',
-  search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5',
-  plus: 'M12 5v14M5 12h14',
-  x: 'M6 6l12 12M18 6L6 18',
-  chevron: 'M9 6l6 6-6 6',
-  back: 'M15 6l-6 6 6 6',
-  dots: 'M12 6h.01M12 12h.01M12 18h.01',
-  edit: 'M4 20h4L20 8l-4-4L4 16zM14 6l4 4',
-  trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
-  refresh: 'M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7',
-  eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
-  send: 'M3 11l18-8-8 18-2-8z',
-  sound: 'M4 9h4l5-4v14l-5-4H4zM17 8a5 5 0 0 1 0 8',
-  mic: 'M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3',
-  copy: 'M8 8h12v12H8zM4 16V4h12',
-  coin: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9 9.5c0-1.4 1.3-2 3-2s3 .7 3 2-1.4 1.8-3 2.3-3 1-3 2.4 1.3 2.3 3 2.3 3-.8 3-2M12 5.5v2M12 16.5v2',
-  info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v6M12 7.5h.01',
-  alert: 'M12 3l10 18H2zM12 10v5M12 18h.01',
-  flag: 'M5 21V4h12l-2 4 2 4H5',
-  upload: 'M12 16V4M7 9l5-5 5 5M4 20h16',
-  text: 'M4 6h16M4 12h16M4 18h10',
-  bell: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4',
-  up: 'M6 15l6-6 6 6',
-  down: 'M6 9l6 6 6-6',
+/* ---------- icons (Lucide, the DS icon set) ---------- */
+import {
+  AlignLeft, Award, BarChart3, Bell, BookOpen, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp,
+  ClipboardList, Coins, Copy, EllipsisVertical, Eye, Flag, FolderOpen, House, Info, MessageSquare, Mic, Pencil, Play,
+  Plus, RefreshCw, Search, Send, Smartphone, Sparkles, Target, Trash2, TriangleAlert, Trophy, Upload, User, Users,
+  Volume2, X, type LucideIcon,
+} from 'lucide-react';
+
+const ICONS: Record<string, LucideIcon> = {
+  home: House, calendar: CalendarDays, book: BookOpen, spark: Sparkles, folder: FolderOpen, play: Play, user: User,
+  users: Users, clipboard: ClipboardList, chat: MessageSquare, target: Target, check: Check, phone: Smartphone,
+  chart: BarChart3, award: Award, trophy: Trophy, search: Search, plus: Plus, x: X, chevron: ChevronRight,
+  back: ChevronLeft, dots: EllipsisVertical, edit: Pencil, trash: Trash2, refresh: RefreshCw, eye: Eye, send: Send,
+  sound: Volume2, mic: Mic, copy: Copy, coin: Coins, info: Info, alert: TriangleAlert, flag: Flag, upload: Upload,
+  text: AlignLeft, bell: Bell, up: ChevronUp, down: ChevronDown,
 };
-export function Icon({ name, size = 18, stroke = 1.8, style }: { name: string; size?: number; stroke?: number; style?: React.CSSProperties }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flex: 'none', ...style }}>
-      <path d={P[name] ?? P.info} />
-    </svg>
-  );
+
+export function Icon({ name, size = 18, stroke = 2, style }: { name: string; size?: number; stroke?: number; style?: React.CSSProperties }) {
+  const C = ICONS[name] ?? Info;
+  return <C size={size} strokeWidth={stroke} aria-hidden="true" style={{ flex: 'none', ...style }} />;
 }
 
 export function Avatar({ name, size = 34 }: { name: string; color?: string; size?: number }) {
