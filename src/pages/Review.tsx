@@ -6,7 +6,7 @@ import { Avatar, Icon, LevelBadge, Menu, Modal, PageHeader, speak } from '../com
 import PhonePreview from '../components/PhonePreview';
 import PracticeMotion from '../components/PracticeMotion';
 import SendDrawer from '../components/SendDrawer';
-import { Badge, Button, IconButton, Spinner } from '../design-system';
+import { Badge, Button, IconButton, Input, Radio, SegmentedControl, Spinner, Textarea } from '../design-system';
 
 const issuesOf = (q: Question): string[] => {
   const out: string[] = [];
@@ -89,7 +89,7 @@ export default function Review() {
         crumbs={[{ label: 'AI Exercises', to: '/ai' }, { label: e.title }]}
         title={
           editTitle ? (
-            <input className="input" autoFocus aria-label="Exercise name" defaultValue={e.title} style={{ fontSize: 18, fontWeight: 700, width: 420 }} onBlur={(x) => { updateExercise(e.id, { title: x.target.value.trim() || e.title }); setEditTitle(false); }} onKeyDown={(x) => { if (x.key === 'Enter') (x.target as HTMLInputElement).blur(); if (x.key === 'Escape') setEditTitle(false); }} />
+            <Input autoFocus aria-label="Exercise name" defaultValue={e.title} style={{ fontSize: 18, fontWeight: 700, width: 420 }} onBlur={(x) => { updateExercise(e.id, { title: x.target.value.trim() || e.title }); setEditTitle(false); }} onKeyDown={(x) => { if (x.key === 'Enter') (x.target as HTMLInputElement).blur(); if (x.key === 'Escape') setEditTitle(false); }} />
           ) : (
             <span className="row">
               {e.title}
@@ -147,7 +147,7 @@ export default function Review() {
         )}
         <div className="field">
           <label htmlFor="ex-desc">Instructions for the student <span className="muted" style={{ fontWeight: 400 }}>(optional · shown before the first question)</span></label>
-          <textarea id="ex-desc" className="textarea" style={{ minHeight: 56 }} placeholder="E.g. Practise the verbs we saw in class. Take your time and listen to the audio twice." value={e.description ?? ''} onChange={(x) => updateExercise(e.id, { description: x.target.value })} />
+          <Textarea id="ex-desc" style={{ minHeight: 56 }} placeholder="E.g. Practise the verbs we saw in class. Take your time and listen to the audio twice." value={e.description ?? ''} onChange={(x) => updateExercise(e.id, { description: x.target.value })} />
         </div>
         {undo && (
           <div className="banner warn small">
@@ -327,37 +327,35 @@ function QuestionCard({ q, n, selected, showIssues, lang, first, last, onSelect,
           <>
             {q.type === 'presentation' ? (
               <div className="row" style={{ flexWrap: 'nowrap' }}>
-                <input className="input" style={{ width: 56, fontSize: 22, textAlign: 'center' }} aria-label="Picture (emoji)" value={q.extra} onChange={(x) => onPatch({ extra: x.target.value })} />
-                <input className="input" style={{ fontWeight: 700 }} aria-label="Word" value={q.prompt} onChange={(x) => onPatch({ prompt: x.target.value, answer: x.target.value })} />
+                <Input style={{ width: 56, fontSize: 22, textAlign: 'center' }} aria-label="Picture (emoji)" value={q.extra} onChange={(x) => onPatch({ extra: x.target.value })} />
+                <Input style={{ fontWeight: 700 }} aria-label="Word" value={q.prompt} onChange={(x) => onPatch({ prompt: x.target.value, answer: x.target.value })} />
                 <IconButton variant="ghost" size="small" label="Listen" onClick={(x) => { x.stopPropagation(); speak(q.prompt, lang); }}><Icon name="sound" /></IconButton>
               </div>
             ) : (
               <div className="row" style={{ flexWrap: 'nowrap' }}>
-                <textarea className="textarea" rows={Math.max(1, Math.ceil(q.prompt.length / 44))} style={{ minHeight: 40, fontWeight: 500 }} aria-label={q.type === 'vocab' ? 'Word' : 'Question'} value={q.prompt} onChange={(x) => onPatch({ prompt: x.target.value, ...(q.type === 'dictation' || q.type === 'pronunciation' ? { answer: x.target.value } : {}) })} />
+                <Textarea rows={Math.max(1, Math.ceil(q.prompt.length / 44))} style={{ minHeight: 40, fontWeight: 500 }} aria-label={q.type === 'vocab' ? 'Word' : 'Question'} value={q.prompt} onChange={(x) => onPatch({ prompt: x.target.value, ...(q.type === 'dictation' || q.type === 'pronunciation' ? { answer: x.target.value } : {}) })} />
                 {(q.type === 'dictation' || q.type === 'pronunciation') && (
                   <IconButton variant="ghost" size="small" label="Listen to the audio" onClick={(x) => { x.stopPropagation(); speak(q.prompt, lang); }}><Icon name="sound" /></IconButton>
                 )}
               </div>
             )}
             {q.type === 'presentation' && (
-              <input className="input" aria-label="Example sentence" value={q.example} onChange={(x) => onPatch({ example: x.target.value })} />
+              <Input aria-label="Example sentence" value={q.example} onChange={(x) => onPatch({ example: x.target.value })} />
             )}
             {q.type === 'tf' && (
               <div className="row">
                 <span className="small muted">Correct answer:</span>
-                <div className="segmented" role="radiogroup" aria-label="Correct answer">
-                  {['True', 'False'].map((v) => <button key={v} role="radio" aria-checked={q.answer === v} className={q.answer === v ? 'on' : ''} onClick={() => onPatch({ answer: v })}>{v}</button>)}
-                </div>
+                <SegmentedControl label="Correct answer" value={q.answer} onValueChange={(v) => onPatch({ answer: v })} items={[{ value: 'True', label: 'True' }, { value: 'False', label: 'False' }]} />
               </div>
             )}
             {(q.type === 'gap' || q.type === 'mc' || q.type === 'vocab') && (
               <div className="col" style={{ gap: 6 }} role="radiogroup" aria-label="Options">
                 {q.options!.map((o, i) => (
                   <div key={i} className={'opt' + (o === q.answer ? ' correct' : '')}>
-                    <input type="radio" name={'c' + q.id} aria-label={`Mark option ${i + 1} as correct`} checked={o === q.answer} onChange={() => onPatch({ answer: o })} style={{ flex: 'none', width: 16 }} />
-                    <input aria-label={`Option ${i + 1}`} value={o} onChange={(x) => setOpt(i, x.target.value)} />
+                    <Radio name={'c' + q.id} aria-label={`Mark option ${i + 1} as correct`} checked={o === q.answer} onChange={() => onPatch({ answer: o })} />
+                    <Input aria-label={`Option ${i + 1}`} value={o} onChange={(x) => setOpt(i, x.target.value)} />
                     {o === q.answer ? <span className="ok-tag">✓ Correct</span> : q.options!.length > 2 && (
-                      <button className="link-btn" aria-label={`Remove option ${i + 1}`} onClick={() => onPatch({ options: q.options!.filter((_, k) => k !== i) })}><Icon name="x" size={14} /></button>
+                      <IconButton variant="ghost-muted" size="small" label={`Remove option ${i + 1}`} icon={<Icon name="x" />} onClick={() => onPatch({ options: q.options!.filter((_, k) => k !== i) })} />
                     )}
                   </div>
                 ))}

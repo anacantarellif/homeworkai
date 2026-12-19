@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { go, useApp } from '../store';
-import { Avatar as DSAvatar, Badge, Button, IconButton, type BadgeTone } from '../design-system';
+import { Avatar as DSAvatar, Badge, Button, IconButton, Input, type BadgeTone } from '../design-system';
 
 /* ---------- icons (simple inline SVGs) ---------- */
 const P: Record<string, string> = {
@@ -265,11 +265,6 @@ export function Toasts() {
       ))}
     </div>
   );
-}
-
-/* ---------- date input showing DD/MM/YYYY ---------- */
-export function DateField({ value, onChange, id }: { value: string; onChange: (iso: string) => void; id?: string }) {
-  return <input id={id} type="date" className="input" value={value} onChange={(e) => onChange(e.target.value)} lang="en-GB" />;
 }
 
 export function Stepper({ value, onChange, min = 1, max = 15, label }: { value: number; onChange: (n: number) => void; min?: number; max?: number; label: string }) {

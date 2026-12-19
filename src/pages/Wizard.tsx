@@ -4,7 +4,7 @@ import { suggestedVocab } from '../generator';
 import { costFor, go, useApp } from '../store';
 import { Avatar, BuyCredits, Icon, LOW_BALANCE, LevelBadge, PageHeader, Stepper, speak } from '../components/ui';
 import PracticeMotion from '../components/PracticeMotion';
-import { Badge, Button, IconButton } from '../design-system';
+import { Badge, Button, IconButton, Input, SegmentedControl, Switch, Textarea, Toggle } from '../design-system';
 
 const STEPS = ['For whom', 'What to practise', 'Formats'];
 
@@ -131,11 +131,7 @@ export default function Wizard() {
                   <h2 className="section-title">Who is this exercise for?</h2>
                   <div className="hint">We use their level, goal and difficulties to personalise the questions.</div>
                 </div>
-                <div className="segmented" role="radiogroup" aria-label="Exercise for" style={{ alignSelf: 'flex-start' }}>
-                  {([['student', 'A student'], ['group', 'A group'], ['none', 'No one yet']] as const).map(([k, l]) => (
-                    <button key={k} role="radio" aria-checked={target === k} className={target === k ? 'on' : ''} onClick={() => { setTarget(k); setErrors([]); }}>{l}</button>
-                  ))}
-                </div>
+                <div style={{ alignSelf: 'flex-start' }}><SegmentedControl label="Exercise for" value={target} onValueChange={(v) => { setTarget(v as any); setErrors([]); }} items={[{ value: 'student', label: 'A student' }, { value: 'group', label: 'A group' }, { value: 'none', label: 'No one yet' }]} /></div>
 
                 {target === 'student' && (
                   <div className="grid-3" role="radiogroup" aria-label="Student">
@@ -165,7 +161,7 @@ export default function Wizard() {
                 {s && (
                   <div className="card" style={{ padding: 14, background: 'var(--ds-status-violet-soft)', borderColor: 'var(--ai-line)' }}>
                     <label className="row" style={{ cursor: 'pointer', flexWrap: 'nowrap' }}>
-                      <input type="checkbox" checked={personalize} onChange={(e) => setPersonalize(e.target.checked)} style={{ width: 18, height: 18 }} />
+                      <Switch checked={personalize} onChange={(e) => setPersonalize(e.target.checked)} />
                       <span className="strong">Personalise with {s.name.split(' ')[0]}’s profile</span>
                     </label>
                     {personalize && (
@@ -175,9 +171,9 @@ export default function Wizard() {
                         <div className="row" style={{ gap: 6 }}>
                           <span className="muted">Needs help with:</span>
                           {s.difficulties.map((d) => (
-                            <button key={d.label} className="chip dashed" style={{ height: 26 }} onClick={() => { if (d.grammar) setGrammar((x) => (x.includes(d.grammar!) ? x : [...x, d.grammar!])); if (d.topic && !topic) setTopic(d.topic); setFormats((f) => Array.from(new Set([...f, ...d.practice]))); }}>
+                            <Button variant="outline" size="small" roundness="round" key={d.label} style={{ height: 26 }} onClick={() => { if (d.grammar) setGrammar((x) => (x.includes(d.grammar!) ? x : [...x, d.grammar!])); if (d.topic && !topic) setTopic(d.topic); setFormats((f) => Array.from(new Set([...f, ...d.practice]))); }}>
                               + {d.label}
-                            </button>
+                            </Button>
                           ))}
                         </div>
                       </div>
@@ -189,7 +185,7 @@ export default function Wizard() {
                   <span className="label" id="lvl">Level</span>
                   <div className="row" role="radiogroup" aria-labelledby="lvl" style={{ gap: 6 }}>
                     {LEVELS.map((l) => (
-                      <button key={l} role="radio" aria-checked={level === l} className={'chip' + (level === l ? ' on' : '')} onClick={() => { setLevel(l); setErrors([]); }}>{l}</button>
+                      <Toggle size="small" roundness="round" pressed={level === l} key={l} role="radio" aria-checked={level === l} onClick={() => { setLevel(l); setErrors([]); }}>{l}</Toggle>
                     ))}
                     {(s || g) && <span className="hint">From {s ? s.name.split(' ')[0] + '’s profile' : 'the group'}</span>}
                   </div>
@@ -207,44 +203,34 @@ export default function Wizard() {
 
                 <div className="field">
                   <span className="label">Goal of this exercise</span>
-                  <div className="segmented" role="radiogroup" aria-label="Goal" style={{ alignSelf: 'flex-start' }}>
-                    {['Introduce', 'Practise', 'Review'].map((k) => (
-                      <button key={k} role="radio" aria-checked={goal === k} className={goal === k ? 'on' : ''} onClick={() => setGoal(k)}>
-                        {k === 'Introduce' ? 'Introduce new content' : k}
-                      </button>
-                    ))}
-                  </div>
+                  <div style={{ alignSelf: 'flex-start' }}><SegmentedControl label="Goal" value={goal} onValueChange={setGoal} items={[{ value: 'Introduce', label: 'Introduce new content' }, { value: 'Practise', label: 'Practise' }, { value: 'Review', label: 'Review' }]} /></div>
                 </div>
 
                 <div className="field">
                   <span className="label">Start from</span>
-                  <div className="segmented" role="radiogroup" aria-label="Start from" style={{ alignSelf: 'flex-start' }}>
-                    {([['topic', 'A topic'], ['text', 'A text I paste'], ['pdf', 'A PDF']] as const).map(([k, l]) => (
-                      <button key={k} role="radio" aria-checked={source === k} className={source === k ? 'on' : ''} onClick={() => { setSource(k); setErrors([]); }}>{l}</button>
-                    ))}
-                  </div>
+                  <div style={{ alignSelf: 'flex-start' }}><SegmentedControl label="Start from" value={source} onValueChange={(v) => { setSource(v as any); setErrors([]); }} items={[{ value: 'topic', label: 'A topic' }, { value: 'text', label: 'A text I paste' }, { value: 'pdf', label: 'A PDF' }]} /></div>
                 </div>
 
                 {source === 'topic' && (
                   <div className="field">
                     <label htmlFor="topic">Topic</label>
-                    <input id="topic" className="input" placeholder="E.g. ordering coffee in Toronto, a job interview at a tech company…" value={topic} onChange={(e) => { setTopic(e.target.value); setErrors([]); }} />
+                    <Input id="topic" placeholder="E.g. ordering coffee in Toronto, a job interview at a tech company…" value={topic} onChange={(e) => { setTopic(e.target.value); setErrors([]); }} />
                     {s && personalize && (
                       <div className="row" style={{ gap: 6 }}>
                         <span className="hint">From {s.name.split(' ')[0]}’s interests:</span>
-                        {s.interests.map((t) => <button key={t} className={'chip' + (topic === t ? ' on' : '')} style={{ height: 28 }} onClick={() => setTopic(t)}>{t}</button>)}
+                        {s.interests.map((t) => <Toggle size="small" roundness="round" pressed={topic === t} key={t} style={{ height: 28 }} onClick={() => setTopic(t)}>{t}</Toggle>)}
                       </div>
                     )}
                     <div className="row" style={{ gap: 6 }}>
                       <span className="hint">Popular:</span>
-                      {TOPIC_SUGGESTIONS.filter((t) => !(s && personalize && s.interests.includes(t))).map((t) => <button key={t} className={'chip' + (topic === t ? ' on' : '')} style={{ height: 28 }} onClick={() => { setTopic(t); setErrors([]); }}>{t}</button>)}
+                      {TOPIC_SUGGESTIONS.filter((t) => !(s && personalize && s.interests.includes(t))).map((t) => <Toggle size="small" roundness="round" pressed={topic === t} key={t} style={{ height: 28 }} onClick={() => { setTopic(t); setErrors([]); }}>{t}</Toggle>)}
                     </div>
                   </div>
                 )}
                 {source === 'text' && (
                   <div className="field">
                     <label htmlFor="ptext">Your text</label>
-                    <textarea id="ptext" className="textarea" style={{ minHeight: 150 }} placeholder="Paste an article, a dialogue, notes from class…" value={text} onChange={(e) => { setText(e.target.value); setErrors([]); }} />
+                    <Textarea id="ptext" style={{ minHeight: 150 }} placeholder="Paste an article, a dialogue, notes from class…" value={text} onChange={(e) => { setText(e.target.value); setErrors([]); }} />
                     <div className="hint">{text.trim().length} characters · questions will be about this text.</div>
                   </div>
                 )}
@@ -264,10 +250,10 @@ export default function Wizard() {
                   <span className="label">Grammar focus <span className="muted" style={{ fontWeight: 400 }}>(optional)</span></span>
                   <div className="row" style={{ gap: 6 }}>
                     {Array.from(new Set([...grammar, ...(level ? GRAMMAR_BY_LEVEL[level] : [])])).map((gm) => (
-                      <button key={gm} className={'chip' + (grammar.includes(gm) ? ' on' : '')} aria-pressed={grammar.includes(gm)} onClick={() => setGrammar((x) => toggle(x, gm))}>{gm}</button>
+                      <Toggle size="small" roundness="round" pressed={grammar.includes(gm)} key={gm} onClick={() => setGrammar((x) => toggle(x, gm))}>{gm}</Toggle>
                     ))}
                     <form className="row" style={{ gap: 4 }} onSubmit={(e) => { e.preventDefault(); if (grammarInput.trim()) { setGrammar((x) => [...x, grammarInput.trim()]); setGrammarInput(''); } }}>
-                      <input className="input" style={{ height: 32, width: 170 }} placeholder="Other grammar…" aria-label="Add another grammar point" value={grammarInput} onChange={(e) => setGrammarInput(e.target.value)} />
+                      <Input style={{ height: 32, width: 170 }} placeholder="Other grammar…" aria-label="Add another grammar point" value={grammarInput} onChange={(e) => setGrammarInput(e.target.value)} />
                     </form>
                   </div>
                   <div className="hint">Suggestions for {level || 'the level'}. Leave empty to practise the topic in general.</div>
@@ -277,10 +263,10 @@ export default function Wizard() {
                   <span className="label">Vocabulary <span className="muted" style={{ fontWeight: 400 }}>(optional)</span></span>
                   <div className="row" style={{ gap: 6 }}>
                     {Array.from(new Set([...vocab, ...((source === 'topic' ? topic : text || pdf) ? vocabSuggestions : [])])).map((v) => (
-                      <button key={v} className={'chip' + (vocab.includes(v) ? ' on' : '')} aria-pressed={vocab.includes(v)} onClick={() => setVocab((x) => toggle(x, v))}>{v}</button>
+                      <Toggle size="small" roundness="round" pressed={vocab.includes(v)} key={v} onClick={() => setVocab((x) => toggle(x, v))}>{v}</Toggle>
                     ))}
                     <form className="row" style={{ gap: 4 }} onSubmit={(e) => { e.preventDefault(); const w = vocabInput.trim(); if (w) { setVocab((x) => (x.includes(w) ? x : [...x, w])); setVocabInput(''); } }}>
-                      <input className="input" style={{ height: 32, width: 170 }} placeholder="Add a word + Enter" aria-label="Add a word" value={vocabInput} onChange={(e) => setVocabInput(e.target.value)} />
+                      <Input style={{ height: 32, width: 170 }} placeholder="Add a word + Enter" aria-label="Add a word" value={vocabInput} onChange={(e) => setVocabInput(e.target.value)} />
                     </form>
                   </div>
                   <div className="hint">{topic || text || pdf ? 'Suggested from the topic — click to include.' : 'Write a topic to see suggestions.'}</div>

@@ -3,7 +3,7 @@ import { Exercise, practiceName } from '../data';
 import { go, useApp } from '../store';
 import { Avatar, HowItWorks, Icon, LevelBadge, Menu, Modal, PageHeader } from '../components/ui';
 import SendDrawer from '../components/SendDrawer';
-import { Badge, Button, IconButton, Spinner } from '../design-system';
+import { Badge, Button, IconButton, Spinner, Tabs } from '../design-system';
 
 export default function AiList() {
   const { exercises, student, group, homeworks, seenHowItWorks, setSeenHowItWorks, deleteExercise, duplicateExercise, updateExercise, toast } = useApp();
@@ -36,13 +36,7 @@ export default function AiList() {
           </div>
         )}
 
-        <div className="segmented" role="tablist" style={{ alignSelf: 'flex-start' }}>
-          {(['all', 'draft', 'published'] as const).map((k) => (
-            <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>
-              {k === 'all' ? 'All' : k === 'draft' ? 'Drafts' : 'Published'}
-            </button>
-          ))}
-        </div>
+        <Tabs label="Filter exercises" value={tab} onChange={(v) => setTab(v as any)} items={[{ value: 'all', label: 'All', counter: exercises.length }, { value: 'draft', label: 'Drafts', counter: exercises.filter((e) => e.status !== 'published').length }, { value: 'published', label: 'Published', counter: exercises.filter((e) => e.status === 'published').length }]} />
 
         <div className="col" style={{ gap: 10 }}>
           {rows.map((e) => {

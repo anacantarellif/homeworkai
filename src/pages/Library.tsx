@@ -4,7 +4,7 @@ import { LIBRARY } from '../data';
 import { go, useApp } from '../store';
 import { Icon, LevelBadge, Modal, PageHeader } from '../components/ui';
 import SendDrawer from '../components/SendDrawer';
-import { Badge, Button } from '../design-system';
+import { Badge, Button, SearchInput, Toggle } from '../design-system';
 
 export default function Library() {
   const { route, student } = useApp();
@@ -28,15 +28,13 @@ export default function Library() {
       />
       <div className="page">
         <div className="row">
-          <div className="search grow" style={{ maxWidth: 480 }}>
-            <Icon name="search" />
-            <input aria-label="Search the library" placeholder="Search a topic, grammar point or skill" value={q} onChange={(e) => setQ(e.target.value)} autoFocus />
-            {q && <button className="link-btn" aria-label="Clear search" onClick={() => setQ('')}><Icon name="x" size={16} /></button>}
+          <div className="grow" style={{ maxWidth: 480 }}>
+            <SearchInput aria-label="Search the library" placeholder="Search a topic, grammar point or skill" value={q} onChange={(e) => setQ(e.target.value)} autoFocus endAction={q ? { icon: <Icon name="x" />, label: 'Clear search', onClick: () => setQ('') } : undefined} />
           </div>
           <div className="row" role="group" aria-label="Level" style={{ gap: 6 }}>
-            <button className={'chip' + (!lv ? ' on' : '')} onClick={() => setLv('')}>All levels</button>
+            <Toggle size="small" roundness="round" pressed={!lv} onClick={() => setLv('')}>All levels</Toggle>
             {LEVELS.slice(0, 4).map((l) => (
-              <button key={l} className={'chip' + (lv === l ? ' on' : '')} aria-pressed={lv === l} onClick={() => setLv(l)}>{l}</button>
+              <Toggle size="small" roundness="round" pressed={lv === l} key={l} onClick={() => setLv(l)}>{l}</Toggle>
             ))}
           </div>
         </div>

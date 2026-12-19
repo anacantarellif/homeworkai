@@ -1,6 +1,6 @@
 import { go, useApp } from '../store';
 import { Icon, PageHeader } from '../components/ui';
-import { Badge, Button } from '../design-system';
+import { Badge, Button, Switch } from '../design-system';
 
 // Prototype guide (in Portuguese, for the team and usability tests). Not part of the product.
 const SCENARIOS = [
@@ -125,7 +125,7 @@ export function Guide() {
         <section className="card pad col" style={{ gap: 10 }}>
           <h2 className="section-title">Controles do protótipo</h2>
           <label className="row" style={{ cursor: 'pointer' }}>
-            <input type="checkbox" checked={failNext} onChange={(e) => setFailNext(e.target.checked)} style={{ width: 18, height: 18 }} />
+            <Switch checked={failNext} onChange={(e) => setFailNext(e.target.checked)} />
             Simular falha na próxima geração (testa a devolução de créditos)
           </label>
           <div className="row">

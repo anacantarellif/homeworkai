@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { Homework, LESSONS, MISTAKES } from '../data';
 import { lessonHomeworkLink } from './Lesson';
 import { fmtOffset, go, hwStatus, offsetFromIso, studentStatus, toIso, addDays, useApp, HwStatus } from '../store';
-import { Avatar, DateField, Drawer, Icon, Menu, Modal, PageHeader, STATUS_TONE } from '../components/ui';
-import { Badge, Button, IconButton, LinkButton } from '../design-system';
+import { Avatar, Drawer, Icon, Menu, Modal, PageHeader, STATUS_TONE } from '../components/ui';
+import { Badge, Button, IconButton, Input, LinkButton, SearchInput, Select, Switch, Tabs } from '../design-system';
 
 const STATUS_LABEL: Record<HwStatus, string> = { pending: 'Pending', late: 'Late', done: 'Done' };
 
@@ -69,10 +69,7 @@ export default function HomeworkHub() {
             </div>
           );
         })}
-        <div className="segmented" role="tablist" aria-label="View" style={{ alignSelf: 'flex-start' }}>
-          <button role="tab" aria-selected={view === 'homework'} className={view === 'homework' ? 'on' : ''} onClick={() => setView('homework')}>By homework</button>
-          <button role="tab" aria-selected={view === 'student'} className={view === 'student' ? 'on' : ''} onClick={() => setView('student')}>By student</button>
-        </div>
+        <Tabs label="View" value={view} onChange={(v) => setView(v as any)} items={[{ value: 'homework', label: 'By homework' }, { value: 'student', label: 'By student' }]} />
         {view === 'homework' ? (
           <>
         <div className="stats" role="group" aria-label="Filter by status">
@@ -85,14 +82,11 @@ export default function HomeworkHub() {
         </div>
 
         <div className="row">
-          <div className="search grow" style={{ maxWidth: 380 }}>
-            <Icon name="search" />
-            <input aria-label="Search homework" placeholder="Search by exercise name" value={q} onChange={(e) => setQ(e.target.value)} />
-          </div>
-          <select className="select" style={{ width: 220 }} aria-label="Filter by student" value={who} onChange={(e) => setWho(e.target.value)}>
+          <div className="grow" style={{ maxWidth: 380 }}><SearchInput aria-label="Search homework" placeholder="Search by exercise name" value={q} onChange={(e) => setQ(e.target.value)} /></div>
+          <Select style={{ width: 220 }} aria-label="Filter by student" value={who} onChange={(e) => setWho(e.target.value)}>
             <option value="">All students</option>
             {students.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-          </select>
+          </Select>
         </div>
 
         <div className="table-wrap">
@@ -220,14 +214,14 @@ function HomeworkDetails({ id, onClose, onDelete, onRemind }: { id: string; onCl
       </div>
       <div className="field">
         <label htmlFor="hd-title">Title</label>
-        <input id="hd-title" className="input" value={title} onChange={(e) => setTitle(e.target.value)} />
+        <Input id="hd-title" value={title} onChange={(e) => setTitle(e.target.value)} />
       </div>
       <div className="field">
         <label htmlFor="hd-due">Due date</label>
-        <DateField id="hd-due" value={due} onChange={setDue} />
+        <Input id="hd-due" type="date" lang="en-GB" value={due} onChange={(x) => setDue(x.target.value)} />
       </div>
       <label className="row" style={{ cursor: 'pointer' }}>
-        <input type="checkbox" checked={!!h.countsForGoal} onChange={(x) => updateHomework(h.id, { countsForGoal: x.target.checked })} style={{ width: 18, height: 18 }} />
+        <Switch checked={!!h.countsForGoal} onChange={(x) => updateHomework(h.id, { countsForGoal: x.target.checked })} />
         Counts towards the weekly goal
       </label>
       {h.message && <div className="card pad small"><div className="muted">Your message</div>“{h.message}”</div>}

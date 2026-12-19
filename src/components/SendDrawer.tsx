@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { addDays, fmt, offsetFromIso, toIso, useApp } from '../store';
-import { Avatar, DateField, Drawer, Icon } from './ui';
-import { Badge, Button } from '../design-system';
+import { Avatar, Drawer, Icon } from './ui';
+import { Badge, Button, Checkbox, IconButton, Input, SearchInput, Textarea, Toggle } from '../design-system';
 
 type Props = {
   kind: 'ai' | 'flexge';
@@ -61,23 +61,20 @@ export default function SendDrawer({ kind, refId, title, presetStudents = [], pr
         <label htmlFor="sd-search">Send to</label>
         <div className="row" style={{ gap: 6 }}>
           {grp && (
-            <span className="chip static on">
-              <Icon name="users" size={14} /> {group(grp)!.name}
-              <button className="link-btn" style={{ color: 'var(--ds-surface)' }} aria-label={`Remove ${group(grp)!.name}`} onClick={() => setGrp(undefined)}><Icon name="x" size={14} /></button>
-            </span>
+            <Badge tone="info" startIcon={<Icon name="users" />}>
+              {group(grp)!.name}
+              <IconButton variant="ghost" size="mini" label={`Remove ${group(grp)!.name}`} icon={<Icon name="x" />} onClick={() => setGrp(undefined)} />
+            </Badge>
           )}
           {sel.map((id) => (
-            <span key={id} className="chip static on">
+            <Badge key={id} tone="info">
               {student(id)!.name}
-              <button className="link-btn" style={{ color: 'var(--ds-surface)' }} aria-label={`Remove ${student(id)!.name}`} onClick={() => setSel((s) => s.filter((x) => x !== id))}><Icon name="x" size={14} /></button>
-            </span>
+              <IconButton variant="ghost" size="mini" label={`Remove ${student(id)!.name}`} icon={<Icon name="x" />} onClick={() => setSel((s) => s.filter((x) => x !== id))} />
+            </Badge>
           ))}
         </div>
         <div style={{ position: 'relative' }}>
-          <div className="search">
-            <Icon name="search" />
-            <input id="sd-search" placeholder="Add a student or group" value={q} onChange={(e) => { setQ(e.target.value); setErr(''); }} autoComplete="off" />
-          </div>
+          <SearchInput id="sd-search" placeholder="Add a student or group" value={q} onChange={(e) => { setQ(e.target.value); setErr(''); }} autoComplete="off" />
           {matches.length > 0 && (
             <div className="menu" style={{ top: 44, left: 0, right: 0 }}>
               {matches.map((m) => (
@@ -93,7 +90,7 @@ export default function SendDrawer({ kind, refId, title, presetStudents = [], pr
           <div className="row" style={{ gap: 6 }}>
             <span className="hint">Quick add:</span>
             {students.filter((s) => !sel.includes(s.id)).slice(0, 4).map((s) => (
-              <button key={s.id} className="chip dashed" style={{ height: 28 }} onClick={() => setSel((x) => [...x, s.id])}>+ {s.name.split(' ')[0]}</button>
+              <Button variant="outline" size="small" roundness="round" key={s.id} style={{ height: 28 }} onClick={() => setSel((x) => [...x, s.id])}>+ {s.name.split(' ')[0]}</Button>
             ))}
           </div>
         )}
@@ -107,12 +104,12 @@ export default function SendDrawer({ kind, refId, title, presetStudents = [], pr
 
       <div className="field">
         <label htmlFor="sd-due">Due date</label>
-        <DateField id="sd-due" value={due} onChange={(v) => { setDue(v); setErr(''); }} />
+        <Input id="sd-due" type="date" lang="en-GB" value={due} onChange={(e) => { setDue(e.target.value); setErr(''); }} />
         <div className="row" style={{ gap: 6 }}>
           {[2, 7, 14].map((d) => (
-            <button key={d} className={'chip' + (due === toIso(addDays(d)) ? ' on' : '')} style={{ height: 28 }} onClick={() => setDue(toIso(addDays(d)))}>
+            <Toggle size="small" roundness="round" pressed={due === toIso(addDays(d))} key={d} style={{ height: 28 }} onClick={() => setDue(toIso(addDays(d)))}>
               {d === 7 ? 'In 1 week' : d === 14 ? 'In 2 weeks' : 'In 2 days'}
-            </button>
+            </Toggle>
           ))}
           <span className="hint">Due {fmt(new Date(due + 'T00:00'))}</span>
         </div>
@@ -120,16 +117,16 @@ export default function SendDrawer({ kind, refId, title, presetStudents = [], pr
 
       <div className="field">
         <label htmlFor="sd-title">Title the student sees</label>
-        <input id="sd-title" className="input" value={name} onChange={(e) => setName(e.target.value)} />
+        <Input id="sd-title" value={name} onChange={(e) => setName(e.target.value)} />
       </div>
 
       <div className="field">
         <label htmlFor="sd-msg">Message to the student <span className="muted" style={{ fontWeight: 400 }}>(optional)</span></label>
-        <textarea id="sd-msg" className="textarea" style={{ minHeight: 70 }} placeholder="E.g. Practise this before our class on Thursday!" value={msg} onChange={(e) => setMsg(e.target.value)} />
+        <Textarea id="sd-msg" style={{ minHeight: 70 }} placeholder="E.g. Practise this before our class on Thursday!" value={msg} onChange={(e) => setMsg(e.target.value)} />
       </div>
 
       <label className="card row" style={{ padding: 12, cursor: 'pointer', flexWrap: 'nowrap', alignItems: 'flex-start' }}>
-        <input type="checkbox" checked={goal} onChange={(e) => setGoal(e.target.checked)} style={{ width: 18, height: 18, marginTop: 2 }} />
+        <Checkbox checked={goal} onCheckedChange={(v) => setGoal(v === true)} />
         <span className="col" style={{ gap: 2 }}>
           <span className="strong">Counts towards the weekly goal</span>
           <span className="hint">Shows in the student’s trail under Homework. Study time and points count like any trail activity. <Badge tone="warning">to confirm · P7</Badge></span>

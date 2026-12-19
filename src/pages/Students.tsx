@@ -4,7 +4,7 @@ import { fmtOffset, go, studentStatus, useApp } from '../store';
 import { Avatar, Icon, LevelBadge, Menu, PageHeader, STATUS_TONE } from '../components/ui';
 import { MistakesList, practiceMistakesLink } from './HomeworkHub';
 import { LastLessonCard } from './Lesson';
-import { Badge, Button } from '../design-system';
+import { Badge, Button, SearchInput, Tabs } from '../design-system';
 
 export function aiLinkFor(s: Student, extra: Record<string, string> = {}) {
   const p = new URLSearchParams({ student: s.id, from: 'student', ...extra });
@@ -44,10 +44,7 @@ export function StudentsList() {
     <>
       <PageHeader title="Students" />
       <div className="page">
-        <div className="search" style={{ maxWidth: 380 }}>
-          <Icon name="search" />
-          <input aria-label="Search students" placeholder="Search students" value={q} onChange={(e) => setQ(e.target.value)} />
-        </div>
+        <div style={{ maxWidth: 380 }}><SearchInput aria-label="Search students" placeholder="Search students" value={q} onChange={(e) => setQ(e.target.value)} /></div>
         <div className="table-wrap">
           <table className="t">
             <thead>
@@ -106,10 +103,7 @@ export function StudentProfile() {
         actions={<NewHomeworkMenu s={s} primary />}
       />
       <div className="page">
-        <div className="segmented" role="tablist" aria-label="Student sections" style={{ alignSelf: 'flex-start' }}>
-          <button role="tab" aria-selected={tab === 'overview'} className={tab === 'overview' ? 'on' : ''} onClick={() => go(`/students/${s.id}`)}>Overview</button>
-          <button role="tab" aria-selected={tab === 'homework'} className={tab === 'homework' ? 'on' : ''} onClick={() => go(`/students/${s.id}/homework`)}>Homework ({hs.length})</button>
-        </div>
+        <Tabs label="Student sections" value={tab} onChange={(v) => go(v === 'homework' ? `/students/${s.id}/homework` : `/students/${s.id}`)} items={[{ value: 'overview', label: 'Overview' }, { value: 'homework', label: 'Homework', counter: hs.length }]} />
 
         {tab === 'overview' ? (
           <>
@@ -166,7 +160,7 @@ export function StudentProfile() {
                 <div><div className="label">Goal</div><div>{s.goal}</div></div>
                 <div>
                   <div className="label">Interests</div>
-                  <div className="row" style={{ gap: 6, marginTop: 4 }}>{s.interests.map((i) => <span key={i} className="chip static">{i}</span>)}</div>
+                  <div className="row" style={{ gap: 6, marginTop: 4 }}>{s.interests.map((i) => <Badge tone="neutral" key={i}>{i}</Badge>)}</div>
                 </div>
               </section>
               </div>

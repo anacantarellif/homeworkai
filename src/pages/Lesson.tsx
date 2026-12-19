@@ -1,7 +1,7 @@
 import { LESSONS, Lesson } from '../data';
 import { fmtOffset, go, useApp } from '../store';
 import { Avatar, Icon, PageHeader } from '../components/ui';
-import { Button } from '../design-system';
+import { Badge, Button } from '../design-system';
 
 export function lessonHomeworkLink(l: Lesson) {
   const p = new URLSearchParams({
@@ -22,7 +22,7 @@ export function LastLessonCard({ studentId }: { studentId: string }) {
         <a href={`#/lessons/${l.id}`} className="small">Open summary</a>
       </div>
       <div className="strong">{l.title}</div>
-      <div className="row" style={{ gap: 6 }}>{[...l.grammar, ...l.vocab.slice(0, 3)].map((t) => <span key={t} className="chip static" style={{ height: 26 }}>{t}</span>)}</div>
+      <div className="row" style={{ gap: 6 }}>{[...l.grammar, ...l.vocab.slice(0, 3)].map((t) => <Badge tone="neutral" key={t} style={{ height: 26 }}>{t}</Badge>)}</div>
       <Button variant="outline" size="small" onClick={() => go(lessonHomeworkLink(l))}>
         <Icon name="spark" size={14} /> Create homework from this class
       </Button>
@@ -55,9 +55,9 @@ export default function LessonSummary() {
         <div className="grid-2" style={{ gap: 16 }}>
           <section className="card pad col" style={{ gap: 8 }}>
             <div className="label">What you covered</div>
-            <div className="row" style={{ gap: 6 }}>{l.topics.map((t) => <span key={t} className="chip static">{t}</span>)}{l.grammar.map((t) => <span key={t} className="chip static">{t}</span>)}</div>
+            <div className="row" style={{ gap: 6 }}>{l.topics.map((t) => <Badge tone="neutral" key={t}>{t}</Badge>)}{l.grammar.map((t) => <Badge tone="neutral" key={t}>{t}</Badge>)}</div>
             <div className="label" style={{ marginTop: 8 }}>Vocabulary</div>
-            <div className="row" style={{ gap: 6 }}>{l.vocab.map((t) => <span key={t} className="chip static">{t}</span>)}</div>
+            <div className="row" style={{ gap: 6 }}>{l.vocab.map((t) => <Badge tone="neutral" key={t}>{t}</Badge>)}</div>
           </section>
           <section className="card pad col" style={{ gap: 8 }}>
             <div className="label">To practise</div>

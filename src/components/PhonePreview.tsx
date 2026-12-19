@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Question, practiceName } from '../data';
 import { Icon, speak } from './ui';
-import { Button, Spinner } from '../design-system';
+import { Button, Spinner, Textarea, Toggle } from '../design-system';
 
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9 ]/g, '').replace(/\s+/g, ' ').trim();
 
@@ -75,7 +75,7 @@ export default function PhonePreview({ questions, title, description, index, onI
             </div>
             <div className="row">
               {q.options?.map((o) => (
-                <button key={o} className={'chip' + (sel === o ? ' on' : '')} disabled={checked} onClick={() => setSel(o)}>{o}</button>
+                <Toggle size="small" roundness="round" pressed={sel === o} key={o} disabled={checked} onClick={() => setSel(o)}>{o}</Toggle>
               ))}
             </div>
           </>
@@ -102,7 +102,7 @@ export default function PhonePreview({ questions, title, description, index, onI
             <Button variant="primary" size="large" style={{ alignSelf: 'center', borderRadius: 30 }} onClick={() => speak(q.prompt, lang)}>
               <Icon name="sound" /> Play
             </Button>
-            <textarea className="textarea" placeholder="Type here…" value={typed} disabled={checked} onChange={(e) => setTyped(e.target.value)} />
+            <Textarea placeholder="Type here…" value={typed} disabled={checked} onChange={(e) => setTyped(e.target.value)} />
             {checked && !isRight && <div className="small"><span className="muted">Correct: </span>{q.prompt}</div>}
           </>
         )}
