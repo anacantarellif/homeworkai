@@ -45,7 +45,6 @@ function App() {
         <Router />
       </main>
       <Toasts />
-      <a href="#/guide" className="btn sm" style={{ position: 'fixed', left: 256, bottom: 16, zIndex: 50, background: 'var(--ds-status-amber-soft)', borderColor: 'var(--ds-color-amber-400)', color: 'var(--ds-status-amber)' }}>Protótipo: guia e controles</a>
     </div>
   );
 }

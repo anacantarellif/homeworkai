@@ -1,70 +1,71 @@
+import { useState } from 'react';
+import {
+  Award, BarChart3, BookOpen, CalendarDays, CheckSquare, ClipboardList, FolderOpen, House, LifeBuoy, MessageSquare,
+  PanelLeftClose, PanelLeftOpen, PlayCircle, Smartphone, Sparkles, Target, Trophy, User, Users,
+} from 'lucide-react';
+import { Avatar, Badge, IconButton, Sidebar as DSSidebar, SidebarFooter, SidebarMain, SidebarNavigation, Spinner, type SidebarNavGroup } from '../design-system';
 import { useApp, hwStatus } from '../store';
-import { Icon } from './ui';
 
-type Item = { label: string; icon: string; to: string; key: string; badge?: React.ReactNode };
+const ic = (C: any) => <C size={18} aria-hidden="true" />;
 
 export default function Sidebar() {
   const { route, homeworks, exercises } = useApp();
+  const [collapsed, setCollapsed] = useState(false);
   const late = homeworks.filter((h) => hwStatus(h) === 'late').length;
   const generating = exercises.filter((e) => e.status === 'generating').length;
   const cur = route.path[0];
 
-  const groups: { title: string; items: Item[] }[] = [
+  const groups: SidebarNavGroup[] = [
     {
-      title: 'TEACH',
+      label: 'Teach',
       items: [
-        { label: 'Get Started', icon: 'home', to: '/start', key: 'start' },
-        { label: 'Planner', icon: 'calendar', to: '/planner', key: 'planner' },
-        { label: 'Lesson Plan Library', icon: 'book', to: '/library', key: 'library' },
-        {
-          label: 'AI Exercises', icon: 'spark', to: '/ai', key: 'ai',
-          badge: generating ? <span className="badge ai"><span className="spinner" style={{ width: 10, height: 10 }} /> {generating}</span> : undefined,
-        },
-        { label: 'My Resources', icon: 'folder', to: '/soon/resources', key: 'soon-resources' },
-        { label: 'Flexge Lessons', icon: 'play', to: '/soon/lessons', key: 'soon-lessons' },
+        { id: 'start', label: 'Get Started', icon: ic(House), href: '#/start' },
+        { id: 'planner', label: 'Planner', icon: ic(CalendarDays), href: '#/planner' },
+        { id: 'library', label: 'Lesson Plan Library', icon: ic(BookOpen), href: '#/library' },
+        { id: 'ai', label: 'AI Exercises', icon: ic(Sparkles), href: '#/ai', badge: generating ? <Spinner label="Generating" /> : undefined },
+        { id: 'soon-resources', label: 'My Resources', icon: ic(FolderOpen), href: '#/soon/resources' },
+        { id: 'soon-lessons', label: 'Flexge Lessons', icon: ic(PlayCircle), href: '#/soon/lessons' },
       ],
     },
     {
-      title: 'STUDENTS',
+      label: 'Students',
       items: [
-        { label: 'Students', icon: 'user', to: '/students', key: 'students' },
-        { label: 'Groups', icon: 'users', to: '/soon/groups', key: 'soon-groups' },
-        { label: 'Homework', icon: 'clipboard', to: '/homework', key: 'homework', badge: late ? <span className="badge count" aria-label={`${late} late`}>{late}</span> : <span className="badge new">NEW</span> },
-        { label: 'Messages', icon: 'chat', to: '/soon/messages', key: 'soon-messages' },
-        { label: 'Placement Tests', icon: 'target', to: '/soon/placement', key: 'soon-placement' },
-        { label: 'Skills Test', icon: 'check', to: '/soon/skills', key: 'soon-skills' },
-        { label: 'Student App', icon: 'phone', to: '/soon/student-app', key: 'soon-student-app' },
+        { id: 'students', label: 'Students', icon: ic(User), href: '#/students' },
+        { id: 'soon-groups', label: 'Groups', icon: ic(Users), href: '#/soon/groups' },
+        { id: 'homework', label: 'Homework', icon: ic(ClipboardList), href: '#/homework', badge: late ? <Badge tone="danger" emphasis="strong" aria-label={`${late} late`}>{late}</Badge> : undefined },
+        { id: 'soon-messages', label: 'Messages', icon: ic(MessageSquare), href: '#/soon/messages' },
+        { id: 'soon-placement', label: 'Placement Tests', icon: ic(Target), href: '#/soon/placement' },
+        { id: 'soon-skills', label: 'Skills Test', icon: ic(CheckSquare), href: '#/soon/skills' },
+        { id: 'soon-student-app', label: 'Student App', icon: ic(Smartphone), href: '#/soon/student-app' },
       ],
     },
     {
-      title: 'INSIGHTS',
+      label: 'Insights',
       items: [
-        { label: 'Dashboard', icon: 'chart', to: '/soon/dashboard', key: 'soon-dashboard' },
-        { label: 'Certificates', icon: 'award', to: '/soon/certificates', key: 'soon-certificates' },
-        { label: 'Ranking', icon: 'trophy', to: '/soon/ranking', key: 'soon-ranking' },
+        { id: 'soon-dashboard', label: 'Dashboard', icon: ic(BarChart3), href: '#/soon/dashboard' },
+        { id: 'soon-certificates', label: 'Certificates', icon: ic(Award), href: '#/soon/certificates' },
+        { id: 'soon-ranking', label: 'Ranking', icon: ic(Trophy), href: '#/soon/ranking' },
       ],
     },
   ];
-  const activeKey = cur === 'soon' ? 'soon-' + route.path[1] : cur;
+  const activeId = cur === 'soon' ? 'soon-' + route.path[1] : cur === 'lessons' ? 'students' : cur;
 
   return (
-    <nav className="sidebar" aria-label="Main">
-      <div className="logo">
-        <span style={{ width: 28, height: 28, borderRadius: 7, background: 'var(--navy)', color: 'var(--ds-surface)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 14 }}>F</span>
-        flexge <span className="muted small" style={{ fontWeight: 500 }}>partner</span>
-      </div>
-      {groups.map((g) => (
-        <div key={g.title}>
-          <div className="group">{g.title}</div>
-          {g.items.map((i) => (
-            <a key={i.key} href={'#' + i.to} className={'nav-item' + (activeKey === i.key ? ' active' : '')} aria-current={activeKey === i.key ? 'page' : undefined}>
-              <Icon name={i.icon} />
-              {i.label}
-              {i.badge && <span className="badge-wrap" style={{ marginLeft: 'auto' }}>{i.badge}</span>}
-            </a>
-          ))}
-        </div>
-      ))}
-    </nav>
+    <div className="app-sidebar">
+      <DSSidebar collapsed={collapsed} aria-label="Product sidebar">
+        <SidebarMain>
+          <div className="app-sidebar__header">
+            {!collapsed && <img src="/flexge-logo.svg" width={68} height={32} alt="Flexge" />}
+            <IconButton variant="ghost" size="small" label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!collapsed} icon={collapsed ? <PanelLeftOpen /> : <PanelLeftClose />} onClick={() => setCollapsed((v) => !v)} />
+          </div>
+          <SidebarNavigation groups={groups} activeId={activeId} collapsed={collapsed} />
+        </SidebarMain>
+        <SidebarFooter>
+          <Avatar name="Ana Teacher" size="tiny" />
+          {!collapsed && <a className="app-sidebar__proto" href="#/guide">Prototype guide</a>}
+          <IconButton label="Support" size="small" variant="ghost" icon={<LifeBuoy />} />
+        </SidebarFooter>
+      </DSSidebar>
+    </div>
   );
 }
