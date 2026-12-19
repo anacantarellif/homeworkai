@@ -1,6 +1,6 @@
-import { useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Icon } from './ui';
-import { IconButton, Input, Toggle } from '../design-system';
+import { Button, IconButton, Input, Toggle } from '../design-system';
 
 /**
  * Search field with suggestions, "create" when nothing matches, and chip rows
@@ -34,8 +34,10 @@ export default function SuggestPicker(props: Props) {
   const listId = useId();
   const single = mode === 'single';
   const picked: string[] = single ? (props.value ? [props.value] : []) : props.value;
-  const [q, setQ] = useState('');
-  const query = single ? (props.value as string) : q;
+  const [q, setQ] = useState(single ? (props.value as string) : '');
+  const query = q;
+  const committed = single ? (props.value as string) : '';
+  useEffect(() => { if (single) setQ(committed); }, [single, committed]);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const blurTimer = useRef<number | undefined>(undefined);
@@ -48,13 +50,14 @@ export default function SuggestPicker(props: Props) {
     const contains = pool.filter((x) => !norm(x).startsWith(nq) && norm(x).includes(nq));
     return [...starts, ...contains].slice(0, max);
   }, [query, catalog, chips, max]);
-  const exact = results.some((r) => norm(r) === norm(query)) || picked.some((p) => norm(p) === norm(query));
-  const canCreate = query.trim().length > 1 && !exact;
+  const exact = results.some((r) => norm(r) === norm(query)) || (!single && picked.some((p) => norm(p) === norm(query)));
+  const canCreate = query.trim().length > 0 && !exact;
   const options = [...results.map((r) => ({ kind: 'pick' as const, v: r })), ...(canCreate ? [{ kind: 'create' as const, v: query.trim() }] : [])];
 
   const choose = (v: string) => {
     if (single) {
       (props.onChange as (v: string) => void)(v);
+      setQ(v);
       setOpen(false);
     } else {
       const cur = props.value as string[];
@@ -95,10 +98,9 @@ export default function SuggestPicker(props: Props) {
           placeholder={placeholder}
           value={query}
           onFocus={() => { window.clearTimeout(blurTimer.current); setOpen(true); }}
-          onBlur={() => { blurTimer.current = window.setTimeout(() => setOpen(false), 120); }}
+          onBlur={() => { blurTimer.current = window.setTimeout(() => { setOpen(false); if (single) setQ(committed); }, 120); }}
           onChange={(e) => {
-            if (single) (props.onChange as (v: string) => void)(e.target.value);
-            else setQ(e.target.value);
+            setQ(e.target.value);
             setOpen(true);
             setActive(0);
           }}
@@ -109,14 +111,14 @@ export default function SuggestPicker(props: Props) {
               e.preventDefault();
               const o = open ? options[active] : undefined;
               if (o) choose(o.v);
-              else if (!single && q.trim()) choose(q.trim());
+              else if (q.trim()) choose(q.trim());
               else setOpen(false);
             } else if (e.key === 'Escape') setOpen(false);
           }}
           style={{ paddingLeft: 34 }}
         />
         {single && query && (
-          <span className="sp-clear"><IconButton label={`Clear ${label.toLowerCase()}`} variant="ghost" size="small" icon={<Icon name="x" size={14} />} onClick={() => (props.onChange as (v: string) => void)('')} /></span>
+          <span className="sp-clear"><IconButton label={`Clear ${label.toLowerCase()}`} variant="ghost" size="small" icon={<Icon name="x" size={14} />} onClick={() => { (props.onChange as (v: string) => void)(''); setQ(''); }} /></span>
         )}
         {open && options.length > 0 && (
           <ul className="sp-list" id={listId} role="listbox" aria-label={label}>
@@ -131,7 +133,13 @@ export default function SuggestPicker(props: Props) {
                 onMouseEnter={() => setActive(i)}
               >
                 {o.kind === 'create' ? (
-                  <><Icon name="plus" size={14} /><span className="grow">{createLabel(o.v)}</span></>
+                  <>
+                    <span className="grow col" style={{ gap: 0, minWidth: 0 }}>
+                      <span className="strong">{results.length ? `Not in the list?` : `No results for “${o.v}”`}</span>
+                      <span className="hint">{createLabel(o.v)}</span>
+                    </span>
+                    <Button variant="primary" size="small" startIcon={<Icon name="plus" />} tabIndex={-1} onMouseDown={(e) => { e.preventDefault(); choose(o.v); }}>Create</Button>
+                  </>
                 ) : (
                   <><span className="grow"><Highlight text={o.v} q={query} /></span>{isOn(o.v) && <Icon name="check" size={14} />}</>
                 )}

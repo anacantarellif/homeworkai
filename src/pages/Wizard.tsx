@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { GRAMMAR_BY_LEVEL, GRAMMAR_POPULAR, LEVELS, Level, PRACTICES, PracticeType, TOPIC_CATALOG, TOPIC_SUGGESTIONS, TOPICS_BY_LEVEL, VOCAB_POPULAR, VOICES, practiceName } from '../data';
+import { GRAMMAR_BY_LEVEL, LEVELS, Level, PRACTICES, PracticeType, TOPIC_CATALOG, TOPIC_SUGGESTIONS, TOPICS_BY_LEVEL, VOCAB_POPULAR, VOICES, practiceName } from '../data';
 import { allVocab, suggestedVocab } from '../generator';
 import SuggestPicker from '../components/SuggestPicker';
 import { costFor, go, useApp } from '../store';
@@ -241,7 +241,6 @@ export default function Wizard() {
                       createLabel={(q) => `Use “${q}” as a new topic`}
                       chips={[
                         { label: s && personalize ? `Recommended for ${s.name.split(' ')[0]}` : `Recommended for ${level || 'the level'}`, icon: 'spark', items: s && personalize ? Array.from(new Set([...s.difficulties.map((d) => d.topic).filter(Boolean) as string[], ...s.interests])).slice(0, 5) : level ? TOPICS_BY_LEVEL[level] : [] },
-                        { label: 'Popular with teachers', icon: 'trophy', items: TOPIC_SUGGESTIONS.slice(0, 6) },
                       ]}
                     />
                   </div>
@@ -276,7 +275,6 @@ export default function Wizard() {
                     createLabel={(q) => `Add “${q}” as a grammar point`}
                     chips={[
                       { label: s && personalize && s.difficulties.some((d) => d.grammar) ? `Recommended for ${s.name.split(' ')[0]}` : `Recommended for ${level || 'the level'}`, icon: 'spark', items: Array.from(new Set([...(s && personalize ? s.difficulties.map((d) => d.grammar).filter(Boolean) as string[] : []), ...(level ? GRAMMAR_BY_LEVEL[level] : [])])).slice(0, 5) },
-                      { label: 'Popular with teachers', icon: 'trophy', items: GRAMMAR_POPULAR },
                     ]}
                   />
                   <div className="hint">Leave empty to practise the topic in general.</div>

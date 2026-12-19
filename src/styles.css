@@ -186,7 +186,7 @@ a.att:hover { border-color: var(--ds-primary); }
 .sp-list { position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 4px); margin: 0; padding: 4px; list-style: none; background: var(--ds-surface); border: 1px solid var(--ds-border); border-radius: var(--ds-overlay-radius); box-shadow: var(--ds-shadow-popover); max-height: 300px; overflow: auto; }
 .sp-opt { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 4px; cursor: pointer; }
 .sp-opt.active { background: var(--ds-menu-highlight); }
-.sp-opt.create { color: var(--ds-primary); font-weight: 600; border-top: 1px solid var(--ds-border); margin-top: 2px; }
+.sp-opt.create { border-top: 1px solid var(--ds-border); margin-top: 2px; }
 .sp-opt mark { background: none; color: inherit; font-weight: 700; }
 .sp-picked { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .sp-tag { display: inline-flex; align-items: center; gap: 2px; padding: 0 2px 0 10px; height: 28px; border-radius: 999px; background: var(--ds-primary-soft); color: var(--ds-primary); font-weight: 600; font-size: var(--ds-font-size-sm); }
