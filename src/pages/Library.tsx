@@ -57,7 +57,7 @@ export default function Library() {
             <Button variant="accent" size="large" onClick={() => go(aiLink)}>
               <Icon name="spark" /> Generate a practice about “{q}”
             </Button>
-            {lv && <button className="link-btn" onClick={() => setLv('')}>or search all levels</button>}
+            {lv && <Button variant="ghost" size="small" onClick={() => setLv('')}>or search all levels</Button>}
           </div>
         ) : (
           <div className="grid-3">

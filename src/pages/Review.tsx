@@ -126,7 +126,7 @@ export default function Review() {
           <div className="banner ok" role="status">
             <Icon name="check" />
             <span className="grow"><b>Your exercise is ready.</b> Try it on the phone as {s ? s.name.split(' ')[0] : 'the student'} will, fix anything you want — editing and regenerating single questions is free.</span>
-            <button className="link-btn" onClick={() => setFresh(false)}>Dismiss</button>
+            <Button variant="ghost" size="small" onClick={() => setFresh(false)}>Dismiss</Button>
           </div>
         )}
         {e.status === 'published' && (
@@ -349,14 +349,14 @@ function QuestionCard({ q, n, selected, showIssues, lang, first, last, onSelect,
                     )}
                   </div>
                 ))}
-                {q.options!.length < 5 && <button className="link-btn small" style={{ alignSelf: 'flex-start' }} onClick={() => onPatch({ options: [...q.options!, ''] })}>+ Add option</button>}
+                {q.options!.length < 5 && <Button variant="ghost" size="small" style={{ alignSelf: 'flex-start' }} onClick={() => onPatch({ options: [...q.options!, ''] })}>+ Add option</Button>}
               </div>
             )}
             {q.flagged && (
               <div className="banner warn small" style={{ padding: '6px 10px' }} onClick={(x) => x.stopPropagation()}>
                 <Icon name="flag" size={14} /> <span className="grow">Reported: {q.flagged}. Thanks — this goes to the team that tunes the AI.</span>
                 <Button variant="outline" size="small" startIcon={<Icon name="refresh" />} onClick={onRegen}>Regenerate (free)</Button>
-                <button className="link-btn small" onClick={() => onPatch({ flagged: undefined })}>Undo</button>
+                <Button variant="ghost" size="small" onClick={() => onPatch({ flagged: undefined })}>Undo</Button>
               </div>
             )}
             {showIssues && issues.length > 0 && <div className="small" style={{ color: 'var(--bad)' }} role="alert">⚠ {issues.join(' ')}</div>}

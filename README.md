@@ -6,6 +6,15 @@ Built from the heuristic analysis of the current flow (12 screens) and the disco
 
 **Live:** https://homeworkai-gamma.vercel.app/
 
+## Design System
+
+The UI uses the Flexge Design System from [rmdesignoid/flexgepartnerdashboard](https://github.com/rmdesignoid/flexgepartnerdashboard), copied into `src/design-system/` (tokens, palette, components, motion) with its assets in `public/design-system/` and the local Inter font. Screens compose DS components (`Sidebar`, `Button`, `Badge`, `Avatar`, `Input`, `Select`, `MultiSelect`, `Tabs`, `SegmentedControl`, `Toggle`, `Switch`, `Checkbox`, `Radio`, `Table`, `DropdownMenu`, `Popover`, `Dialog`, `Sonner`, `Progress`, `Spinner`) and use `--ds-*` tokens; `src/styles.css` only holds layout.
+
+Proposed additions to the DS core, marked as proposals in `src/design-system/`:
+- `Badge` tone `accent` for AI identity (uses the existing `--ds-status-violet` tokens)
+- `Sheet`, a side panel built on the DS Dialog for longer forms (Publish & send, homework details)
+- `description` on `DropdownMenu` items, for a supporting line under the label
+
 ## Run
 
 ```bash

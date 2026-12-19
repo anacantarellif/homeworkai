@@ -175,7 +175,7 @@ export default function Start() {
       <div className="page">
         <section className="card pad row" style={{ gap: 20, flexWrap: 'nowrap', background: 'linear-gradient(120deg, var(--ds-surface) 60%, var(--ds-status-violet-soft))' }}>
           <div className="col grow" style={{ gap: 8 }}>
-            <Badge tone="accent">✦ AI Exercises</Badge>
+            <span style={{ alignSelf: 'flex-start' }}><Badge tone="accent">✦ AI Exercises</Badge></span>
             <h2 style={{ margin: 0, color: 'var(--navy)', fontSize: 22 }}>When the library doesn’t have it, create it.</h2>
             <div className="muted" style={{ maxWidth: 560 }}>Pick a student, tell us the topic, choose the formats. You review everything as the student will see it, then send it as homework that counts for their goal.</div>
             <div className="row">
@@ -192,7 +192,7 @@ export default function Start() {
               <div className="col grow" style={{ gap: 4 }}>
                 <div className="strong">{u.title}</div>
                 <div className="muted small">{u.desc}</div>
-                <button className="link-btn small" style={{ alignSelf: 'flex-start' }} onClick={() => go(u.to)}>Try it →</button>
+                <Button variant="ghost" size="small" style={{ alignSelf: 'flex-start' }} onClick={() => go(u.to)}>Try it →</Button>
               </div>
             </article>
           ))}

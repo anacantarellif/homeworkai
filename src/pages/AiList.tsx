@@ -32,7 +32,7 @@ export default function AiList() {
             <Icon name="spark" />
             <span className="grow"><b>New here?</b> Pick a student, a topic and the formats — AI writes the practice, you review it as the student will see it, and send it as homework.</span>
             <Button variant="outline" size="small" onClick={() => setHow(true)}>See how it works</Button>
-            <button className="link-btn small" onClick={setSeenHowItWorks}>Dismiss</button>
+            <Button variant="ghost" size="small" onClick={setSeenHowItWorks}>Dismiss</Button>
           </div>
         )}
 

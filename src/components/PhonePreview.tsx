@@ -111,7 +111,7 @@ export default function PhonePreview({ questions, title, description, index, onI
           <>
             <div className="small muted">Read the sentence aloud.</div>
             <div style={{ fontSize: 18, fontWeight: 600 }}>{q.prompt}</div>
-            <button className="link-btn small" style={{ alignSelf: 'flex-start' }} onClick={() => speak(q.prompt, lang)}>▶ Listen first</button>
+            <Button variant="ghost" size="small" style={{ alignSelf: 'flex-start' }} onClick={() => speak(q.prompt, lang)}>▶ Listen first</Button>
             <Button variant="outline" size="large" style={{ alignSelf: 'center', borderRadius: 40, width: 80, height: 80, background: rec === 'rec' ? 'var(--bad)' : rec === 'done' ? 'var(--green-lv)' : 'var(--ds-surface)', color: rec === 'idle' ? 'var(--bad)' : 'var(--ds-surface)', borderColor: rec === 'done' ? 'var(--green-lv)' : 'var(--bad)' }} aria-label={rec === 'rec' ? 'Recording' : 'Record'} disabled={checked} onClick={() => { setRec('rec'); setTimeout(() => setRec('done'), 1600); }}
             >
               {rec === 'rec' ? <Spinner /> : <Icon name={rec === 'done' ? 'check' : 'mic'} size={26} />}
@@ -124,7 +124,7 @@ export default function PhonePreview({ questions, title, description, index, onI
           <div className="col" style={{ alignItems: 'center', textAlign: 'center', gap: 10, marginTop: 20 }}>
             <div style={{ fontSize: 64 }}>{q.extra}</div>
             <div style={{ fontSize: 26, fontWeight: 700, color: 'var(--navy)' }}>{q.prompt}</div>
-            <button className="link-btn" onClick={() => speak(q.prompt, lang)}>▶ Listen</button>
+            <Button variant="ghost" size="small" onClick={() => speak(q.prompt, lang)}>▶ Listen</Button>
             <div className="muted">“{q.example}”</div>
           </div>
         )}

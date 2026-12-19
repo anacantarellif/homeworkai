@@ -342,7 +342,7 @@ export default function Wizard() {
             {cost > balance ? (
               <div className="banner bad small"><span className="grow">Not enough credits.</span><Button variant="outline" size="small" onClick={() => setBuyOpen(true)}>Buy credits</Button></div>
             ) : balance - cost < LOW_BALANCE ? (
-              <div className="banner warn small"><span className="grow">Low balance after this one.</span><button className="link-btn small" onClick={() => setBuyOpen(true)}>Buy credits</button></div>
+              <div className="banner warn small"><span className="grow">Low balance after this one.</span><Button variant="ghost" size="small" onClick={() => setBuyOpen(true)}>Buy credits</Button></div>
             ) : null}
           </aside>
         </div>
