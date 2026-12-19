@@ -1,3 +1,4 @@
+import { KindBadge } from './HomeworkHub';
 import { useState } from 'react';
 import { Student } from '../data';
 import { fmtOffset, go, studentStatus, useApp } from '../store';
@@ -19,6 +20,7 @@ function NewHomeworkMenu({ s, primary }: { s: Student; primary?: boolean }) {
       trigger={<Button variant={primary ? 'primary' : 'outline'} size={primary ? 'regular' : 'small'} startIcon={<Icon name="plus" />}>New homework</Button>}
       items={[
         { id: 'lib', label: 'From Flexge library', description: 'Ready-made lessons and activities', icon: <Icon name="book" />, onSelect: () => go(`/library?student=${s.id}`) },
+        { id: 'own', label: 'Your own material', description: 'Attach a file or link and write the instructions', icon: <Icon name="clip" />, onSelect: () => go(`/homework?own=1&student=${s.id}`) },
         { id: 'ai', label: 'Create with AI', description: `Personalised for ${s.name.split(' ')[0]}’s level and goals`, icon: <Icon name="spark" />, onSelect: () => go(aiLinkFor(s)) },
       ]}
     />
@@ -166,7 +168,7 @@ export function StudentProfile() {
                     <TableRow key={h.id}>
                       <TableCell>
                         <div className="strong">{h.title}</div>
-                        <div style={{ marginTop: 4 }}>{h.kind === 'ai' ? <Badge tone="accent">✦ AI Exercise</Badge> : <Badge tone="info">Flexge content</Badge>}</div>
+                        <div style={{ marginTop: 4 }}><KindBadge h={h} /></div>
                       </TableCell>
                       <TableCell className="muted">{fmtOffset(-h.sentDaysAgo)}</TableCell>
                       <TableCell>{fmtOffset(h.dueInDays)}</TableCell>

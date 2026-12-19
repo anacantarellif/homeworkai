@@ -93,9 +93,11 @@ export type LibraryItem = {
   tags: string[];
 };
 
+export type Attachment = { id: string; kind: 'file' | 'link'; name: string; size?: number; url?: string };
+export type HomeworkNotify = { now: boolean; reminder: boolean };
 export type Homework = {
   id: string;
-  kind: 'ai' | 'flexge';
+  kind: 'ai' | 'flexge' | 'own';
   refId: string; // exercise id or library id
   title: string;
   studentIds: string[];
@@ -104,8 +106,10 @@ export type Homework = {
   dueInDays: number; // negative = past
   doneBy: string[]; // student ids
   scores: Record<string, number>;
-  message?: string;
+  message?: string; // instructions for the student
   countsForGoal?: boolean;
+  attachments?: Attachment[];
+  notify?: HomeworkNotify;
 };
 
 export const STUDENTS: Student[] = [

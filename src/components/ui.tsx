@@ -1,11 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { go, useApp } from '../store';
-import { Avatar as DSAvatar, Badge, Button, Dialog, IconButton, Popover, Separator, Sheet, Sonner, type BadgeTone } from '../design-system';
+import { Avatar as DSAvatar, Badge, Button, Dialog, IconButton, Popover, Separator, Sheet, Sonner, Switch, type BadgeTone } from '../design-system';
 
 /* ---------- icons (Lucide, the DS icon set) ---------- */
 import {
   AlignLeft, Award, BarChart3, Bell, BookOpen, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp,
-  ClipboardList, Coins, Copy, EllipsisVertical, Eye, Flag, FolderOpen, House, Info, MessageSquare, Mic, Pencil, Play,
+  ClipboardList, BellRing, Coins, ExternalLink, FileText, Link2, Paperclip, Settings, Copy, EllipsisVertical, Eye, Flag, FolderOpen, House, Info, MessageSquare, Mic, Pencil, Play,
   Plus, RefreshCw, Search, Send, Smartphone, Sparkles, Target, Trash2, TriangleAlert, Trophy, Upload, User, Users,
   Volume2, X, type LucideIcon,
 } from 'lucide-react';
@@ -16,7 +16,7 @@ const ICONS: Record<string, LucideIcon> = {
   chart: BarChart3, award: Award, trophy: Trophy, search: Search, plus: Plus, x: X, chevron: ChevronRight,
   back: ChevronLeft, dots: EllipsisVertical, edit: Pencil, trash: Trash2, refresh: RefreshCw, eye: Eye, send: Send,
   sound: Volume2, mic: Mic, copy: Copy, coin: Coins, info: Info, alert: TriangleAlert, flag: Flag, upload: Upload,
-  text: AlignLeft, bell: Bell, up: ChevronUp, down: ChevronDown,
+  text: AlignLeft, bell: Bell, bellRing: BellRing, clip: Paperclip, file: FileText, link: Link2, external: ExternalLink, settings: Settings, up: ChevronUp, down: ChevronDown,
 };
 
 export function Icon({ name, size = 18, stroke = 2, style }: { name: string; size?: number; stroke?: number; style?: React.CSSProperties }) {
@@ -84,6 +84,7 @@ export function PageHeader({ title, crumbs, actions, sub }: { title: React.React
       </div>
       <div className="row">
         {actions}
+        <NotificationsBell />
         <CreditsPill />
       </div>
     </header>
@@ -199,4 +200,86 @@ export function speak(text: string, lang = 'en-US') {
     speechSynthesis.cancel();
     speechSynthesis.speak(u);
   } catch {}
+}
+
+
+/* ---------- teacher notifications ---------- */
+const ago = (t: number) => {
+  const m = Math.round((Date.now() - t) / 60000);
+  if (m < 1) return 'Just now';
+  if (m < 60) return `${m} min ago`;
+  const h = Math.round(m / 60);
+  if (h < 24) return `${h} h ago`;
+  const d = Math.round(h / 24);
+  return d === 1 ? 'Yesterday' : `${d} days ago`;
+};
+const NOTE_LOOK: Record<string, { icon: string; bg: string; fg: string }> = {
+  done: { icon: 'check', bg: 'var(--ds-status-teal-soft)', fg: 'var(--ds-status-teal)' },
+  late: { icon: 'alert', bg: 'var(--ds-status-amber-soft)', fg: 'var(--ds-status-amber)' },
+  reminder: { icon: 'bellRing', bg: 'var(--ds-primary-soft)', fg: 'var(--ds-primary)' },
+  sent: { icon: 'send', bg: 'var(--ds-primary-soft)', fg: 'var(--ds-primary)' },
+};
+
+export function NotificationsBell() {
+  const { notifications, markNotesRead, notifyPrefs, setNotifyPrefs } = useApp();
+  const [open, setOpen] = useState(false);
+  const [settings, setSettings] = useState(false);
+  const list = notifications ?? [];
+  const unread = list.filter((n) => !n.read).length;
+  return (
+    <Popover
+      label="Notifications"
+      align="end"
+      open={open}
+      onOpenChange={(v) => { setOpen(v); if (!v) setSettings(false); }}
+      trigger={
+        <span className="bell-wrap">
+          <IconButton variant="outline" label={unread ? `Notifications, ${unread} unread` : 'Notifications'} icon={<Icon name="bell" />} />
+          {unread > 0 && <span className="bell-count" aria-hidden="true">{unread}</span>}
+        </span>
+      }
+    >
+      <div className="notes">
+        <div className="notes-head">
+          <span className="strong">{settings ? 'Notify me when…' : 'Notifications'}</span>
+          <span className="row" style={{ gap: 4 }}>
+            {!settings && unread > 0 && <Button variant="ghost" size="small" onClick={() => markNotesRead()}>Mark all as read</Button>}
+            <IconButton variant="ghost" size="small" label={settings ? 'Back to notifications' : 'Notification settings'} icon={<Icon name={settings ? 'back' : 'settings'} />} onClick={() => setSettings((v) => !v)} />
+          </span>
+        </div>
+        {settings ? (
+          <div className="col" style={{ gap: 12, padding: '4px 4px 8px' }}>
+            {([
+              ['done', 'A student finishes homework', 'With their score and a link to the mistakes.'],
+              ['late', 'A student misses the due date', 'So you can send a reminder or extend it.'],
+              ['digest', 'Daily email summary', 'One email at 8am with yesterday’s activity.'],
+            ] as const).map(([k, t, d]) => (
+              <label key={k} className="row" style={{ cursor: 'pointer', flexWrap: 'nowrap', alignItems: 'flex-start' }}>
+                <span className="col grow" style={{ gap: 0 }}><span>{t}</span><span className="hint">{d}</span></span>
+                <Switch checked={notifyPrefs[k]} onChange={(e) => setNotifyPrefs({ [k]: e.target.checked })} />
+              </label>
+            ))}
+          </div>
+        ) : list.length === 0 ? (
+          <div className="muted small" style={{ padding: 16, textAlign: 'center' }}>Nothing new. You’ll see here when students finish or miss homework.</div>
+        ) : (
+          <div className="col" style={{ gap: 0, maxHeight: 380, overflow: 'auto' }}>
+            {list.map((n) => {
+              const look = NOTE_LOOK[n.kind];
+              return (
+                <button key={n.id} className={'note' + (n.read ? '' : ' unread')} onClick={() => { markNotesRead(n.id); setOpen(false); if (n.to) go(n.to); }}>
+                  <span className="note-ic" style={{ background: look.bg, color: look.fg }}><Icon name={look.icon} size={14} /></span>
+                  <span className="col grow" style={{ gap: 2 }}>
+                    <span className="note-text small">{n.text}</span>
+                    <span className="hint">{ago(n.at)}</span>
+                  </span>
+                  {!n.read && <span className="note-dot" aria-label="Unread" />}
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </Popover>
+  );
 }

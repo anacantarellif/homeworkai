@@ -1,9 +1,17 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Homework, LESSONS, MISTAKES } from '../data';
 import { lessonHomeworkLink } from './Lesson';
 import { fmtOffset, go, hwStatus, offsetFromIso, studentStatus, toIso, addDays, useApp, HwStatus } from '../store';
 import { Avatar, Drawer, Icon, Modal, PageHeader, STATUS_TONE } from '../components/ui';
-import { Badge, Button, DropdownMenu, IconButton, Input, LinkButton, SearchInput, Select, Switch, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Tabs } from '../design-system';
+import SendDrawer, { fmtSize } from '../components/SendDrawer';
+import type { Attachment } from '../data';
+import { Badge, Button, DropdownMenu, IconButton, Input, LinkButton, SearchInput, Select, Switch, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Tabs, Textarea } from '../design-system';
+
+export function KindBadge({ h, short }: { h: Homework; short?: boolean }) {
+  if (h.kind === 'ai') return <Badge tone="accent">✦ {short ? 'AI' : 'AI Exercise'}</Badge>;
+  if (h.kind === 'own') return <Badge tone="neutral" startIcon={<Icon name="clip" />}>{short ? 'Yours' : 'Your material'}</Badge>;
+  return <Badge tone="info">{short ? 'Flexge' : 'Flexge content'}</Badge>;
+}
 
 const STATUS_LABEL: Record<HwStatus, string> = { pending: 'Pending', late: 'Late', done: 'Done' };
 
@@ -14,7 +22,10 @@ export default function HomeworkHub() {
   const [who, setWho] = useState('');
   const [sort, setSort] = useState<{ key: 'due' | 'sent'; dir: 'ascending' | 'descending' } | null>(null);
   const [view, setView] = useState<'homework' | 'student'>(route.query.view === 'student' ? 'student' : 'homework');
-  const [open, setOpen] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null>(route.query.open ?? null);
+  const [ownOpen, setOwnOpen] = useState(route.query.own === '1');
+  useEffect(() => { if (route.query.open) setOpen(route.query.open); }, [route.query.open]);
+  useEffect(() => { if (route.query.own === '1') setOwnOpen(true); }, [route.query.own]);
   const [del, setDel] = useState<Homework | null>(null);
   const highlight = route.query.sent;
   const { deleteHomework } = useApp();
@@ -52,6 +63,7 @@ export default function HomeworkHub() {
         sub="Everything you sent to your students, in one place — Flexge content and AI Exercises."
         actions={
           <>
+            <Button variant="outline" onClick={() => setOwnOpen(true)}><Icon name="clip" /> Your own material</Button>
             <Button variant="outline" onClick={() => go('/library?assign=1')}><Icon name="book" /> Assign from library</Button>
             <Button variant="primary" onClick={() => go('/ai/new?from=homework')}><Icon name="spark" /> Create with AI</Button>
           </>
@@ -62,7 +74,7 @@ export default function HomeworkHub() {
           <div className="banner ok" role="status">
             <Icon name="check" />
             <span className="grow">
-              <b>“{justSent.title}”</b> was sent to {justSent.groupId ? group(justSent.groupId)!.name : justSent.studentIds.map((s) => student(s)!.name).join(', ')} · due {fmtOffset(justSent.dueInDays)}. Students get a notification in the app.
+              <b>“{justSent.title}”</b> was sent to {justSent.groupId ? group(justSent.groupId)!.name : justSent.studentIds.map((s) => student(s)!.name).join(', ')} · due {fmtOffset(justSent.dueInDays)}. {justSent.notify?.now === false ? 'Students will see it in the app, without a notification.' : 'Students got a notification in the app and by email.'}{justSent.notify?.reminder ? ` A reminder goes out on ${fmtOffset(justSent.dueInDays - 1)} to anyone who hasn’t finished.` : ''}
             </span>
             <Button variant="outline" size="small" onClick={() => setOpen(justSent.id)}>See details</Button>
           </div>
@@ -124,7 +136,8 @@ export default function HomeworkHub() {
                         <div className="strong">{h.title}</div>
                       </button>
                       <div style={{ marginTop: 4 }}>
-                        {h.kind === 'ai' ? <Badge tone="accent">✦ AI Exercise</Badge> : <Badge tone="info">Flexge content</Badge>}
+                        <KindBadge h={h} />
+                        {(h.attachments?.length ?? 0) > 0 && h.kind !== 'own' && <Badge tone="neutral" startIcon={<Icon name="clip" />} title="Has attached material">{h.attachments!.length}</Badge>}
                         {h.countsForGoal && <Badge tone="success" title="Counts towards the student’s weekly goal">◎ Goal</Badge>}
                       </div>
                     </TableCell>
@@ -180,6 +193,14 @@ export default function HomeworkHub() {
         )}
       </div>
 
+      {ownOpen && (
+        <SendDrawer
+          kind="own" refId="" title="" origin="own-material"
+          presetStudents={route.query.student ? [route.query.student] : []}
+          onClose={() => { setOwnOpen(false); if (route.query.own) go('/homework'); }}
+          onSent={(id) => { setOwnOpen(false); if (id) go(`/homework?sent=${id}`); }}
+        />
+      )}
       {open && <HomeworkDetails id={open} onClose={() => setOpen(null)} onDelete={(h) => { setOpen(null); setDel(h); }} onRemind={remind} />}
       {del && (
         <Modal
@@ -192,7 +213,7 @@ export default function HomeworkHub() {
             </>
           }
         >
-          <p style={{ margin: 0 }}>Students will no longer see <b>“{del.title}”</b>. Their answers so far will be lost. The exercise itself stays in your {del.kind === 'ai' ? 'AI Exercises' : 'library'}.</p>
+          <p style={{ margin: 0 }}>Students will no longer see <b>“{del.title}”</b>. Their answers so far will be lost. {del.kind === 'own' ? 'Your attached files are removed with it.' : <>The exercise itself stays in your {del.kind === 'ai' ? 'AI Exercises' : 'library'}.</>}</p>
         </Modal>
       )}
     </>
@@ -204,8 +225,9 @@ function HomeworkDetails({ id, onClose, onDelete, onRemind }: { id: string; onCl
   const h = homeworks.find((x) => x.id === id);
   const [title, setTitle] = useState(h?.title ?? '');
   const [due, setDue] = useState(toIso(addDays(h?.dueInDays ?? 0)));
+  const [msg, setMsg] = useState(h?.message ?? '');
   if (!h) return null;
-  const dirty = title !== h.title || offsetFromIso(due) !== h.dueInDays;
+  const dirty = title !== h.title || offsetFromIso(due) !== h.dueInDays || msg.trim() !== (h.message ?? '');
   return (
     <Drawer
       title="Homework details"
@@ -215,12 +237,12 @@ function HomeworkDetails({ id, onClose, onDelete, onRemind }: { id: string; onCl
           <Button variant="outline" onClick={() => onDelete(h)}><Icon name="trash" /> Delete</Button>
           <span className="grow" />
           <Button variant="outline" onClick={onClose}>Close</Button>
-          <Button variant="primary" disabled={!dirty} onClick={() => { updateHomework(h.id, { title, dueInDays: offsetFromIso(due) }); toast({ tone: 'ok', text: 'Changes saved. Students will see the new title and due date.' }); onClose(); }}>Save changes</Button>
+          <Button variant="primary" disabled={!dirty} onClick={() => { updateHomework(h.id, { title, dueInDays: offsetFromIso(due), message: msg.trim() || undefined }); toast({ tone: 'ok', text: 'Changes saved. Students see the update right away.' }); onClose(); }}>Save changes</Button>
         </>
       }
     >
       <div className="row">
-        {h.kind === 'ai' ? <Badge tone="accent">✦ AI Exercise</Badge> : <Badge tone="info">Flexge content</Badge>}
+        <KindBadge h={h} />
         <span className="muted small">Sent {fmtOffset(-h.sentDaysAgo)}{h.groupId ? ` to ${group(h.groupId)!.name}` : ''}</span>
       </div>
       <div className="field">
@@ -235,7 +257,21 @@ function HomeworkDetails({ id, onClose, onDelete, onRemind }: { id: string; onCl
         <Switch checked={!!h.countsForGoal} onChange={(x) => updateHomework(h.id, { countsForGoal: x.target.checked })} />
         Counts towards the weekly goal
       </label>
-      {h.message && <div className="card pad small"><div className="muted">Your message</div>“{h.message}”</div>}
+      <div className="field">
+        <label htmlFor="hd-msg">Instructions for the student</label>
+        <Textarea id="hd-msg" style={{ minHeight: 80 }} maxLength={1000} placeholder="No instructions yet. Add a short note the student reads before starting." value={msg} onChange={(e) => setMsg(e.target.value)} />
+      </div>
+      <AttachmentsEditor h={h} />
+      <div className="card row small" style={{ padding: '10px 12px', gap: 8, flexWrap: 'nowrap', alignItems: 'flex-start' }}>
+        <Icon name="bell" size={16} />
+        <span className="grow">
+          {h.notify?.now === false ? 'Students were not notified when it was sent.' : 'Students were notified in the app and by email.'}{' '}
+          {h.notify?.reminder ? (h.dueInDays >= 1 ? `Automatic reminder on ${fmtOffset(h.dueInDays - 1)}.` : 'Automatic reminder already sent.') : 'No automatic reminder.'}
+        </span>
+        {h.dueInDays >= 1 && (
+          <Switch aria-label="Automatic reminder" checked={!!h.notify?.reminder} onChange={(x) => updateHomework(h.id, { notify: { now: h.notify?.now ?? true, reminder: x.target.checked } })} />
+        )}
+      </div>
 
       <div className="col">
         <div className="spread">
@@ -273,6 +309,59 @@ function HomeworkDetails({ id, onClose, onDelete, onRemind }: { id: string; onCl
   );
 }
 
+
+function AttachmentsEditor({ h }: { h: Homework }) {
+  const { updateHomework, toast } = useApp();
+  const list = h.attachments ?? [];
+  const [adding, setAdding] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [link, setLink] = useState('');
+  const set = (a: Attachment[]) => updateHomework(h.id, { attachments: a.length ? a : undefined });
+  const addFiles = (fl: FileList | null) => {
+    if (!fl) return;
+    set([...list, ...Array.from(fl).map((f) => ({ id: 'a' + Math.random().toString(36).slice(2, 8), kind: 'file' as const, name: f.name, size: f.size }))]);
+    toast({ tone: 'ok', text: 'Material added. Students see it right away.' });
+  };
+  const addLink = () => {
+    const url = link.trim();
+    if (!/^https?:\/\/\S+\.\S+/.test(url)) return toast({ tone: 'bad', text: 'Paste a full link, starting with https://' });
+    let name = url;
+    try { const u = new URL(url); name = u.hostname.replace(/^www\./, '') + (u.pathname !== '/' ? u.pathname : ''); } catch {}
+    set([...list, { id: 'a' + Math.random().toString(36).slice(2, 8), kind: 'link', name, url }]);
+    setLink(''); setAdding(false);
+  };
+  return (
+    <div className="field">
+      <span className="label">Material</span>
+      {list.length ? (
+        <ul className="att-list">
+          {list.map((f) => (
+            <li key={f.id} className="att">
+              <span className="att-ic"><Icon name={f.kind === 'link' ? 'link' : 'file'} size={16} /></span>
+              <span className="grow col" style={{ gap: 0, minWidth: 0 }}>
+                {f.url ? <a className="att-name" href={f.url} target="_blank" rel="noreferrer">{f.name}</a> : <span className="att-name">{f.name}</span>}
+                <span className="hint">{f.kind === 'link' ? 'Link' : fmtSize(f.size)}</span>
+              </span>
+              {f.url && <IconButton label={`Open ${f.name}`} variant="ghost" size="small" icon={<Icon name="external" />} onClick={() => window.open(f.url, '_blank', 'noreferrer')} />}
+              <IconButton label={`Remove ${f.name}`} variant="ghost" size="small" icon={<Icon name="trash" />} onClick={() => set(list.filter((x) => x.id !== f.id))} />
+            </li>
+          ))}
+        </ul>
+      ) : <span className="hint">No material attached.</span>}
+      <div className="row" style={{ gap: 8 }}>
+        <input ref={fileRef} type="file" multiple hidden onChange={(e) => { addFiles(e.target.files); e.target.value = ''; }} />
+        <Button variant="outline" size="small" startIcon={<Icon name="clip" />} onClick={() => fileRef.current?.click()}>Attach file</Button>
+        <Button variant="outline" size="small" startIcon={<Icon name="link" />} onClick={() => setAdding((v) => !v)}>Add link</Button>
+      </div>
+      {adding && (
+        <div className="row" style={{ gap: 8, flexWrap: 'nowrap' }}>
+          <Input aria-label="Link" autoFocus placeholder="https://" value={link} onChange={(e) => setLink(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addLink()} />
+          <Button variant="secondary" size="small" onClick={addLink}>Add</Button>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export function practiceMistakesLink(sid: string) {
   const m = MISTAKES[sid] ?? [];
@@ -338,7 +427,7 @@ function ByStudent({ onOpen }: { onOpen: (id: string) => void }) {
                   return (
                     <button key={h.id} className="card row" style={{ padding: '8px 12px', cursor: 'pointer', background: 'var(--ds-surface)', textAlign: 'left', flexWrap: 'nowrap' }} onClick={() => onOpen(h.id)}>
                       <span className="grow strong small">{h.title}</span>
-                      {h.kind === 'ai' ? <Badge tone="accent">✦ AI</Badge> : <Badge tone="info">Flexge</Badge>}
+                      <KindBadge h={h} short />
                       <span className="small muted">Due {fmtOffset(h.dueInDays)}</span>
                       <Badge tone={STATUS_TONE[k]}>{STATUS_LABEL[k]}</Badge>
                       <span className="small" style={{ width: 40, textAlign: 'right' }}>{h.scores[s.id] != null ? h.scores[s.id] + '%' : '—'}</span>

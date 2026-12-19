@@ -54,6 +54,20 @@ const SCENARIOS = [
     tasks: ['Prepare a Mariana para a aula de amanhã'],
   },
   {
+    tag: 'Discovery',
+    title: 'Material próprio do professor',
+    desc: 'Homework com arquivo ou link do professor (clipe), instruções para o aluno e notificações. Também dá pra anexar material num homework da biblioteca ou de IA.',
+    to: '/homework',
+    tasks: ['Mande pro Lucas um PDF seu com instruções de leitura', 'Adicione um link a um homework que já foi enviado'],
+  },
+  {
+    tag: 'Discovery',
+    title: 'Notificações do professor',
+    desc: 'Sino no topo com quem terminou, quem atrasou e lembretes automáticos. Dá pra escolher o que receber.',
+    to: '/homework',
+    tasks: ['Veja quem terminou o homework hoje', 'Desligue o aviso de atraso', 'Use “Simular aluno terminando” no guia e veja o aviso chegar'],
+  },
+  {
     tag: 'Base',
     title: 'Get Started com casos de uso',
     desc: 'Página de produto com 4 casos reais do discovery e atalhos para a comunidade.',
@@ -77,7 +91,7 @@ const SCENARIOS = [
 ];
 
 export function Guide() {
-  const { setFailNext, failNext, reset, events, balance, spend, toast } = useApp();
+  const { setFailNext, failNext, reset, events, balance, spend, toast, simulateDone } = useApp();
   const LABEL: Record<string, string> = { menu: 'Menu → AI Exercises', homework: 'Homework → Create with AI', library: 'Library (didn’t find / empty search)', student: 'Student → New homework', recommendation: 'Student difficulties', trail: 'Trail completed', mistakes: 'Mistakes in homework', lesson: 'Class summary', planner: 'Planner', like: 'Same settings', getstarted: 'Get Started (use cases)' };
   const froms = Array.from(new Set((events ?? []).map((e) => e.from)));
   const count = (f: string, t: string) => (events ?? []).filter((e) => e.from === f && e.t === t).length;
@@ -130,6 +144,7 @@ export function Guide() {
           </label>
           <div className="row">
             <Button variant="outline" size="small" onClick={() => { spend(balance - 3); toast({ text: 'Saldo agora é 3 créditos.' }); }}>Simular saldo baixo (3 créditos)</Button>
+            <Button variant="outline" size="small" onClick={simulateDone}>Simular aluno terminando um homework (notificação)</Button>
             <Button variant="outline" size="small" onClick={reset}>Resetar dados do protótipo</Button>
           </div>
         </section>

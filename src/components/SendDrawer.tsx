@@ -1,10 +1,14 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { addDays, fmt, offsetFromIso, toIso, useApp } from '../store';
 import { Avatar, Drawer, Icon } from './ui';
 import { Badge, Button, Checkbox, FormField, IconButton, Input, MultiSelect, Textarea, Toggle } from '../design-system';
+import type { Attachment } from '../data';
+
+export const fmtSize = (b?: number) => (b == null ? '' : b > 1e6 ? `${(b / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1000))} KB`);
+const MAX_MB = 20;
 
 type Props = {
-  kind: 'ai' | 'flexge';
+  kind: 'ai' | 'flexge' | 'own';
   refId: string;
   title: string;
   presetStudents?: string[];
@@ -25,6 +29,31 @@ export default function SendDrawer({ kind, refId, title, presetStudents = [], pr
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
   const [goal, setGoal] = useState(true);
+  const [files, setFiles] = useState<Attachment[]>([]);
+  const [linkOpen, setLinkOpen] = useState(false);
+  const [link, setLink] = useState('');
+  const [notifyNow, setNotifyNow] = useState(true);
+  const [reminder, setReminder] = useState(true);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const own = kind === 'own';
+
+  const addFiles = (list: FileList | null) => {
+    if (!list) return;
+    const ok: Attachment[] = [];
+    Array.from(list).forEach((f) => {
+      if (f.size > MAX_MB * 1e6) setErr(`“${f.name}” is larger than ${MAX_MB} MB.`);
+      else ok.push({ id: 'a' + Math.random().toString(36).slice(2, 8), kind: 'file', name: f.name, size: f.size });
+    });
+    setFiles((x) => [...x, ...ok]);
+  };
+  const addLink = () => {
+    const url = link.trim();
+    if (!/^https?:\/\/\S+\.\S+/.test(url)) return setErr('Paste a full link, starting with https://');
+    let name = url;
+    try { const u = new URL(url); name = u.hostname.replace(/^www\./, '') + (u.pathname !== '/' ? u.pathname : ''); } catch {}
+    setFiles((x) => [...x, { id: 'a' + Math.random().toString(36).slice(2, 8), kind: 'link', name, url }]);
+    setLink(''); setLinkOpen(false); setErr('');
+  };
 
   const recipients = Array.from(new Set([...(grp ? group(grp)!.studentIds : []), ...sel]));
 
@@ -33,14 +62,16 @@ export default function SendDrawer({ kind, refId, title, presetStudents = [], pr
   const send = () => {
     if (!recipients.length) return setErr('Choose at least one student or group.');
     if (offsetFromIso(due) < 0) return setErr('The due date can’t be in the past.');
-    const id = sendHomework({ kind, refId, title: name.trim() || title, studentIds: recipients, groupId: grp, dueInDays: offsetFromIso(due), message: msg || undefined, countsForGoal: goal });
+    if (own && !name.trim()) return setErr('Give this homework a title.');
+    if (own && !files.length && !msg.trim()) return setErr('Attach a file or link, or write the instructions.');
+    const id = sendHomework({ kind, refId, title: name.trim() || title, studentIds: recipients, groupId: grp, dueInDays: offsetFromIso(due), message: msg.trim() || undefined, countsForGoal: goal, attachments: files.length ? files : undefined, notify: { now: notifyNow, reminder } });
     track('sent', origin ?? 'menu');
     onSent(id, label, fmt(new Date(due + 'T00:00')));
   };
 
   return (
     <Drawer
-      title={publishing ? 'Publish & send' : 'Send as homework'}
+      title={publishing ? 'Publish & send' : own ? 'Homework with your own material' : 'Send as homework'}
       onClose={onClose}
       footer={
         <>
@@ -94,12 +125,45 @@ export default function SendDrawer({ kind, refId, title, presetStudents = [], pr
 
       <div className="field">
         <label htmlFor="sd-title">Title the student sees</label>
-        <Input id="sd-title" value={name} onChange={(e) => setName(e.target.value)} />
+        <Input id="sd-title" value={name} placeholder={own ? 'E.g. Read and record: my last trip' : undefined} onChange={(e) => { setName(e.target.value); setErr(''); }} />
       </div>
 
       <div className="field">
-        <label htmlFor="sd-msg">Message to the student <span className="muted" style={{ fontWeight: 400 }}>(optional)</span></label>
-        <Textarea id="sd-msg" style={{ minHeight: 70 }} placeholder="E.g. Practise this before our class on Thursday!" value={msg} onChange={(e) => setMsg(e.target.value)} />
+        <label htmlFor="sd-msg">Instructions for the student {!own && <span className="muted" style={{ fontWeight: 400 }}>(optional)</span>}</label>
+        <Textarea id="sd-msg" style={{ minHeight: 90 }} maxLength={1000}
+          placeholder={own ? 'E.g. Read the article and send me a 1-minute audio about your last trip.' : 'E.g. Practise this before our class on Thursday!'}
+          value={msg} onChange={(e) => { setMsg(e.target.value); setErr(''); }} />
+        <div className="spread hint"><span>Shown at the top of the homework, before the student starts.</span><span>{msg.length}/1000</span></div>
+      </div>
+
+      <div className="field">
+        <span className="label" id="sd-att-label">Material {!own && <span className="muted" style={{ fontWeight: 400 }}>(optional)</span>}</span>
+        {files.length > 0 && (
+          <ul className="att-list" aria-labelledby="sd-att-label">
+            {files.map((f) => (
+              <li key={f.id} className="att">
+                <span className="att-ic"><Icon name={f.kind === 'link' ? 'link' : 'file'} size={16} /></span>
+                <span className="grow col" style={{ gap: 0, minWidth: 0 }}>
+                  <span className="att-name">{f.name}</span>
+                  <span className="hint">{f.kind === 'link' ? 'Link' : fmtSize(f.size)}</span>
+                </span>
+                <IconButton label={`Remove ${f.name}`} variant="ghost" size="small" icon={<Icon name="x" />} onClick={() => setFiles((x) => x.filter((y) => y.id !== f.id))} />
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="row" style={{ gap: 8 }}>
+          <input ref={fileRef} type="file" multiple hidden accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,image/*,audio/*,video/*" onChange={(e) => { addFiles(e.target.files); e.target.value = ''; }} />
+          <Button variant="outline" size="small" startIcon={<Icon name="clip" />} onClick={() => fileRef.current?.click()}>Attach file</Button>
+          <Button variant="outline" size="small" startIcon={<Icon name="link" />} onClick={() => setLinkOpen((v) => !v)} aria-expanded={linkOpen}>Add link</Button>
+          <span className="hint">PDF, Word, slides, images, audio or video · up to {MAX_MB} MB</span>
+        </div>
+        {linkOpen && (
+          <div className="row" style={{ gap: 8, flexWrap: 'nowrap' }}>
+            <Input aria-label="Link" autoFocus placeholder="https://" value={link} onChange={(e) => { setLink(e.target.value); setErr(''); }} onKeyDown={(e) => e.key === 'Enter' && addLink()} />
+            <Button variant="secondary" size="small" onClick={addLink}>Add</Button>
+          </div>
+        )}
       </div>
 
       <label className="card row" style={{ padding: 12, cursor: 'pointer', flexWrap: 'nowrap', alignItems: 'flex-start' }}>
@@ -109,6 +173,20 @@ export default function SendDrawer({ kind, refId, title, presetStudents = [], pr
           <span className="hint">Shows in the student’s trail under Homework. Study time and points count like any trail activity. <Badge tone="warning">to confirm · P7</Badge></span>
         </span>
       </label>
+
+      <fieldset className="card col" style={{ padding: 12, gap: 10, margin: 0 }}>
+        <legend className="sr-only">Notifications</legend>
+        <span className="row strong" style={{ gap: 6 }}><Icon name="bell" size={16} /> Notifications</span>
+        <label className="row" style={{ cursor: 'pointer', flexWrap: 'nowrap', alignItems: 'flex-start' }}>
+          <Checkbox checked={notifyNow} onCheckedChange={(v) => setNotifyNow(v === true)} />
+          <span className="col" style={{ gap: 0 }}><span>Notify students now</span><span className="hint">Push notification in the Student App and an email.</span></span>
+        </label>
+        <label className="row" style={{ cursor: 'pointer', flexWrap: 'nowrap', alignItems: 'flex-start' }}>
+          <Checkbox checked={reminder} onCheckedChange={(v) => setReminder(v === true)} />
+          <span className="col" style={{ gap: 0 }}><span>Remind them the day before it’s due</span><span className="hint">Only students who haven’t finished · {fmt(new Date(new Date(due + 'T00:00').getTime() - 86400000))}</span></span>
+        </label>
+        <span className="hint">You’ll be notified when each student finishes or misses the due date.</span>
+      </fieldset>
 
       {kind === 'ai' && (
         <div className="banner info small" style={{ flexWrap: 'nowrap' }}>

@@ -1,3 +1,4 @@
+import { KindBadge } from './HomeworkHub';
 import { UPCOMING } from '../data';
 import { addDays, go, studentStatus, useApp } from '../store';
 import { Avatar, Icon, PageHeader, STATUS_TONE } from '../components/ui';
@@ -49,7 +50,7 @@ export default function Planner() {
                         <div key={h.id} className="row small" style={{ gap: 8 }}>
                           <Icon name="clipboard" size={14} />
                           <span className="strong">{h.title}</span>
-                          {h.kind === 'ai' ? <Badge tone="accent">✦ AI</Badge> : <Badge tone="info">Flexge</Badge>}
+                          <KindBadge h={h} short />
                           <Badge tone={STATUS_TONE[studentStatus(h, s.id)]}>{studentStatus(h, s.id) === 'done' ? 'Done' : 'Pending'}</Badge>
                         </div>
                       ))

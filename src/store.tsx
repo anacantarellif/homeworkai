@@ -58,7 +58,13 @@ type State = {
   failNext: boolean;
   seenHowItWorks: boolean;
   events: { t: 'started' | 'generated' | 'sent'; from: string; at: number }[];
+  notifications: Note[];
+  notifyPrefs: NotifyPrefs;
 };
+
+export type Note = { id: string; kind: 'done' | 'late' | 'reminder' | 'sent'; text: string; at: number; read: boolean; to?: string };
+export type NotifyPrefs = { done: boolean; late: boolean; digest: boolean };
+const HOUR = 3600000;
 
 const seed = (): State => {
   const e1: Exercise = {
@@ -80,13 +86,25 @@ const seed = (): State => {
     questions: generate(['gap', 'mc'], { gap: 5, mc: 3 }, 'job'), cost: 2, source: 'topic', personalized: true,
   };
   const homeworks: Homework[] = [
-    { id: 'h1', kind: 'ai', refId: 'e1', title: e1.title, studentIds: ['s2'], sentDaysAgo: 5, dueInDays: 2, doneBy: [], scores: {}, countsForGoal: true },
+    { id: 'h1', kind: 'ai', refId: 'e1', title: e1.title, studentIds: ['s2'], sentDaysAgo: 5, dueInDays: 2, doneBy: [], scores: {}, countsForGoal: true, notify: { now: true, reminder: true } },
+    { id: 'h6', kind: 'own', refId: '', title: 'Read and record: my last trip', studentIds: ['s1'], sentDaysAgo: 2, dueInDays: 3, doneBy: [], scores: {}, notify: { now: true, reminder: true },
+      message: 'Read the article, then send me a 1-minute audio telling me about your last trip. Use at least 3 verbs in the past simple.',
+      attachments: [
+        { id: 'a1', kind: 'file', name: 'travel-article-A2.pdf', size: 412000 },
+        { id: 'a2', kind: 'link', name: 'BBC Learning English — Past simple', url: 'https://www.bbc.co.uk/learningenglish' },
+      ] },
     { id: 'h2', kind: 'ai', refId: 'e2', title: e2.title, studentIds: ['s5'], sentDaysAgo: 8, dueInDays: -1, doneBy: [], scores: {} },
     { id: 'h3', kind: 'flexge', refId: 'l3', title: 'Talking about past holidays', studentIds: ['s1'], sentDaysAgo: 6, dueInDays: -2, doneBy: ['s1'], scores: { s1: 80 }, countsForGoal: true },
     { id: 'h4', kind: 'flexge', refId: 'l5', title: 'Present perfect — life experiences', studentIds: ['s2', 's4'], groupId: 'g1', sentDaysAgo: 3, dueInDays: 4, doneBy: ['s4'], scores: { s4: 90 } },
     { id: 'h5', kind: 'flexge', refId: 'l2', title: 'Daily routine — present simple', studentIds: ['s3'], sentDaysAgo: 10, dueInDays: -3, doneBy: ['s3'], scores: { s3: 70 } },
   ];
-  return { exercises: [e3, e2, e1], homeworks, balance: INITIAL_BALANCE, failNext: false, seenHowItWorks: false, events: [] };
+  const now = Date.now();
+  const notifications: Note[] = [
+    { id: 'n1', kind: 'done', text: 'Júlia finished “Present perfect — life experiences” · 90%', at: now - 3 * HOUR, read: false, to: '/homework?open=h4' },
+    { id: 'n2', kind: 'late', text: 'Rafael missed the due date of “Daily routine — present simple”', at: now - 20 * HOUR, read: false, to: '/homework?open=h2' },
+    { id: 'n3', kind: 'reminder', text: 'Automatic reminder sent to Mariana for “Ordering food at a restaurant”', at: now - 26 * HOUR, read: true, to: '/homework?open=h1' },
+  ];
+  return { exercises: [e3, e2, e1], homeworks, balance: INITIAL_BALANCE, failNext: false, seenHowItWorks: false, events: [], notifications, notifyPrefs: { done: true, late: true, digest: false } };
 };
 
 const KEY = 'homework-ai-prototype-v1';
@@ -132,6 +150,9 @@ type Ctx = State & {
   buy: (n: number) => void;
   setSeenHowItWorks: () => void;
   reset: () => void;
+  markNotesRead: (id?: string) => void;
+  setNotifyPrefs: (p: Partial<NotifyPrefs>) => void;
+  simulateDone: () => void;
 };
 
 const C = createContext<Ctx>(null as any);
@@ -273,6 +294,24 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       reset: () => {
         setState(seed());
         go('/homework');
+      },
+      markNotesRead: (id) =>
+        setState((s) => ({ ...s, notifications: s.notifications.map((n) => (!id || n.id === id ? { ...n, read: true } : n)) })),
+      setNotifyPrefs: (p) => setState((s) => ({ ...s, notifyPrefs: { ...s.notifyPrefs, ...p } })),
+      simulateDone: () => {
+        const s0 = state;
+        const h = s0.homeworks.find((x) => x.studentIds.some((sid) => !x.doneBy.includes(sid)));
+        if (!h) return dsToast('Every student has already finished their homework.');
+        const sid = h.studentIds.find((x) => !h.doneBy.includes(x))!;
+        const score = 70 + Math.round(Math.random() * 3) * 10;
+        const first = STUDENTS.find((x) => x.id === sid)!.name.split(' ')[0];
+        const text = `${first} finished “${h.title}” · ${score}%`;
+        setState((s) => ({
+          ...s,
+          homeworks: s.homeworks.map((x) => (x.id === h.id ? { ...x, doneBy: [...x.doneBy, sid], scores: { ...x.scores, [sid]: score } } : x)),
+          notifications: s.notifyPrefs.done ? [{ id: 'n' + Date.now().toString(36), kind: 'done', text, at: Date.now(), read: false, to: `/homework?open=${h.id}` }, ...s.notifications] : s.notifications,
+        }));
+        if (s0.notifyPrefs.done) dsToast(text, { action: { label: 'See details', onClick: () => go(`/homework?open=${h.id}`) } });
       },
     }),
     [state, route, toasts]
