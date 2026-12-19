@@ -184,6 +184,39 @@ export const STUDENTS: Student[] = [
 ];
 
 // Mistakes students made in homework (mock). Used for "mistakes in one place".
+
+/* More students so the prototype feels like a real teacher's base (20+). */
+const MORE: [string, Level, string, string[], string?][] = [
+  ['Ana Beatriz Rocha', 'B2', 'Work meetings with the US team', ['Marketing', 'Series', 'Coffee'], 'Present perfect'],
+  ['Bruno Carvalho', 'A1', 'Travel to Orlando with the family', ['Theme parks', 'Cars'], 'Verb to be'],
+  ['Camila Nunes', 'B1', 'Pass the IELTS', ['Books', 'Yoga'], 'Modals of obligation'],
+  ['Daniel Moreira', 'A2', 'Talk to clients at the hotel', ['Hotels', 'Football'], 'Past simple (irregular verbs)'],
+  ['Eduarda Pinto', 'C1', 'Present at international conferences', ['Science', 'Podcasts'], 'Inversion'],
+  ['Felipe Martins', 'B1', 'Move to Canada', ['Hiking', 'Cooking'], 'First conditional'],
+  ['Gabriela Alves', 'A2', 'Understand series without subtitles', ['Series', 'K-pop'], 'Present continuous'],
+  ['Henrique Barros', 'B2', 'Job interview at a tech company', ['Technology', 'Chess'], 'Second conditional'],
+  ['Isabela Ribeiro', 'A1', 'Help her kids with English homework', ['Family', 'Gardening'], 'Present simple'],
+  ['João Pedro Dias', 'B1', 'Play online games with friends abroad', ['Video games', 'Anime'], 'Past continuous'],
+  ['Larissa Teixeira', 'B2', 'Write reports for headquarters', ['Fashion', 'Travel'], 'Passive voice'],
+  ['Matheus Cardoso', 'A2', 'Exchange program in Ireland', ['Surf', 'Music'], 'Going to'],
+  ['Natália Gomes', 'C1', 'Medical residency abroad', ['Medicine', 'Running'], 'Mixed conditionals'],
+  ['Otávio Lopes', 'B1', 'Sell to international buyers', ['Sales', 'Barbecue'], 'Present perfect'],
+  ['Paula Mendes', 'A2', 'Travel through Europe', ['Travel', 'Photography'], 'Comparatives'],
+  ['Renato Freitas', 'B2', 'Lead calls with suppliers', ['Logistics', 'Cycling'], 'Reported speech'],
+  ['Sabrina Castro', 'A1', 'Start English from zero', ['Dogs', 'Baking'], 'There is / there are'],
+  ['Thiago Ramos', 'B1', 'Get a remote job', ['Programming', 'Basketball'], 'Modals of obligation'],
+  ['Vitória Azevedo', 'A2', 'Talk to her new in-laws', ['Weddings', 'Dancing'], 'Past simple (irregular verbs)'],
+];
+const COLORS = ['var(--ds-color-flexge-blue-500)', 'var(--ds-color-teal-700)', 'var(--ds-color-flexge-violet-600)', 'var(--ds-color-amber-700)', 'var(--ds-color-slate-500)'];
+STUDENTS.push(
+  ...MORE.map(([name, level, goal, interests, grammar], i): Student => ({
+    id: 's' + (i + 6), name, level, age: 18 + ((i * 7) % 30), goal, interests,
+    difficulties: grammar ? [{ label: grammar, detail: `${45 + ((i * 3) % 20)}% correct in the last lessons`, accuracy: 45 + ((i * 3) % 20), grammar, practice: ['gap'] }] : [],
+    lastActivityDays: i % 6,
+    color: COLORS[i % COLORS.length],
+  })),
+);
+
 export const MISTAKES: Record<string, { q: string; given: string; correct: string; topic: string }[]> = {
   s1: [
     { q: 'Yesterday I ___ to the interview by bus.', given: 'goed', correct: 'went', topic: 'Past simple (irregular verbs)' },
@@ -210,6 +243,9 @@ export const MISTAKES: Record<string, { q: string; given: string; correct: strin
 export const GROUPS: Group[] = [
   { id: 'g1', name: 'Saturday conversation', level: 'B1', studentIds: ['s2', 's4'] },
   { id: 'g2', name: 'A2 evening class', level: 'A2', studentIds: ['s1', 's5'] },
+  { id: 'g3', name: 'Business English — Tuesday', level: 'B2', studentIds: ['s6', 's13', 's16', 's21'] },
+  { id: 'g4', name: 'Kids & parents (A1)', level: 'A1', studentIds: ['s7', 's14', 's22'] },
+  { id: 'g5', name: 'IELTS prep', level: 'B1', studentIds: ['s8', 's11', 's19'] },
 ];
 
 export const LIBRARY: LibraryItem[] = [
@@ -224,6 +260,28 @@ export const LIBRARY: LibraryItem[] = [
   { id: 'l9', title: 'Making plans with "going to"', level: 'A2', skill: 'Grammar', minutes: 11, tags: ['future', 'plans', 'going to'] },
 ];
 
+export const TOPIC_CATALOG = [
+  'Job interview', 'Travel', 'Food and restaurants', 'Daily routine', 'Environment', 'Shopping', 'Health and fitness', 'Technology',
+  'Football', 'Video games', 'Music', 'Movies and series', 'Family', 'Hotels', 'At the airport', 'Business meetings', 'Phone calls',
+  'Emails at work', 'Small talk', 'Weather', 'Holidays and celebrations', 'Housing and renting', 'Money and banking', 'Social media',
+  'Sports', 'Cooking', 'Books', 'Science', 'Medicine', 'Sales and negotiation', 'Customer service', 'Studying abroad', 'Online games',
+  'Fashion', 'Pets', 'Transport', 'Directions in a city', 'Ordering coffee', 'Doctor’s appointment', 'Presentations',
+];
+export const TOPICS_BY_LEVEL: Record<Level, string[]> = {
+  A1: ['Family', 'Daily routine', 'Food and restaurants', 'Weather'],
+  A2: ['Travel', 'Shopping', 'At the airport', 'Hotels'],
+  B1: ['Job interview', 'Health and fitness', 'Studying abroad', 'Social media'],
+  B2: ['Business meetings', 'Environment', 'Sales and negotiation', 'Presentations'],
+  C1: ['Science', 'Presentations', 'Business meetings', 'Medicine'],
+};
+export const GRAMMAR_POPULAR = ['Present perfect', 'Past simple (irregular verbs)', 'Present simple', 'First conditional', 'Modals of obligation'];
+export const VOCAB_POPULAR: Record<Level, string[]> = {
+  A1: ['family', 'breakfast', 'weekend', 'favourite', 'house'],
+  A2: ['ticket', 'cheap', 'luggage', 'menu', 'appointment'],
+  B1: ['deadline', 'colleague', 'skill', 'booking', 'improve'],
+  B2: ['negotiate', 'outcome', 'stakeholder', 'reliable', 'trend'],
+  C1: ['nuance', 'leverage', 'compelling', 'scrutiny', 'feasible'],
+};
 export const TOPIC_SUGGESTIONS = ['Job interview', 'Travel', 'Food and restaurants', 'Daily routine', 'Environment', 'Shopping', 'Health and fitness', 'Technology'];
 export const GRAMMAR_BY_LEVEL: Record<Level, string[]> = {
   A1: ['Verb to be', 'Present simple', 'There is / there are', 'Can / can’t'],

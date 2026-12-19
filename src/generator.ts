@@ -381,3 +381,8 @@ export function blankQuestion(type: PracticeType): Question {
     case 'presentation': return { id: nid(), type, prompt: 'word', answer: 'word', extra: '📝', example: 'An example sentence.' };
   }
 }
+
+/** Every word in the banks, for vocabulary search. */
+export function allVocab(): string[] {
+  return Array.from(new Set(Object.values(BANKS).flatMap((b) => b.presentation.map((p) => p[0])))).sort();
+}

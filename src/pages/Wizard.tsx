@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { GRAMMAR_BY_LEVEL, LEVELS, Level, PRACTICES, PracticeType, TOPIC_SUGGESTIONS, VOICES, practiceName } from '../data';
-import { suggestedVocab } from '../generator';
+import { GRAMMAR_BY_LEVEL, GRAMMAR_POPULAR, LEVELS, Level, PRACTICES, PracticeType, TOPIC_CATALOG, TOPIC_SUGGESTIONS, TOPICS_BY_LEVEL, VOCAB_POPULAR, VOICES, practiceName } from '../data';
+import { allVocab, suggestedVocab } from '../generator';
+import SuggestPicker from '../components/SuggestPicker';
 import { costFor, go, useApp } from '../store';
 import { Avatar, BuyCredits, Icon, LOW_BALANCE, LevelBadge, PageHeader, Stepper, speak } from '../components/ui';
 import PracticeMotion from '../components/PracticeMotion';
-import { Badge, Button, IconButton, Input, SegmentedControl, Switch, Textarea, Toggle } from '../design-system';
+import { Badge, Button, IconButton, Input, SearchInput, SegmentedControl, Switch, Textarea, Toggle } from '../design-system';
 
 const STEPS = ['For whom', 'What to practise', 'Formats'];
 
@@ -28,9 +29,8 @@ export default function Wizard() {
   const [text, setText] = useState('');
   const [pdf, setPdf] = useState('');
   const [grammar, setGrammar] = useState<string[]>(q.grammar ? [q.grammar] : like?.grammar ?? []);
-  const [grammarInput, setGrammarInput] = useState('');
   const [vocab, setVocab] = useState<string[]>(q.vocab ? q.vocab.split(',') : like?.vocab ?? []);
-  const [vocabInput, setVocabInput] = useState('');
+  const [who, setWho] = useState('');
   const [formats, setFormats] = useState<PracticeType[]>((q.practice?.split(',') as PracticeType[]) ?? like?.formats ?? []);
   const [counts, setCounts] = useState<Partial<Record<PracticeType, number>>>(like?.counts ?? {});
   const [voice, setVoice] = useState(like?.voice ?? 'us-f');
@@ -133,29 +133,47 @@ export default function Wizard() {
                 </div>
                 <div style={{ alignSelf: 'flex-start' }}><SegmentedControl label="Exercise for" value={target} onValueChange={(v) => { setTarget(v as any); setErrors([]); }} items={[{ value: 'student', label: 'A student' }, { value: 'group', label: 'A group' }, { value: 'none', label: 'No one yet' }]} /></div>
 
-                {target === 'student' && (
-                  <div className="grid-3" role="radiogroup" aria-label="Student">
-                    {students.map((st) => (
-                      <button key={st.id} role="radio" aria-checked={sid === st.id} className={'pick' + (sid === st.id ? ' on' : '')} onClick={() => { setSid(st.id); setErrors([]); }} style={{ flexDirection: 'row', alignItems: 'center' }}>
-                        <Avatar name={st.name} color={st.color} />
-                        <span className="col grow" style={{ gap: 0 }}>
-                          <span className="strong">{st.name}</span>
-                          <span className="hint">{st.level} · {st.goal}</span>
-                        </span>
-                      </button>
-                    ))}
+                {target !== 'none' && (
+                  <div className="pick-search">
+                    <div style={{ width: 340, maxWidth: '100%' }}>
+                      <SearchInput aria-label={target === 'student' ? 'Search students' : 'Search groups'} placeholder={target === 'student' ? 'Search by name, level or goal' : 'Search groups'} value={who} onChange={(e) => setWho(e.target.value)} />
+                    </div>
+                    <span className="hint">{target === 'student' ? `${students.length} students` : `${groups.length} groups`}{s && target === 'student' ? ` · selected: ${s.name}` : g && target === 'group' ? ` · selected: ${g.name}` : ''}</span>
                   </div>
                 )}
-                {target === 'group' && (
-                  <div className="grid-3" role="radiogroup" aria-label="Group">
-                    {groups.map((gr) => (
-                      <button key={gr.id} role="radio" aria-checked={gid === gr.id} className={'pick' + (gid === gr.id ? ' on' : '')} onClick={() => { setGid(gr.id); setErrors([]); }}>
-                        <span className="row"><Icon name="users" /><span className="strong">{gr.name}</span></span>
-                        <span className="hint">{gr.level} · {gr.studentIds.length} students</span>
-                      </button>
-                    ))}
-                  </div>
-                )}
+                {target === 'student' && (() => {
+                  const nq = who.trim().toLowerCase();
+                  const list = students.filter((st) => !nq || [st.name, st.level, st.goal, ...st.interests].join(' ').toLowerCase().includes(nq));
+                  const sel = students.find((x) => x.id === sid);
+                  const rows = sel && !list.includes(sel) ? [sel, ...list] : list;
+                  return rows.length ? (
+                    <div className="grid-3 pick-scroll" role="radiogroup" aria-label="Student">
+                      {rows.map((st) => (
+                        <button key={st.id} role="radio" aria-checked={sid === st.id} className={'pick' + (sid === st.id ? ' on' : '')} onClick={() => { setSid(st.id); setErrors([]); }} style={{ flexDirection: 'row', alignItems: 'center' }}>
+                          <Avatar name={st.name} color={st.color} />
+                          <span className="col grow" style={{ gap: 0, minWidth: 0 }}>
+                            <span className="strong">{st.name}</span>
+                            <span className="hint">{st.level} · {st.goal}</span>
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  ) : <div className="muted small">No student matches “{who}”. <button className="link-btn" onClick={() => setWho('')}>Clear search</button></div>;
+                })()}
+                {target === 'group' && (() => {
+                  const nq = who.trim().toLowerCase();
+                  const list = groups.filter((gr) => !nq || `${gr.name} ${gr.level}`.toLowerCase().includes(nq));
+                  return list.length ? (
+                    <div className="grid-3" role="radiogroup" aria-label="Group">
+                      {list.map((gr) => (
+                        <button key={gr.id} role="radio" aria-checked={gid === gr.id} className={'pick' + (gid === gr.id ? ' on' : '')} onClick={() => { setGid(gr.id); setErrors([]); }}>
+                          <span className="row"><Icon name="users" /><span className="strong">{gr.name}</span></span>
+                          <span className="hint">{gr.level} · {gr.studentIds.length} students</span>
+                        </button>
+                      ))}
+                    </div>
+                  ) : <div className="muted small">No group matches “{who}”. <button className="link-btn" onClick={() => setWho('')}>Clear search</button></div>;
+                })()}
                 {target === 'none' && <div className="banner info small"><Icon name="info" size={16} /> The exercise goes to your AI Exercises. You can send it to anyone later.</div>}
 
                 {s && (
@@ -214,17 +232,18 @@ export default function Wizard() {
                 {source === 'topic' && (
                   <div className="field">
                     <label htmlFor="topic">Topic</label>
-                    <Input id="topic" placeholder="E.g. ordering coffee in Toronto, a job interview at a tech company…" value={topic} onChange={(e) => { setTopic(e.target.value); setErrors([]); }} />
-                    {s && personalize && (
-                      <div className="row" style={{ gap: 6 }}>
-                        <span className="hint">From {s.name.split(' ')[0]}’s interests:</span>
-                        {s.interests.map((t) => <Toggle size="small" roundness="round" pressed={topic === t} key={t} style={{ height: 28 }} onClick={() => setTopic(t)}>{t}</Toggle>)}
-                      </div>
-                    )}
-                    <div className="row" style={{ gap: 6 }}>
-                      <span className="hint">Popular:</span>
-                      {TOPIC_SUGGESTIONS.filter((t) => !(s && personalize && s.interests.includes(t))).map((t) => <Toggle size="small" roundness="round" pressed={topic === t} key={t} style={{ height: 28 }} onClick={() => { setTopic(t); setErrors([]); }}>{t}</Toggle>)}
-                    </div>
+                    <SuggestPicker
+                      mode="single" id="topic" label="Topic"
+                      placeholder="Search or write a topic — e.g. ordering coffee in Toronto"
+                      catalog={TOPIC_CATALOG}
+                      value={topic}
+                      onChange={(v) => { setTopic(v); setErrors([]); }}
+                      createLabel={(q) => `Use “${q}” as a new topic`}
+                      chips={[
+                        { label: s && personalize ? `Recommended for ${s.name.split(' ')[0]}` : `Recommended for ${level || 'the level'}`, icon: 'spark', items: s && personalize ? Array.from(new Set([...s.difficulties.map((d) => d.topic).filter(Boolean) as string[], ...s.interests])).slice(0, 5) : level ? TOPICS_BY_LEVEL[level] : [] },
+                        { label: 'Popular with teachers', icon: 'trophy', items: TOPIC_SUGGESTIONS.slice(0, 6) },
+                      ]}
+                    />
                   </div>
                 )}
                 {source === 'text' && (
@@ -247,29 +266,37 @@ export default function Wizard() {
                 )}
 
                 <div className="field">
-                  <span className="label">Grammar focus <span className="muted" style={{ fontWeight: 400 }}>(optional)</span></span>
-                  <div className="row" style={{ gap: 6 }}>
-                    {Array.from(new Set([...grammar, ...(level ? GRAMMAR_BY_LEVEL[level] : [])])).map((gm) => (
-                      <Toggle size="small" roundness="round" pressed={grammar.includes(gm)} key={gm} onClick={() => setGrammar((x) => toggle(x, gm))}>{gm}</Toggle>
-                    ))}
-                    <form className="row" style={{ gap: 4 }} onSubmit={(e) => { e.preventDefault(); if (grammarInput.trim()) { setGrammar((x) => [...x, grammarInput.trim()]); setGrammarInput(''); } }}>
-                      <Input style={{ height: 32, width: 170 }} placeholder="Other grammar…" aria-label="Add another grammar point" value={grammarInput} onChange={(e) => setGrammarInput(e.target.value)} />
-                    </form>
-                  </div>
-                  <div className="hint">Suggestions for {level || 'the level'}. Leave empty to practise the topic in general.</div>
+                  <label className="label" htmlFor="grammar">Grammar focus <span className="muted" style={{ fontWeight: 400 }}>(optional)</span></label>
+                  <SuggestPicker
+                    mode="multi" id="grammar" label="Grammar"
+                    placeholder="Search grammar — e.g. present perfect, conditionals"
+                    catalog={Array.from(new Set(Object.values(GRAMMAR_BY_LEVEL).flat()))}
+                    value={grammar}
+                    onChange={setGrammar}
+                    createLabel={(q) => `Add “${q}” as a grammar point`}
+                    chips={[
+                      { label: s && personalize && s.difficulties.some((d) => d.grammar) ? `Recommended for ${s.name.split(' ')[0]}` : `Recommended for ${level || 'the level'}`, icon: 'spark', items: Array.from(new Set([...(s && personalize ? s.difficulties.map((d) => d.grammar).filter(Boolean) as string[] : []), ...(level ? GRAMMAR_BY_LEVEL[level] : [])])).slice(0, 5) },
+                      { label: 'Popular with teachers', icon: 'trophy', items: GRAMMAR_POPULAR },
+                    ]}
+                  />
+                  <div className="hint">Leave empty to practise the topic in general.</div>
                 </div>
 
                 <div className="field">
-                  <span className="label">Vocabulary <span className="muted" style={{ fontWeight: 400 }}>(optional)</span></span>
-                  <div className="row" style={{ gap: 6 }}>
-                    {Array.from(new Set([...vocab, ...((source === 'topic' ? topic : text || pdf) ? vocabSuggestions : [])])).map((v) => (
-                      <Toggle size="small" roundness="round" pressed={vocab.includes(v)} key={v} onClick={() => setVocab((x) => toggle(x, v))}>{v}</Toggle>
-                    ))}
-                    <form className="row" style={{ gap: 4 }} onSubmit={(e) => { e.preventDefault(); const w = vocabInput.trim(); if (w) { setVocab((x) => (x.includes(w) ? x : [...x, w])); setVocabInput(''); } }}>
-                      <Input style={{ height: 32, width: 170 }} placeholder="Add a word + Enter" aria-label="Add a word" value={vocabInput} onChange={(e) => setVocabInput(e.target.value)} />
-                    </form>
-                  </div>
-                  <div className="hint">{topic || text || pdf ? 'Suggested from the topic — click to include.' : 'Write a topic to see suggestions.'}</div>
+                  <label className="label" htmlFor="vocab">Vocabulary <span className="muted" style={{ fontWeight: 400 }}>(optional)</span></label>
+                  <SuggestPicker
+                    mode="multi" id="vocab" label="Vocabulary"
+                    placeholder="Search a word, or type a new one + Enter"
+                    catalog={allVocab()}
+                    value={vocab}
+                    onChange={setVocab}
+                    createLabel={(q) => `Add “${q}”`}
+                    chips={[
+                      { label: (source === 'topic' ? topic : text || pdf) ? 'Recommended for this topic' : 'Recommended (write a topic first)', icon: 'spark', items: (source === 'topic' ? topic : text || pdf) ? vocabSuggestions.slice(0, 6) : [] },
+                      { label: `Popular at ${level || 'this level'}`, icon: 'trophy', items: level ? VOCAB_POPULAR[level] : VOCAB_POPULAR.A2 },
+                    ]}
+                  />
+                  <div className="hint">{topic || text || pdf ? 'Words recommended from the topic appear above — click to include.' : 'Write a topic to get recommended words.'}</div>
                 </div>
               </section>
             )}
