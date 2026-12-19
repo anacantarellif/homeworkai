@@ -4,6 +4,7 @@ import { LIBRARY } from '../data';
 import { go, useApp } from '../store';
 import { Icon, LevelBadge, Modal, PageHeader } from '../components/ui';
 import SendDrawer from '../components/SendDrawer';
+import { Badge, Button } from '../design-system';
 
 export default function Library() {
   const { route, student } = useApp();
@@ -46,7 +47,7 @@ export default function Library() {
             <span className="grow">
               <b>Didn’t find exactly what you need?</b> Create a practice with AI{s ? ` made for ${s.name.split(' ')[0]}` : ''} — any topic, in a few minutes.
             </span>
-            <button className="btn ai sm" onClick={() => go(aiLink)}>Create with AI</button>
+            <Button variant="outline" size="small" onClick={() => go(aiLink)}>Create with AI</Button>
           </div>
         )}
 
@@ -55,9 +56,9 @@ export default function Library() {
             <span style={{ width: 52, height: 52, borderRadius: 14, background: 'var(--ai-soft)', color: 'var(--ai)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}><Icon name="spark" size={26} /></span>
             <div className="strong" style={{ fontSize: 17 }}>No Flexge content about “{q}”{lv ? ` for ${lv}` : ''}</div>
             <div className="muted" style={{ maxWidth: 440 }}>You can generate a practice about this topic with AI. You review everything before the student sees it.</div>
-            <button className="btn primary lg" style={{ background: 'var(--ai)', borderColor: 'var(--ai)' }} onClick={() => go(aiLink)}>
+            <Button variant="accent" size="large" onClick={() => go(aiLink)}>
               <Icon name="spark" /> Generate a practice about “{q}”
-            </button>
+            </Button>
             {lv && <button className="link-btn" onClick={() => setLv('')}>or search all levels</button>}
           </div>
         ) : (
@@ -65,14 +66,14 @@ export default function Library() {
             {rows.map((l) => (
               <article key={l.id} className="card pad col" style={{ gap: 10 }}>
                 <div className="spread">
-                  <span className="badge flexge">{l.skill}</span>
+                  <Badge tone="info">{l.skill}</Badge>
                   <LevelBadge level={l.level} />
                 </div>
                 <div className="strong" style={{ fontSize: 15 }}>{l.title}</div>
                 <div className="muted small">{l.minutes} min · Flexge content</div>
                 <div className="row" style={{ marginTop: 'auto' }}>
-                  <button className="btn sm" onClick={() => setPrev(l)}><Icon name="eye" size={14} /> Preview</button>
-                  <button className="btn sm primary" onClick={() => setSend(l)}><Icon name="send" size={14} /> Send as homework</button>
+                  <Button variant="outline" size="small" onClick={() => setPrev(l)}><Icon name="eye" size={14} /> Preview</Button>
+                  <Button variant="primary" size="small" onClick={() => setSend(l)}><Icon name="send" size={14} /> Send as homework</Button>
                 </div>
               </article>
             ))}
@@ -93,8 +94,8 @@ export default function Library() {
         />
       )}
       {prev && (
-        <Modal title={prev.title} onClose={() => setPrev(null)} footer={<><button className="btn" onClick={() => setPrev(null)}>Close</button><button className="btn primary" onClick={() => { setSend(prev); setPrev(null); }}>Send as homework</button></>}>
-          <div className="row"><LevelBadge level={prev.level} /><span className="badge flexge">{prev.skill}</span><span className="muted small">{prev.minutes} min</span></div>
+        <Modal title={prev.title} onClose={() => setPrev(null)} footer={<><Button variant="outline" onClick={() => setPrev(null)}>Close</Button><Button variant="primary" onClick={() => { setSend(prev); setPrev(null); }}>Send as homework</Button></>}>
+          <div className="row"><LevelBadge level={prev.level} /><Badge tone="info">{prev.skill}</Badge><span className="muted small">{prev.minutes} min</span></div>
           <div className="card pad muted small">Preview of Flexge content (not part of this prototype).</div>
         </Modal>
       )}

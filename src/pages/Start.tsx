@@ -1,5 +1,6 @@
 import { go, useApp } from '../store';
 import { Icon, PageHeader } from '../components/ui';
+import { Badge, Button } from '../design-system';
 
 // Prototype guide (in Portuguese, for the team and usability tests). Not part of the product.
 const SCENARIOS = [
@@ -87,19 +88,19 @@ export function Guide() {
         <div className="banner info">
           <Icon name="info" />
           <span className="grow">
-            Dados fictícios, salvos neste navegador. A geração por IA é simulada (banco de frases por tema). Custos marcados com <span className="badge pending">to confirm</span> ainda precisam de validação (P8).
+            Dados fictícios, salvos neste navegador. A geração por IA é simulada (banco de frases por tema). Custos marcados com <Badge tone="warning">to confirm</Badge> ainda precisam de validação (P8).
           </span>
         </div>
         <div className="grid-3">
           {SCENARIOS.map((s) => (
             <article key={s.title} className="card pad col" style={{ gap: 8 }}>
-              <span className={'badge ' + (s.tag === 'Prioridade 1' ? 'late' : s.tag === 'Prioridade 2' ? 'pending' : s.tag.startsWith('Fase') ? 'ai' : 'draft')} style={{ alignSelf: 'flex-start' }}>{s.tag}</span>
+              <span style={{ alignSelf: 'flex-start' }}><Badge tone={s.tag === 'Prioridade 1' ? 'danger' : s.tag === 'Prioridade 2' ? 'warning' : s.tag.startsWith('Fase') ? 'accent' : 'neutral'}>{s.tag}</Badge></span>
               <div className="strong" style={{ fontSize: 15 }}>{s.title}</div>
               <div className="muted small">{s.desc}</div>
               <ul className="small" style={{ margin: 0, paddingLeft: 18 }}>
                 {s.tasks.map((t) => <li key={t}>{t}</li>)}
               </ul>
-              <button className="btn sm primary" style={{ marginTop: 'auto', alignSelf: 'flex-start' }} onClick={() => go(s.to)}>Começar</button>
+              <Button variant="primary" size="small" style={{ marginTop: 'auto', alignSelf: 'flex-start' }} onClick={() => go(s.to)}>Começar</Button>
             </article>
           ))}
         </div>
@@ -128,8 +129,8 @@ export function Guide() {
             Simular falha na próxima geração (testa a devolução de créditos)
           </label>
           <div className="row">
-            <button className="btn sm" onClick={() => { spend(balance - 3); toast({ text: 'Saldo agora é 3 créditos.' }); }}>Simular saldo baixo (3 créditos)</button>
-            <button className="btn sm danger" onClick={reset}>Resetar dados do protótipo</button>
+            <Button variant="outline" size="small" onClick={() => { spend(balance - 3); toast({ text: 'Saldo agora é 3 créditos.' }); }}>Simular saldo baixo (3 créditos)</Button>
+            <Button variant="outline" size="small" onClick={reset}>Resetar dados do protótipo</Button>
           </div>
         </section>
       </div>
@@ -151,7 +152,7 @@ export function Soon() {
               AI Exercises used to be a tab here. It now lives in <a href="#/ai">TEACH → AI Exercises</a>, and homework in <a href="#/homework">STUDENTS → Homework</a>.
             </div>
           )}
-          <button className="btn" onClick={() => go('/homework')}>Go to Homework</button>
+          <Button variant="outline" onClick={() => go('/homework')}>Go to Homework</Button>
         </div>
       </div>
     </>
@@ -174,12 +175,12 @@ export default function Start() {
       <div className="page">
         <section className="card pad row" style={{ gap: 20, flexWrap: 'nowrap', background: 'linear-gradient(120deg, var(--ds-surface) 60%, var(--ds-status-violet-soft))' }}>
           <div className="col grow" style={{ gap: 8 }}>
-            <span className="badge ai" style={{ alignSelf: 'flex-start' }}>✦ AI Exercises</span>
+            <Badge tone="accent">✦ AI Exercises</Badge>
             <h2 style={{ margin: 0, color: 'var(--navy)', fontSize: 22 }}>When the library doesn’t have it, create it.</h2>
             <div className="muted" style={{ maxWidth: 560 }}>Pick a student, tell us the topic, choose the formats. You review everything as the student will see it, then send it as homework that counts for their goal.</div>
             <div className="row">
-              <button className="btn primary" onClick={() => go('/ai/new?from=getstarted')}><Icon name="spark" /> Create your first exercise</button>
-              <button className="btn" onClick={() => go('/homework')}>Go to Homework</button>
+              <Button variant="primary" onClick={() => go('/ai/new?from=getstarted')}><Icon name="spark" /> Create your first exercise</Button>
+              <Button variant="outline" onClick={() => go('/homework')}>Go to Homework</Button>
             </div>
           </div>
         </section>
@@ -199,8 +200,8 @@ export default function Start() {
         <section className="card pad row">
           <Icon name="chat" />
           <span className="grow">Share how you use AI Exercises and see other teachers’ ideas.</span>
-          <button className="btn sm" onClick={() => toast({ text: 'Opens the WhatsApp community (prototype).' })}>WhatsApp community</button>
-          <button className="btn sm" onClick={() => toast({ text: 'Opens Teachers Lounge (prototype).' })}>Teachers Lounge</button>
+          <Button variant="outline" size="small" onClick={() => toast({ text: 'Opens the WhatsApp community (prototype).' })}>WhatsApp community</Button>
+          <Button variant="outline" size="small" onClick={() => toast({ text: 'Opens Teachers Lounge (prototype).' })}>Teachers Lounge</Button>
         </section>
       </div>
     </>

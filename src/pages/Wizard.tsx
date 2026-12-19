@@ -4,6 +4,7 @@ import { suggestedVocab } from '../generator';
 import { costFor, go, useApp } from '../store';
 import { Avatar, BuyCredits, Icon, LOW_BALANCE, LevelBadge, PageHeader, Stepper, speak } from '../components/ui';
 import PracticeMotion from '../components/PracticeMotion';
+import { Badge, Button, IconButton } from '../design-system';
 
 const STEPS = ['For whom', 'What to practise', 'Formats'];
 
@@ -325,7 +326,7 @@ export default function Wizard() {
                     <div className="grid-2">
                       {VOICES.map((v) => (
                         <div key={v.id} className={'pick' + (voice === v.id ? ' on' : '')} style={{ flexDirection: 'row', alignItems: 'center', padding: 10 }}>
-                          <button className="icon-btn" aria-label={`Play ${v.label}`} onClick={() => speak('Hi! I will read the sentences in your exercise.', v.lang)}><Icon name="play" size={14} /></button>
+                          <IconButton variant="ghost" size="small" label={`Play ${v.label}`} onClick={() => speak('Hi! I will read the sentences in your exercise.', v.lang)}><Icon name="play" /></IconButton>
                           <button style={{ all: 'unset', cursor: 'pointer', flex: 1 }} aria-pressed={voice === v.id} onClick={() => setVoice(v.id)}>{v.label}</button>
                           {voice === v.id && <Icon name="check" />}
                         </div>
@@ -350,10 +351,10 @@ export default function Wizard() {
             {formats.length > 0 && <Row k="Questions">{totalQ}</Row>}
             <hr style={{ border: 0, borderTop: '1px solid var(--line)', width: '100%', margin: 0 }} />
             <div className="spread"><span className="strong">Cost</span><span className="strong" style={{ color: 'var(--ai)' }}>{cost} credit{cost === 1 ? '' : 's'}</span></div>
-            <div className="hint">{formats.length} format{formats.length === 1 ? '' : 's'} × 1 credit <span className="badge pending">to confirm</span>. Editing and regenerating single questions is free. If generation fails, credits come back.</div>
+            <div className="hint">{formats.length} format{formats.length === 1 ? '' : 's'} × 1 credit <Badge tone="warning">to confirm</Badge>. Editing and regenerating single questions is free. If generation fails, credits come back.</div>
             <div className="spread small"><span className="muted">Balance after</span><span>{(balance - cost).toLocaleString('en-US')}</span></div>
             {cost > balance ? (
-              <div className="banner bad small"><span className="grow">Not enough credits.</span><button className="btn sm" onClick={() => setBuyOpen(true)}>Buy credits</button></div>
+              <div className="banner bad small"><span className="grow">Not enough credits.</span><Button variant="outline" size="small" onClick={() => setBuyOpen(true)}>Buy credits</Button></div>
             ) : balance - cost < LOW_BALANCE ? (
               <div className="banner warn small"><span className="grow">Low balance after this one.</span><button className="link-btn small" onClick={() => setBuyOpen(true)}>Buy credits</button></div>
             ) : null}
@@ -363,16 +364,16 @@ export default function Wizard() {
 
       {buyOpen && <BuyCredits onClose={() => setBuyOpen(false)} />}
       <div className="footer-bar">
-        <button className="btn" onClick={() => (step === 0 ? history.back() : goStep(step - 1))}><Icon name="back" size={16} /> {step === 0 ? 'Cancel' : 'Back'}</button>
+        <Button variant="outline" onClick={() => (step === 0 ? history.back() : goStep(step - 1))}><Icon name="back" size={16} /> {step === 0 ? 'Cancel' : 'Back'}</Button>
         <span className="muted small">Step {step + 1} of 3</span>
         {step < 2 ? (
-          <button className="btn primary" onClick={() => { const e = validate(step); if (e.length) setErrors(e); else goStep(step + 1); }}>
+          <Button variant="primary" onClick={() => { const e = validate(step); if (e.length) setErrors(e); else goStep(step + 1); }}>
             Next: {STEPS[step + 1]} <Icon name="chevron" size={16} />
-          </button>
+          </Button>
         ) : (
-          <button className="btn primary" style={{ background: 'var(--ai)', borderColor: 'var(--ai)' }} disabled={cost > balance} onClick={submit}>
+          <Button variant="accent" disabled={cost> balance} onClick={submit}>
             <Icon name="spark" /> Generate · {cost} credit{cost === 1 ? '' : 's'}
-          </button>
+          </Button>
         )}
       </div>
     </>

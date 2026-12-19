@@ -105,7 +105,7 @@ input, textarea, select { font-family: inherit; font-size: var(--ds-font-size-sm
 .link-btn { background: none; border: 0; padding: 0; color: var(--navy-2); cursor: pointer; font-size: inherit; text-decoration: underline; }
 
 /* cards & surfaces */
-.card { background: var(--ds-surface); border: 1px solid var(--line); border-radius: var(--ds-radius-md); }
+.card { background: var(--ds-surface); border: 1px solid var(--ds-border); border-radius: var(--ds-radius-sm); box-shadow: var(--ds-shadow-md); } /* same surface as DS Card */
 .card.pad { padding: 18px; }
 .section-title { margin: 0; font-size: var(--ds-font-size-lg); color: var(--navy); }
 

@@ -155,6 +155,9 @@
 .ds-badge--info { color:var(--ds-primary);background:var(--ds-primary-soft); }
 
 .ds-badge--warning { color:var(--ds-warning);background:var(--ds-status-amber-soft); }
+/* Proposed for the core: AI identity (Flexge violet). */
+.ds-badge--accent { color:var(--ds-status-violet);background:var(--ds-status-violet-soft);border-color:var(--ds-color-flexge-violet-200); }
+.ds-badge--accent.ds-badge--strong { color:white;background:var(--ds-accent);border-color:var(--ds-accent); }
 
 .ds-status-badge--to-plan { color:var(--ds-status-slate);background:var(--ds-status-slate-soft); }
 

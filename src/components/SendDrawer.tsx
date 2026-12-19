@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { addDays, fmt, offsetFromIso, toIso, useApp } from '../store';
 import { Avatar, DateField, Drawer, Icon } from './ui';
+import { Badge, Button } from '../design-system';
 
 type Props = {
   kind: 'ai' | 'flexge';
@@ -50,10 +51,9 @@ export default function SendDrawer({ kind, refId, title, presetStudents = [], pr
       onClose={onClose}
       footer={
         <>
-          {publishing && <button className="btn" onClick={() => onSent(null, '', '')}>Publish without sending</button>}
-          <button className="btn primary" onClick={send}>
-            <Icon name="send" /> {publishing ? 'Publish & send' : 'Send homework'}
-          </button>
+          {publishing && <Button variant="outline" onClick={() => onSent(null, '', '')}>Publish without sending</Button>}
+          <Button variant="primary" startIcon={<Icon name="send" />} onClick={send}>{publishing ? 'Publish & send' : 'Send homework'}
+          </Button>
         </>
       }
     >
@@ -132,7 +132,7 @@ export default function SendDrawer({ kind, refId, title, presetStudents = [], pr
         <input type="checkbox" checked={goal} onChange={(e) => setGoal(e.target.checked)} style={{ width: 18, height: 18, marginTop: 2 }} />
         <span className="col" style={{ gap: 2 }}>
           <span className="strong">Counts towards the weekly goal</span>
-          <span className="hint">Shows in the student’s trail under Homework. Study time and points count like any trail activity. <span className="badge pending">to confirm · P7</span></span>
+          <span className="hint">Shows in the student’s trail under Homework. Study time and points count like any trail activity. <Badge tone="warning">to confirm · P7</Badge></span>
         </span>
       </label>
 

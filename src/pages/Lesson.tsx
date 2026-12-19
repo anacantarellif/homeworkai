@@ -1,6 +1,7 @@
 import { LESSONS, Lesson } from '../data';
 import { fmtOffset, go, useApp } from '../store';
 import { Avatar, Icon, PageHeader } from '../components/ui';
+import { Button } from '../design-system';
 
 export function lessonHomeworkLink(l: Lesson) {
   const p = new URLSearchParams({
@@ -22,9 +23,9 @@ export function LastLessonCard({ studentId }: { studentId: string }) {
       </div>
       <div className="strong">{l.title}</div>
       <div className="row" style={{ gap: 6 }}>{[...l.grammar, ...l.vocab.slice(0, 3)].map((t) => <span key={t} className="chip static" style={{ height: 26 }}>{t}</span>)}</div>
-      <button className="btn sm" style={{ alignSelf: 'flex-start', color: 'var(--ai)', borderColor: 'var(--ai)' }} onClick={() => go(lessonHomeworkLink(l))}>
+      <Button variant="outline" size="small" onClick={() => go(lessonHomeworkLink(l))}>
         <Icon name="spark" size={14} /> Create homework from this class
-      </button>
+      </Button>
     </section>
   );
 }
@@ -42,7 +43,7 @@ export default function LessonSummary() {
         crumbs={[{ label: 'Students', to: '/students' }, { label: s.name, to: `/students/${s.id}` }, { label: 'Class summary' }]}
         title={l.title}
         sub={<span className="row" style={{ gap: 6 }}><Avatar name={s.name} color={s.color} size={20} /> Class with {s.name} · {l.daysAgo === 0 ? 'today' : fmtOffset(-l.daysAgo)} · {l.minutes} min</span>}
-        actions={<button className="btn primary" style={{ background: 'var(--ai)', borderColor: 'var(--ai)' }} onClick={() => go(lessonHomeworkLink(l))}><Icon name="spark" /> Create homework from this class</button>}
+        actions={<Button variant="accent" onClick={() => go(lessonHomeworkLink(l))}><Icon name="spark" /> Create homework from this class</Button>}
       />
       <div className="page page-narrow">
         {sentAfter.length === 0 && (
@@ -66,7 +67,7 @@ export default function LessonSummary() {
           </section>
         </div>
         <div className="row">
-          <button className="btn" onClick={() => go(`/library?student=${s.id}&q=${encodeURIComponent(l.grammar[0] ?? l.topics[0])}`)}><Icon name="book" /> Find in library instead</button>
+          <Button variant="outline" onClick={() => go(`/library?student=${s.id}&q=${encodeURIComponent(l.grammar[0] ?? l.topics[0])}`)}><Icon name="book" /> Find in library instead</Button>
         </div>
       </div>
     </>

@@ -1,6 +1,7 @@
 import { UPCOMING } from '../data';
 import { addDays, go, studentStatus, useApp } from '../store';
-import { Avatar, Icon, Menu, PageHeader } from '../components/ui';
+import { Avatar, Icon, Menu, PageHeader, STATUS_TONE } from '../components/ui';
+import { Badge, Button } from '../design-system';
 
 const dayLabel = (n: number) => {
   const d = addDays(n);
@@ -32,7 +33,7 @@ export default function Planner() {
                       <span className="strong">{s.name}</span>
                       <span className="small muted">Lesson plan: {u.plan}</span>
                     </div>
-                    <Menu trigger={(t) => <button className="btn sm" onClick={t}><Icon name="plus" size={14} /> Add homework</button>}>
+                    <Menu trigger={(t) => <Button variant="outline" size="small" startIcon={<Icon name="plus" />} onClick={t}>Add homework</Button>}>
                       {(close) => (
                         <>
                           <button onClick={() => { close(); go(`/library?${qp}&q=${encodeURIComponent(u.plan.split(' —')[0])}`); }}>
@@ -51,8 +52,8 @@ export default function Planner() {
                         <div key={h.id} className="row small" style={{ gap: 8 }}>
                           <Icon name="clipboard" size={14} />
                           <span className="strong">{h.title}</span>
-                          {h.kind === 'ai' ? <span className="badge ai">✦ AI</span> : <span className="badge flexge">Flexge</span>}
-                          <span className={'badge ' + studentStatus(h, s.id)}>{studentStatus(h, s.id) === 'done' ? 'Done' : 'Pending'}</span>
+                          {h.kind === 'ai' ? <Badge tone="accent">✦ AI</Badge> : <Badge tone="info">Flexge</Badge>}
+                          <Badge tone={STATUS_TONE[studentStatus(h, s.id)]}>{studentStatus(h, s.id) === 'done' ? 'Done' : 'Pending'}</Badge>
                         </div>
                       ))
                     ) : (

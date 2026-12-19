@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Question, practiceName } from '../data';
 import { Icon, speak } from './ui';
+import { Button, Spinner } from '../design-system';
 
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9 ]/g, '').replace(/\s+/g, ' ').trim();
 
@@ -28,7 +29,7 @@ export default function PhonePreview({ questions, title, description, index, onI
         <div style={{ fontSize: 48 }}>🎉</div>
         <div className="strong" style={{ fontSize: 18 }}>Homework complete!</div>
         <div className="muted">{right} of {questions.filter((x) => x.type !== 'presentation').length} correct</div>
-        <button className="btn primary" onClick={() => { setScore({}); onIndex(0); }}>Start again</button>
+        <Button variant="primary" onClick={() => { setScore({}); onIndex(0); }}>Start again</Button>
       </div>
     );
   }
@@ -98,9 +99,9 @@ export default function PhonePreview({ questions, title, description, index, onI
         {q.type === 'dictation' && (
           <>
             <div className="small muted">Listen and type what you hear.</div>
-            <button className="btn primary lg" style={{ alignSelf: 'center', borderRadius: 30 }} onClick={() => speak(q.prompt, lang)}>
+            <Button variant="primary" size="large" style={{ alignSelf: 'center', borderRadius: 30 }} onClick={() => speak(q.prompt, lang)}>
               <Icon name="sound" /> Play
-            </button>
+            </Button>
             <textarea className="textarea" placeholder="Type here…" value={typed} disabled={checked} onChange={(e) => setTyped(e.target.value)} />
             {checked && !isRight && <div className="small"><span className="muted">Correct: </span>{q.prompt}</div>}
           </>
@@ -111,15 +112,10 @@ export default function PhonePreview({ questions, title, description, index, onI
             <div className="small muted">Read the sentence aloud.</div>
             <div style={{ fontSize: 18, fontWeight: 600 }}>{q.prompt}</div>
             <button className="link-btn small" style={{ alignSelf: 'flex-start' }} onClick={() => speak(q.prompt, lang)}>▶ Listen first</button>
-            <button
-              className="btn lg"
-              style={{ alignSelf: 'center', borderRadius: 40, width: 80, height: 80, background: rec === 'rec' ? 'var(--bad)' : rec === 'done' ? 'var(--green-lv)' : 'var(--ds-surface)', color: rec === 'idle' ? 'var(--bad)' : 'var(--ds-surface)', borderColor: rec === 'done' ? 'var(--green-lv)' : 'var(--bad)' }}
-              aria-label={rec === 'rec' ? 'Recording' : 'Record'}
-              disabled={checked}
-              onClick={() => { setRec('rec'); setTimeout(() => setRec('done'), 1600); }}
+            <Button variant="outline" size="large" style={{ alignSelf: 'center', borderRadius: 40, width: 80, height: 80, background: rec === 'rec' ? 'var(--bad)' : rec === 'done' ? 'var(--green-lv)' : 'var(--ds-surface)', color: rec === 'idle' ? 'var(--bad)' : 'var(--ds-surface)', borderColor: rec === 'done' ? 'var(--green-lv)' : 'var(--bad)' }} aria-label={rec === 'rec' ? 'Recording' : 'Record'} disabled={checked} onClick={() => { setRec('rec'); setTimeout(() => setRec('done'), 1600); }}
             >
-              {rec === 'rec' ? <span className="spinner" /> : <Icon name={rec === 'done' ? 'check' : 'mic'} size={26} />}
-            </button>
+              {rec === 'rec' ? <Spinner /> : <Icon name={rec === 'done' ? 'check' : 'mic'} size={26} />}
+            </Button>
             <div className="small muted" style={{ textAlign: 'center' }}>{rec === 'idle' ? 'Tap to record (simulated)' : rec === 'rec' ? 'Listening…' : 'Recorded'}</div>
           </>
         )}
@@ -140,9 +136,9 @@ export default function PhonePreview({ questions, title, description, index, onI
         </div>
       )}
       {checked || q.type === 'presentation' ? (
-        <button className="btn primary lg" onClick={next}>{index === questions.length - 1 ? 'Finish' : 'Next'}</button>
+        <Button variant="primary" size="large" onClick={next}>{index === questions.length - 1 ? 'Finish' : 'Next'}</Button>
       ) : (
-        <button className="btn primary lg" disabled={!canCheck} onClick={check}>Check</button>
+        <Button variant="primary" size="large" disabled={!canCheck} onClick={check}>Check</Button>
       )}
     </div>
   );

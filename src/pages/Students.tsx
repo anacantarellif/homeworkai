@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Student } from '../data';
 import { fmtOffset, go, studentStatus, useApp } from '../store';
-import { Avatar, Icon, LevelBadge, Menu, PageHeader } from '../components/ui';
+import { Avatar, Icon, LevelBadge, Menu, PageHeader, STATUS_TONE } from '../components/ui';
 import { MistakesList, practiceMistakesLink } from './HomeworkHub';
 import { LastLessonCard } from './Lesson';
+import { Badge, Button } from '../design-system';
 
 export function aiLinkFor(s: Student, extra: Record<string, string> = {}) {
   const p = new URLSearchParams({ student: s.id, from: 'student', ...extra });
@@ -14,9 +15,9 @@ function NewHomeworkMenu({ s, primary }: { s: Student; primary?: boolean }) {
   return (
     <Menu
       trigger={(t) => (
-        <button className={'btn ' + (primary ? 'primary' : 'sm')} onClick={t}>
-          <Icon name="plus" size={16} /> New homework
-        </button>
+        <Button variant={primary ? 'primary' : 'outline'} size={primary ? 'regular' : 'small'} startIcon={<Icon name="plus" />} onClick={t}>
+          New homework
+        </Button>
       )}
     >
       {(close) => (
@@ -68,8 +69,8 @@ export function StudentsList() {
                     <td><LevelBadge level={s.level} /></td>
                     <td>
                       <a href={`#/students/${s.id}/homework`} className="row" style={{ gap: 6, textDecoration: 'none' }}>
-                        {late > 0 && <span className="badge late">{late} late</span>}
-                        {pending > 0 && <span className="badge pending">{pending} pending</span>}
+                        {late > 0 && <Badge tone="danger">{late} late</Badge>}
+                        {pending > 0 && <Badge tone="warning">{pending} pending</Badge>}
                         {!late && !pending && <span className="muted small">All done</span>}
                       </a>
                     </td>
@@ -116,9 +117,9 @@ export function StudentProfile() {
               <div className="banner info">
                 <Icon name="flag" />
                 <span className="grow"><b>{first} completed {s.trail.name}</b> {s.trail.completedDaysAgo === 1 ? 'yesterday' : `${s.trail.completedDaysAgo} days ago`}. A short review now helps the content stick.</span>
-                <button className="btn sm ai" onClick={() => go(aiLinkFor(s, { topic: 'Job interview', from: 'trail', goal: 'Review', practice: 'presentation,vocab,gap' }))}>
+                <Button variant="outline" size="small" onClick={() => go(aiLinkFor(s, { topic: 'Job interview', from: 'trail', goal: 'Review', practice: 'presentation,vocab,gap' }))}>
                   <Icon name="spark" size={14} /> Create a review practice
-                </button>
+                </Button>
               </div>
             )}
             <div className="stats">
@@ -143,17 +144,17 @@ export function StudentProfile() {
                         <div className="progress" style={{ maxWidth: 260 }}><span style={{ width: d.accuracy + '%', background: d.accuracy < 50 ? 'var(--bad)' : 'var(--warn)' }} /></div>
                       </div>
                       <div className="row">
-                        <button className="btn sm" onClick={() => go(`/library?student=${s.id}&q=${encodeURIComponent(d.grammar ?? d.topic ?? '')}`)}>Find in library</button>
-                        <button className="btn sm primary" style={{ background: 'var(--ai)', borderColor: 'var(--ai)' }} onClick={() => go(aiLinkFor(s, { from: 'recommendation', topic: d.topic ?? '', ...(d.grammar ? { grammar: d.grammar } : {}), practice: d.practice.join(',') }))}>
+                        <Button variant="outline" size="small" onClick={() => go(`/library?student=${s.id}&q=${encodeURIComponent(d.grammar ?? d.topic ?? '')}`)}>Find in library</Button>
+                        <Button variant="accent" size="small" onClick={() => go(aiLinkFor(s, { from: 'recommendation', topic: d.topic ?? '', ...(d.grammar ? { grammar: d.grammar } : {}), practice: d.practice.join(',') }))}>
                           <Icon name="spark" size={14} /> Create practice
-                        </button>
+                        </Button>
                       </div>
                     </div>
                   </div>
                 ))}
                 <div className="spread" style={{ marginTop: 6 }}>
                   <span className="label">Mistakes from homework</span>
-                  <button className="btn sm" style={{ color: 'var(--ai)', borderColor: 'var(--ai)' }} onClick={() => go(practiceMistakesLink(s.id))}><Icon name="spark" size={14} /> Practise these mistakes</button>
+                  <Button variant="outline" size="small" onClick={() => go(practiceMistakesLink(s.id))}><Icon name="spark" size={14} /> Practise these mistakes</Button>
                 </div>
                 <MistakesList sid={s.id} />
               </section>
@@ -182,11 +183,11 @@ export function StudentProfile() {
                     <tr key={h.id}>
                       <td>
                         <div className="strong">{h.title}</div>
-                        <div style={{ marginTop: 4 }}>{h.kind === 'ai' ? <span className="badge ai">✦ AI Exercise</span> : <span className="badge flexge">Flexge content</span>}</div>
+                        <div style={{ marginTop: 4 }}>{h.kind === 'ai' ? <Badge tone="accent">✦ AI Exercise</Badge> : <Badge tone="info">Flexge content</Badge>}</div>
                       </td>
                       <td className="muted">{fmtOffset(-h.sentDaysAgo)}</td>
                       <td>{fmtOffset(h.dueInDays)}</td>
-                      <td><span className={'badge ' + st}>{st === 'done' ? 'Done' : st === 'late' ? 'Late' : 'Pending'}</span></td>
+                      <td><Badge tone={STATUS_TONE[st]}>{st === 'done' ? 'Done' : st === 'late' ? 'Late' : 'Pending'}</Badge></td>
                       <td>{h.scores[s.id] != null ? h.scores[s.id] + '%' : <span className="muted">—</span>}</td>
                     </tr>
                   );

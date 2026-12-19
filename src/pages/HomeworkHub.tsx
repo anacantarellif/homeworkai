@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Homework, LESSONS, MISTAKES } from '../data';
 import { lessonHomeworkLink } from './Lesson';
 import { fmtOffset, go, hwStatus, offsetFromIso, studentStatus, toIso, addDays, useApp, HwStatus } from '../store';
-import { Avatar, DateField, Drawer, Icon, Menu, Modal, PageHeader } from '../components/ui';
+import { Avatar, DateField, Drawer, Icon, Menu, Modal, PageHeader, STATUS_TONE } from '../components/ui';
+import { Badge, Button, IconButton, LinkButton } from '../design-system';
 
 const STATUS_LABEL: Record<HwStatus, string> = { pending: 'Pending', late: 'Late', done: 'Done' };
 
@@ -41,8 +42,8 @@ export default function HomeworkHub() {
         sub="Everything you sent to your students, in one place — Flexge content and AI Exercises."
         actions={
           <>
-            <button className="btn" onClick={() => go('/library?assign=1')}><Icon name="book" /> Assign from library</button>
-            <button className="btn primary" onClick={() => go('/ai/new?from=homework')}><Icon name="spark" /> Create with AI</button>
+            <Button variant="outline" onClick={() => go('/library?assign=1')}><Icon name="book" /> Assign from library</Button>
+            <Button variant="primary" onClick={() => go('/ai/new?from=homework')}><Icon name="spark" /> Create with AI</Button>
           </>
         }
       />
@@ -53,7 +54,7 @@ export default function HomeworkHub() {
             <span className="grow">
               <b>“{justSent.title}”</b> was sent to {justSent.groupId ? group(justSent.groupId)!.name : justSent.studentIds.map((s) => student(s)!.name).join(', ')} · due {fmtOffset(justSent.dueInDays)}. Students get a notification in the app.
             </span>
-            <button className="btn sm" onClick={() => setOpen(justSent.id)}>See details</button>
+            <Button variant="outline" size="small" onClick={() => setOpen(justSent.id)}>See details</Button>
           </div>
         )}
 
@@ -63,8 +64,8 @@ export default function HomeworkHub() {
             <div key={l.id} className="banner ai">
               <Avatar name={st.name} color={st.color} size={26} />
               <span className="grow">You had a class with <b>{st.name}</b> today: “{l.title}”. Send a short review as homework?</span>
-              <a className="btn sm" href={`#/lessons/${l.id}`}>See class summary</a>
-              <button className="btn sm ai" onClick={() => go(lessonHomeworkLink(l))}><Icon name="spark" size={14} /> Create from this class</button>
+              <LinkButton variant="outline" size="small" href={`#/lessons/${l.id}`}>See class summary</LinkButton>
+              <Button variant="outline" size="small" onClick={() => go(lessonHomeworkLink(l))}><Icon name="spark" size={14} /> Create from this class</Button>
             </div>
           );
         })}
@@ -119,8 +120,8 @@ export default function HomeworkHub() {
                         <div className="strong">{h.title}</div>
                       </button>
                       <div style={{ marginTop: 4 }}>
-                        {h.kind === 'ai' ? <span className="badge ai">✦ AI Exercise</span> : <span className="badge flexge">Flexge content</span>}
-                        {h.countsForGoal && <span className="badge done" style={{ marginLeft: 6 }} title="Counts towards the student’s weekly goal">◎ Goal</span>}
+                        {h.kind === 'ai' ? <Badge tone="accent">✦ AI Exercise</Badge> : <Badge tone="info">Flexge content</Badge>}
+                        {h.countsForGoal && <Badge tone="success" title="Counts towards the student’s weekly goal">◎ Goal</Badge>}
                       </div>
                     </td>
                     <td>
@@ -134,12 +135,12 @@ export default function HomeworkHub() {
                     <td className="muted">{fmtOffset(-h.sentDaysAgo)}</td>
                     <td style={{ color: st === 'late' ? 'var(--bad)' : undefined, fontWeight: st === 'late' ? 600 : 400 }}>{fmtOffset(h.dueInDays)}</td>
                     <td>
-                      <span className={'badge ' + st}>{STATUS_LABEL[st]}</span>
+                      <Badge tone={STATUS_TONE[st]}>{STATUS_LABEL[st]}</Badge>
                       {h.studentIds.length > 1 && <div className="hint" style={{ marginTop: 4 }}>{done}/{h.studentIds.length} done</div>}
                     </td>
                     <td>{scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) + '%' : <span className="muted">—</span>}</td>
                     <td style={{ textAlign: 'right' }}>
-                      <Menu trigger={(t) => <button className="icon-btn" aria-label={`Actions for ${h.title}`} onClick={t}><Icon name="dots" /></button>}>
+                      <Menu trigger={(t) => <IconButton variant="ghost" size="small" label={`Actions for ${h.title}`} onClick={t}><Icon name="dots" /></IconButton>}>
                         {(close) => (
                           <>
                             <button onClick={() => { close(); setOpen(h.id); }}>View details and edit</button>
@@ -160,7 +161,7 @@ export default function HomeworkHub() {
                     <div className="col" style={{ alignItems: 'center' }}>
                       <div className="strong">No homework here</div>
                       <div className="muted">Try another filter, or send something new.</div>
-                      <button className="btn ai" onClick={() => go('/ai/new')}><Icon name="spark" /> Create with AI</button>
+                      <Button variant="outline" onClick={() => go('/ai/new')}><Icon name="spark" /> Create with AI</Button>
                     </div>
                   </td>
                 </tr>
@@ -181,8 +182,8 @@ export default function HomeworkHub() {
           onClose={() => setDel(null)}
           footer={
             <>
-              <button className="btn" onClick={() => setDel(null)}>Cancel</button>
-              <button className="btn danger primary" onClick={() => { deleteHomework(del.id); toast({ text: `“${del.title}” was deleted.` }); setDel(null); }}>Delete</button>
+              <Button variant="outline" onClick={() => setDel(null)}>Cancel</Button>
+              <Button variant="destructive" onClick={() => { deleteHomework(del.id); toast({ text: `“${del.title}” was deleted.` }); setDel(null); }}>Delete</Button>
             </>
           }
         >
@@ -206,15 +207,15 @@ function HomeworkDetails({ id, onClose, onDelete, onRemind }: { id: string; onCl
       onClose={onClose}
       footer={
         <>
-          <button className="btn danger" onClick={() => onDelete(h)}><Icon name="trash" /> Delete</button>
+          <Button variant="outline" onClick={() => onDelete(h)}><Icon name="trash" /> Delete</Button>
           <span className="grow" />
-          <button className="btn" onClick={onClose}>Close</button>
-          <button className="btn primary" disabled={!dirty} onClick={() => { updateHomework(h.id, { title, dueInDays: offsetFromIso(due) }); toast({ tone: 'ok', text: 'Changes saved. Students will see the new title and due date.' }); onClose(); }}>Save changes</button>
+          <Button variant="outline" onClick={onClose}>Close</Button>
+          <Button variant="primary" disabled={!dirty} onClick={() => { updateHomework(h.id, { title, dueInDays: offsetFromIso(due) }); toast({ tone: 'ok', text: 'Changes saved. Students will see the new title and due date.' }); onClose(); }}>Save changes</Button>
         </>
       }
     >
       <div className="row">
-        {h.kind === 'ai' ? <span className="badge ai">✦ AI Exercise</span> : <span className="badge flexge">Flexge content</span>}
+        {h.kind === 'ai' ? <Badge tone="accent">✦ AI Exercise</Badge> : <Badge tone="info">Flexge content</Badge>}
         <span className="muted small">Sent {fmtOffset(-h.sentDaysAgo)}{h.groupId ? ` to ${group(h.groupId)!.name}` : ''}</span>
       </div>
       <div className="field">
@@ -234,7 +235,7 @@ function HomeworkDetails({ id, onClose, onDelete, onRemind }: { id: string; onCl
       <div className="col">
         <div className="spread">
           <span className="label">Students</span>
-          {hwStatus(h) !== 'done' && <button className="btn sm" onClick={() => onRemind(h)}><Icon name="bell" size={14} /> Remind pending</button>}
+          {hwStatus(h) !== 'done' && <Button variant="outline" size="small" onClick={() => onRemind(h)}><Icon name="bell" size={14} /> Remind pending</Button>}
         </div>
         {h.studentIds.map((sid) => {
           const s = student(sid)!;
@@ -245,14 +246,14 @@ function HomeworkDetails({ id, onClose, onDelete, onRemind }: { id: string; onCl
                 <Avatar name={s.name} color={s.color} size={30} />
                 <a className="grow strong" href={`#/students/${sid}`} style={{ color: 'var(--ink)', textDecoration: 'none' }}>{s.name}</a>
                 {h.scores[sid] != null && <span className="strong">{h.scores[sid]}%</span>}
-                <span className={'badge ' + st}>{STATUS_LABEL[st]}</span>
+                <Badge tone={STATUS_TONE[st]}>{STATUS_LABEL[st]}</Badge>
               </div>
               {st === 'done' && (h.scores[sid] ?? 100) < 100 && (MISTAKES[sid] ?? []).length > 0 && (
                 <details style={{ marginTop: 8 }}>
                   <summary className="small" style={{ cursor: 'pointer', color: 'var(--navy-2)' }}>See mistakes</summary>
                   <div className="col" style={{ gap: 6, marginTop: 6 }}>
                     <MistakesList sid={sid} compact />
-                    <button className="btn sm" style={{ alignSelf: 'flex-start', color: 'var(--ai)', borderColor: 'var(--ai)' }} onClick={() => go(practiceMistakesLink(sid))}><Icon name="spark" size={14} /> Practise these mistakes</button>
+                    <Button variant="outline" size="small" onClick={() => go(practiceMistakesLink(sid))}><Icon name="spark" size={14} /> Practise these mistakes</Button>
                   </div>
                 </details>
               )}
@@ -261,7 +262,7 @@ function HomeworkDetails({ id, onClose, onDelete, onRemind }: { id: string; onCl
         })}
       </div>
       {h.kind === 'ai' && (
-        <button className="btn" onClick={() => go(`/ai/${h.refId}`)}><Icon name="eye" /> See the exercise</button>
+        <Button variant="outline" onClick={() => go(`/ai/${h.refId}`)}><Icon name="eye" /> See the exercise</Button>
       )}
     </Drawer>
   );
@@ -315,15 +316,15 @@ function ByStudent({ onOpen }: { onOpen: (id: string) => void }) {
               <div className="col grow" style={{ gap: 2 }}>
                 <a href={`#/students/${s.id}`} className="strong" style={{ color: 'var(--ink)', textDecoration: 'none' }}>{s.name}</a>
                 <div className="row" style={{ gap: 6 }}>
-                  {st.late > 0 && <span className="badge late">{st.late} late</span>}
-                  {st.pending > 0 && <span className="badge pending">{st.pending} pending</span>}
-                  {st.done > 0 && <span className="badge done">{st.done} done</span>}
+                  {st.late > 0 && <Badge tone="danger">{st.late} late</Badge>}
+                  {st.pending > 0 && <Badge tone="warning">{st.pending} pending</Badge>}
+                  {st.done > 0 && <Badge tone="success">{st.done} done</Badge>}
                   {!hs.length && <span className="hint">No homework yet</span>}
                   {scores.length > 0 && <span className="hint">· avg. {Math.round(scores.reduce((a, b) => a + b, 0) / scores.length)}%</span>}
                 </div>
               </div>
-              {nm > 0 && <button className="btn sm" onClick={() => setMist(s.id)}><Icon name="alert" size={14} /> {nm} mistake{nm > 1 ? 's' : ''} to review</button>}
-              <button className="btn sm" aria-expanded={expanded} onClick={() => setOpenS(expanded ? null : s.id)}>{expanded ? 'Hide' : 'See'} homework <Icon name={expanded ? 'up' : 'down'} size={14} /></button>
+              {nm > 0 && <Button variant="outline" size="small" onClick={() => setMist(s.id)}><Icon name="alert" size={14} /> {nm} mistake{nm > 1 ? 's' : ''} to review</Button>}
+              <Button variant="outline" size="small" aria-expanded={expanded} onClick={() => setOpenS(expanded ? null : s.id)}>{expanded ? 'Hide' : 'See'} homework <Icon name={expanded ? 'up' : 'down'} size={14} /></Button>
             </div>
             {expanded && (
               <div className="col" style={{ gap: 6, marginTop: 10, paddingLeft: 46 }}>
@@ -332,9 +333,9 @@ function ByStudent({ onOpen }: { onOpen: (id: string) => void }) {
                   return (
                     <button key={h.id} className="card row" style={{ padding: '8px 12px', cursor: 'pointer', background: 'var(--ds-surface)', textAlign: 'left', flexWrap: 'nowrap' }} onClick={() => onOpen(h.id)}>
                       <span className="grow strong small">{h.title}</span>
-                      {h.kind === 'ai' ? <span className="badge ai">✦ AI</span> : <span className="badge flexge">Flexge</span>}
+                      {h.kind === 'ai' ? <Badge tone="accent">✦ AI</Badge> : <Badge tone="info">Flexge</Badge>}
                       <span className="small muted">Due {fmtOffset(h.dueInDays)}</span>
-                      <span className={'badge ' + k}>{STATUS_LABEL[k]}</span>
+                      <Badge tone={STATUS_TONE[k]}>{STATUS_LABEL[k]}</Badge>
                       <span className="small" style={{ width: 40, textAlign: 'right' }}>{h.scores[s.id] != null ? h.scores[s.id] + '%' : '—'}</span>
                     </button>
                   );
@@ -349,7 +350,7 @@ function ByStudent({ onOpen }: { onOpen: (id: string) => void }) {
         <Drawer
           title={`${ms.name.split(' ')[0]}’s mistakes`}
           onClose={() => setMist(null)}
-          footer={<><button className="btn" onClick={() => setMist(null)}>Close</button><button className="btn primary" style={{ background: 'var(--ai)', borderColor: 'var(--ai)' }} onClick={() => go(practiceMistakesLink(ms.id))}><Icon name="spark" /> Practise these mistakes</button></>}
+          footer={<><Button variant="outline" onClick={() => setMist(null)}>Close</Button><Button variant="accent" onClick={() => go(practiceMistakesLink(ms.id))}><Icon name="spark" /> Practise these mistakes</Button></>}
         >
           <div className="muted small">Wrong answers from all homework, in one place.</div>
           <MistakesList sid={ms.id} />

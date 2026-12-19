@@ -3,6 +3,7 @@ import { Exercise, practiceName } from '../data';
 import { go, useApp } from '../store';
 import { Avatar, HowItWorks, Icon, LevelBadge, Menu, Modal, PageHeader } from '../components/ui';
 import SendDrawer from '../components/SendDrawer';
+import { Badge, Button, IconButton, Spinner } from '../design-system';
 
 export default function AiList() {
   const { exercises, student, group, homeworks, seenHowItWorks, setSeenHowItWorks, deleteExercise, duplicateExercise, updateExercise, toast } = useApp();
@@ -20,8 +21,8 @@ export default function AiList() {
         sub="Practices made by AI for your students. You review everything before sending."
         actions={
           <>
-            <button className="btn ghost" onClick={() => setHow(true)}><Icon name="info" /> How it works</button>
-            <button className="btn primary" onClick={() => go('/ai/new')}><Icon name="plus" /> Create exercise</button>
+            <Button variant="ghost" onClick={() => setHow(true)}><Icon name="info" /> How it works</Button>
+            <Button variant="primary" onClick={() => go('/ai/new')}><Icon name="plus" /> Create exercise</Button>
           </>
         }
       />
@@ -30,7 +31,7 @@ export default function AiList() {
           <div className="banner ai">
             <Icon name="spark" />
             <span className="grow"><b>New here?</b> Pick a student, a topic and the formats — AI writes the practice, you review it as the student will see it, and send it as homework.</span>
-            <button className="btn sm ai" onClick={() => setHow(true)}>See how it works</button>
+            <Button variant="outline" size="small" onClick={() => setHow(true)}>See how it works</Button>
             <button className="link-btn small" onClick={setSeenHowItWorks}>Dismiss</button>
           </div>
         )}
@@ -56,10 +57,10 @@ export default function AiList() {
                   <div className="col grow" style={{ gap: 6 }}>
                     <div className="row">
                       <button className="link-btn strong" style={{ textDecoration: 'none', color: 'var(--ink)', fontSize: 15 }} onClick={open}>{e.title}</button>
-                      {e.status === 'published' && <span className="badge published">Published</span>}
-                      {e.status === 'draft' && <span className="badge draft">Draft</span>}
-                      {e.status === 'failed' && <span className="badge late">Failed · credits returned</span>}
-                      {e.status === 'generating' && <span className="badge ai"><span className="spinner" style={{ width: 10, height: 10 }} /> Generating {Math.round(e.progress ?? 0)}%</span>}
+                      {e.status === 'published' && <Badge tone="success">Published</Badge>}
+                      {e.status === 'draft' && <Badge tone="neutral">Draft</Badge>}
+                      {e.status === 'failed' && <Badge tone="danger">Failed · credits returned</Badge>}
+                      {e.status === 'generating' && <Badge tone="accent"><Spinner /> Generating {Math.round(e.progress ?? 0)}%</Badge>}
                     </div>
                     <div className="row small muted" style={{ gap: 12 }}>
                       <LevelBadge level={e.level} />
@@ -71,22 +72,22 @@ export default function AiList() {
                       {s && <span className="row" style={{ gap: 6 }}><Avatar name={s.name} color={s.color} size={20} /> Made for {s.name}</span>}
                       {g && <span className="row" style={{ gap: 6 }}><Icon name="users" size={16} /> Made for {g.name}</span>}
                       {sentTo.length > 0 ? (
-                        <a href="#/homework" className="badge sent" style={{ textDecoration: 'none' }}>Sent as homework · {sentTo.length}×</a>
+                        <a href="#/homework" style={{ textDecoration: 'none' }}><Badge tone="info">Sent as homework · {sentTo.length}×</Badge></a>
                       ) : e.status === 'published' ? (
-                        <span className="badge pending">Not sent yet</span>
+                        <Badge tone="warning">Not sent yet</Badge>
                       ) : null}
                     </div>
                   </div>
                   <div className="row" style={{ flexWrap: 'nowrap' }}>
-                    {e.status === 'draft' && <button className="btn sm primary" onClick={open}>Review</button>}
-                    {e.status === 'published' && <button className="btn sm primary" onClick={() => setSend(e)}><Icon name="send" size={14} /> Send</button>}
-                    {(e.status === 'generating' || e.status === 'failed') && <button className="btn sm" onClick={open}>See status</button>}
+                    {e.status === 'draft' && <Button variant="primary" size="small" onClick={open}>Review</Button>}
+                    {e.status === 'published' && <Button variant="primary" size="small" onClick={() => setSend(e)}><Icon name="send" size={14} /> Send</Button>}
+                    {(e.status === 'generating' || e.status === 'failed') && <Button variant="outline" size="small" onClick={open}>See status</Button>}
                     {(e.status === 'draft' || e.status === 'published') && (
-                      <button className="btn sm" title="Free — makes an editable copy" onClick={() => { const id = duplicateExercise(e.id); toast({ tone: 'ok', text: 'Copy created as a draft. No credits used.', action: { label: 'Open', to: `/ai/${id}` } }); }}>
+                      <Button variant="outline" size="small" title="Free — makes an editable copy" onClick={() => { const id = duplicateExercise(e.id); toast({ tone: 'ok', text: 'Copy created as a draft. No credits used.', action: { label: 'Open', to: `/ai/${id}` } }); }}>
                         <Icon name="copy" size={14} /> Duplicate
-                      </button>
+                      </Button>
                     )}
-                    <Menu trigger={(t) => <button className="icon-btn" aria-label={`More actions for ${e.title}`} onClick={t}><Icon name="dots" /></button>}>
+                    <Menu trigger={(t) => <IconButton variant="ghost" size="small" label={`More actions for ${e.title}`} onClick={t}><Icon name="dots" /></IconButton>}>
                       {(close) => (
                         <>
                           {(e.status === 'draft' || e.status === 'published') && (
@@ -121,7 +122,7 @@ export default function AiList() {
         <SendDrawer kind="ai" origin={send.origin} presetDue={send.dueHint} refId={send.id} title={send.title} presetStudents={send.forStudentId ? [send.forStudentId] : []} presetGroup={send.forGroupId} onClose={() => setSend(null)} onSent={(id) => { updateExercise(send.id, { status: 'published' }); go(`/homework?sent=${id}`); }} />
       )}
       {del && (
-        <Modal title="Delete this exercise?" onClose={() => setDel(null)} footer={<><button className="btn" onClick={() => setDel(null)}>Cancel</button><button className="btn danger primary" onClick={() => { deleteExercise(del.id); setDel(null); toast({ text: 'Exercise deleted.' }); }}>Delete</button></>}>
+        <Modal title="Delete this exercise?" onClose={() => setDel(null)} footer={<><Button variant="outline" onClick={() => setDel(null)}>Cancel</Button><Button variant="destructive" onClick={() => { deleteExercise(del.id); setDel(null); toast({ text: 'Exercise deleted.' }); }}>Delete</Button></>}>
           <p style={{ margin: 0 }}>“{del.title}” will be removed. Homework already sent with it stays with the students. Credits are not returned.</p>
         </Modal>
       )}

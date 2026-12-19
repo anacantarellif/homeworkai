@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { levelColor } from '../data';
 import { go, useApp } from '../store';
+import { Avatar as DSAvatar, Badge, Button, IconButton, type BadgeTone } from '../design-system';
 
 /* ---------- icons (simple inline SVGs) ---------- */
 const P: Record<string, string> = {
@@ -52,17 +52,14 @@ export function Icon({ name, size = 18, stroke = 1.8, style }: { name: string; s
   );
 }
 
-export function Avatar({ name, color, size = 34 }: { name: string; color: string; size?: number }) {
-  const ini = name.split(' ').map((p) => p[0]).slice(0, 2).join('');
-  return (
-    <span aria-hidden="true" style={{ width: size, height: size, borderRadius: '50%', background: color, color: 'var(--ds-surface)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: size * 0.38, flex: 'none' }}>
-      {ini}
-    </span>
-  );
+export function Avatar({ name, size = 34 }: { name: string; color?: string; size?: number }) {
+  return <DSAvatar name={name} size={size <= 24 ? 'tiny' : size <= 32 ? 'small' : 'regular'} />;
 }
 
+export const STATUS_TONE: Record<string, BadgeTone> = { ai: 'accent', flexge: 'info', draft: 'neutral', published: 'success', sent: 'info', pending: 'warning', late: 'danger', done: 'success', new: 'info' };
+
 export const LevelBadge = ({ level }: { level: string }) => (
-  <span className="level" style={{ background: levelColor(level) }}>{level}</span>
+  <Badge tone={level.startsWith('A') ? 'success' : level.startsWith('B') ? 'info' : 'accent'} emphasis="strong" aria-label={`Level ${level}`}>{level}</Badge>
 );
 
 export function Link({ to, children, className, style }: { to: string; children: React.ReactNode; className?: string; style?: React.CSSProperties }) {
@@ -81,9 +78,9 @@ export function Drawer({ title, onClose, children, footer, width }: { title: Rea
       <aside className="drawer" role="dialog" aria-modal="true" aria-label={typeof title === 'string' ? title : undefined} style={width ? { width } : undefined}>
         <div className="drawer-head">
           <h2>{title}</h2>
-          <button className="icon-btn" onClick={onClose} aria-label="Close">
+          <IconButton variant="ghost" size="small" onClick={onClose} label="Close">
             <Icon name="x" />
-          </button>
+          </IconButton>
         </div>
         <div className="drawer-body">{children}</div>
         {footer && <div className="drawer-foot">{footer}</div>}
@@ -99,9 +96,9 @@ export function Modal({ title, onClose, children, footer, width }: { title: Reac
       <div className="modal" role="dialog" aria-modal="true" style={width ? { width } : undefined}>
         <div className="spread">
           <h2>{title}</h2>
-          <button className="icon-btn" onClick={onClose} aria-label="Close">
+          <IconButton variant="ghost" size="small" onClick={onClose} label="Close">
             <Icon name="x" />
-          </button>
+          </IconButton>
         </div>
         {children}
         {footer && <div className="row" style={{ justifyContent: 'flex-end' }}>{footer}</div>}
@@ -170,7 +167,7 @@ export function BuyCredits({ onClose }: { onClose: () => void }) {
   const packs = [{ n: 50, ex: '≈ 25 exercises' }, { n: 200, ex: '≈ 100 exercises' }, { n: 500, ex: '≈ 250 exercises' }];
   const [sel, setSel] = useState(200);
   return (
-    <Modal title="Buy AI credits" onClose={onClose} width={560} footer={<><span className="hint grow">Prices and packs <span className="badge pending">to confirm · P8</span></span><button className="btn" onClick={onClose}>Cancel</button><button className="btn primary" onClick={() => { buy(sel); toast({ tone: 'ok', text: `${sel} credits added (simulated). Balance: ${(balance + sel).toLocaleString('en-US')}.` }); onClose(); }}>Buy {sel} credits</button></>}>
+    <Modal title="Buy AI credits" onClose={onClose} width={560} footer={<><span className="hint grow">Prices and packs <Badge tone="warning">to confirm · P8</Badge></span><Button variant="outline" onClick={onClose}>Cancel</Button><Button variant="primary" onClick={() => { buy(sel); toast({ tone: 'ok', text: `${sel} credits added (simulated). Balance: ${(balance + sel).toLocaleString('en-US')}.` }); onClose(); }}>Buy {sel} credits</Button></>}>
       <div className="muted small">An exercise with 2 formats uses 2 credits. Editing, regenerating single questions and sending are free.</div>
       <div className="grid-3" role="radiogroup" aria-label="Credit pack">
         {packs.map((p) => (
@@ -196,22 +193,21 @@ export function CreditsPill() {
     <>
       <Menu
         trigger={(t) => (
-          <button className="btn ai" onClick={t} aria-label={`AI credits: ${balance}`} style={low ? { borderColor: 'var(--warn)', color: 'var(--warn)', background: 'var(--warn-soft)' } : undefined}>
-            <Icon name="coin" /> {balance.toLocaleString('en-US')} credits
-          </button>
+          <Button variant="outline" startIcon={<Icon name="coin" />} onClick={t} aria-label={`AI credits: ${balance}`} style={low ? { borderColor: 'var(--warn)', color: 'var(--warn)', background: 'var(--warn-soft)' } : undefined}>{balance.toLocaleString('en-US')} credits
+          </Button>
         )}
       >
         {(close) => (
           <div style={{ padding: 8, width: 290 }} className="col">
             <div className="strong">AI credits</div>
             <div className="spread"><span className="muted">Balance</span><span className="strong">{balance.toLocaleString('en-US')}</span></div>
-            <div className="spread"><span className="muted">Each practice format</span><span>1 credit <span className="badge pending">to confirm</span></span></div>
+            <div className="spread"><span className="muted">Each practice format</span><span>1 credit <Badge tone="warning">to confirm</Badge></span></div>
             <div className="spread"><span className="muted">Regenerating 1 question</span><span>Free</span></div>
             <div className="spread"><span className="muted">If generation fails</span><span>Refunded</span></div>
             <hr style={{ border: 0, borderTop: '1px solid var(--line)', width: '100%' }} />
             {low && <div className="banner warn small">Low balance — enough for {balance} format{balance === 1 ? '' : 's'}.</div>}
-            <button className="btn sm primary" onClick={() => { close(); setBuyOpen(true); }}>Buy credits</button>
-            <button className="btn sm" onClick={() => { close(); setHow(true); }}>How AI Exercises work</button>
+            <Button variant="primary" size="small" onClick={() => { close(); setBuyOpen(true); }}>Buy credits</Button>
+            <Button variant="outline" size="small" onClick={() => { close(); setHow(true); }}>How AI Exercises work</Button>
           </div>
         )}
       </Menu>
@@ -230,7 +226,7 @@ export function HowItWorks({ onClose }: { onClose: () => void }) {
     ['send', 'Send as homework', 'Set a due date and follow it in Homework.'],
   ];
   return (
-    <Modal title="How AI Exercises work" onClose={onClose} width={560} footer={<button className="btn primary" onClick={onClose}>Got it</button>}>
+    <Modal title="How AI Exercises work" onClose={onClose} width={560} footer={<Button variant="primary" onClick={onClose}>Got it</Button>}>
       <ol className="col" style={{ listStyle: 'none', padding: 0, margin: 0, gap: 12 }}>
         {steps.map(([ic, t, d], i) => (
           <li key={i} className="row" style={{ alignItems: 'flex-start', flexWrap: 'nowrap' }}>
@@ -258,9 +254,9 @@ export function Toasts() {
           <Icon name={t.tone === 'bad' ? 'alert' : t.tone === 'ok' ? 'check' : 'info'} />
           <span className="grow">{t.text}</span>
           {t.action && (
-            <button className="btn sm" style={{ background: 'var(--ds-surface)' }} onClick={() => { go(t.action!.to); dismiss(t.id); }}>
+            <Button variant="outline" size="small" style={{ background: 'var(--ds-surface)' }} onClick={() => { go(t.action!.to); dismiss(t.id); }}>
               {t.action.label}
-            </button>
+            </Button>
           )}
           <button className="link-btn" style={{ color: 'var(--ds-surface)' }} aria-label="Dismiss" onClick={() => dismiss(t.id)}>
             <Icon name="x" size={16} />
@@ -279,9 +275,9 @@ export function DateField({ value, onChange, id }: { value: string; onChange: (i
 export function Stepper({ value, onChange, min = 1, max = 15, label }: { value: number; onChange: (n: number) => void; min?: number; max?: number; label: string }) {
   return (
     <div className="row" style={{ gap: 6, flexWrap: 'nowrap' }}>
-      <button type="button" className="icon-btn" style={{ width: 28, height: 28 }} aria-label={`Fewer ${label}`} disabled={value <= min} onClick={() => onChange(value - 1)}>−</button>
+      <IconButton variant="ghost" size="small" type="button" style={{ width: 28, height: 28 }} label={`Fewer ${label}`} disabled={value <= min} onClick={() => onChange(value - 1)}>−</IconButton>
       <span style={{ minWidth: 22, textAlign: 'center', fontWeight: 600 }} aria-live="polite">{value}</span>
-      <button type="button" className="icon-btn" style={{ width: 28, height: 28 }} aria-label={`More ${label}`} disabled={value >= max} onClick={() => onChange(value + 1)}>+</button>
+      <IconButton variant="ghost" size="small" type="button" style={{ width: 28, height: 28 }} label={`More ${label}`} disabled={value>= max} onClick={() => onChange(value + 1)}>+</IconButton>
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { practiceName } from '../data';
 import { go, useApp } from '../store';
 import { Icon, PageHeader } from '../components/ui';
+import { Button, Spinner, Progress } from '../design-system';
 
 export default function Generating() {
   const { route, exercise, student, retryGeneration, balance } = useApp();
@@ -32,24 +33,24 @@ export default function Generating() {
             <h2 className="section-title">We couldn’t generate this exercise</h2>
             <div className="muted">Something went wrong on our side. <b>Your {e.cost} credit{e.cost > 1 ? 's were' : ' was'} returned</b> — balance: {balance.toLocaleString('en-US')}.</div>
             <div className="row" style={{ justifyContent: 'center' }}>
-              <button className="btn" onClick={() => go(`/ai/new?like=${e.id}`)}>Change settings</button>
-              <button className="btn primary" onClick={() => retryGeneration(e.id)}><Icon name="refresh" /> Try again · {e.cost} credit{e.cost > 1 ? 's' : ''}</button>
+              <Button variant="outline" onClick={() => go(`/ai/new?like=${e.id}`)}>Change settings</Button>
+              <Button variant="primary" onClick={() => retryGeneration(e.id)}><Icon name="refresh" /> Try again · {e.cost} credit{e.cost > 1 ? 's' : ''}</Button>
             </div>
           </section>
         ) : (
           <section className="card pad col" style={{ gap: 16, padding: 28 }}>
             <div className="row" style={{ flexWrap: 'nowrap' }}>
-              <span style={{ width: 48, height: 48, borderRadius: 12, background: 'var(--ai-soft)', color: 'var(--ai)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}><span className="spinner" style={{ width: 22, height: 22 }} /></span>
+              <span style={{ width: 48, height: 48, borderRadius: 12, background: 'var(--ai-soft)', color: 'var(--ai)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}><Spinner /></span>
               <div className="col" style={{ gap: 2 }}>
                 <h2 className="section-title">Creating your exercise…</h2>
                 <div className="muted small">Usually takes 1–2 minutes. {e.questions.length || e.formats.reduce((a, f) => a + (e.counts[f] ?? 5), 0)} questions.</div>
               </div>
             </div>
-            <div className="progress" role="progressbar" aria-valuenow={p} aria-valuemin={0} aria-valuemax={100} aria-label="Generation progress"><span style={{ width: p + '%' }} /></div>
+            <Progress value={p} label="Generation progress" style={{ width: '100%' }} />
             <ol className="col" style={{ listStyle: 'none', margin: 0, padding: 0, gap: 8 }}>
               {phases.map((ph, i) => (
                 <li key={ph} className="row" style={{ color: i < phase ? 'var(--ok)' : i === phase ? 'var(--ink)' : 'var(--muted)', fontWeight: i === phase ? 600 : 400 }}>
-                  {i < phase ? <Icon name="check" size={16} /> : i === phase ? <span className="spinner" style={{ width: 14, height: 14 }} /> : <span style={{ width: 16 }} />}
+                  {i < phase ? <Icon name="check" size={16} /> : i === phase ? <Spinner /> : <span style={{ width: 16 }} />}
                   {ph}
                 </li>
               ))}
@@ -59,8 +60,8 @@ export default function Generating() {
               <span className="grow">You don’t need to wait here. We’ll let you know when it’s ready.</span>
             </div>
             <div className="row" style={{ justifyContent: 'flex-end' }}>
-              <button className="btn" onClick={() => go('/homework')}>Go to Homework</button>
-              <button className="btn" onClick={() => go('/ai')}>Back to AI Exercises</button>
+              <Button variant="outline" onClick={() => go('/homework')}>Go to Homework</Button>
+              <Button variant="outline" onClick={() => go('/ai')}>Back to AI Exercises</Button>
             </div>
           </section>
         )}

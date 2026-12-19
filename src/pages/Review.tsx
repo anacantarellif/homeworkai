@@ -6,6 +6,7 @@ import { Avatar, Icon, LevelBadge, Menu, Modal, PageHeader, speak } from '../com
 import PhonePreview from '../components/PhonePreview';
 import PracticeMotion from '../components/PracticeMotion';
 import SendDrawer from '../components/SendDrawer';
+import { Badge, Button, IconButton, Spinner } from '../design-system';
 
 const issuesOf = (q: Question): string[] => {
   const out: string[] = [];
@@ -92,15 +93,15 @@ export default function Review() {
           ) : (
             <span className="row">
               {e.title}
-              <button className="icon-btn" style={{ width: 30, height: 30 }} aria-label="Rename exercise" onClick={() => setEditTitle(true)}><Icon name="edit" size={15} /></button>
-              {e.status === 'published' ? <span className="badge published">Published</span> : <span className="badge draft">Draft</span>}
+              <IconButton variant="ghost" size="small" style={{ width: 30, height: 30 }} label="Rename exercise" onClick={() => setEditTitle(true)}><Icon name="edit" /></IconButton>
+              {e.status === 'published' ? <Badge tone="success">Published</Badge> : <Badge tone="neutral">Draft</Badge>}
             </span>
           )
         }
         sub={<span className="row" style={{ gap: 8 }}><LevelBadge level={e.level} /> {e.topic}{e.grammar.length ? ' · ' + e.grammar.join(', ') : ''} · {qs.length} questions · <span className="row" style={{ gap: 4 }}><Icon name="check" size={14} /> Saved automatically</span></span>}
         actions={
           <>
-            <Menu trigger={(t) => <button className="btn" onClick={t} aria-label="More actions">More <Icon name="down" size={14} /></button>}>
+            <Menu trigger={(t) => <Button variant="outline" onClick={t} aria-label="More actions">More <Icon name="down" size={14} /></Button>}>
               {(close) => (
                 <>
                   <button onClick={() => { close(); const id = duplicateExercise(e.id); toast({ tone: 'ok', text: 'Copy created as a draft. No credits used.', action: { label: 'Open copy', to: `/ai/${id}` } }); }}>
@@ -120,9 +121,9 @@ export default function Review() {
               )}
             </Menu>
             {e.status === 'published' ? (
-              <button className="btn primary" onClick={publish}><Icon name="send" /> Send as homework</button>
+              <Button variant="primary" startIcon={<Icon name="send" />} onClick={publish}>Send as homework</Button>
             ) : (
-              <button className="btn primary" onClick={publish}><Icon name="send" /> Publish &amp; send</button>
+              <Button variant="primary" startIcon={<Icon name="send" />} onClick={publish}>Publish &amp; send</Button>
             )}
           </>
         }
@@ -151,7 +152,7 @@ export default function Review() {
         {undo && (
           <div className="banner warn small">
             <span className="grow">Question deleted.</span>
-            <button className="btn sm" onClick={() => { setQs(() => undo); setUndo(null); }}>Undo</button>
+            <Button variant="outline" size="small" onClick={() => { setQs(() => undo); setUndo(null); }}>Undo</Button>
           </div>
         )}
         {showIssues && allIssues > 0 && (
@@ -166,14 +167,14 @@ export default function Review() {
                 <section key={type} className="col" style={{ gap: 10 }} aria-label={practiceName(type)}>
                   <div className="spread">
                     <h2 className="section-title">{practiceName(type)} <span className="muted small" style={{ fontWeight: 500 }}>· {list.length} question{list.length > 1 ? 's' : ''}</span></h2>
-                    <Menu trigger={(t) => <button className="btn sm" onClick={t}><Icon name="plus" size={14} /> Add question</button>}>
+                    <Menu trigger={(t) => <Button variant="outline" size="small" startIcon={<Icon name="plus" />} onClick={t}>Add question</Button>}>
                       {(close) => (
                         <>
                           <button onClick={() => { close(); const nq = blankQuestion(type); insertAfterType(type, nq); setTimeout(() => setIdx(qs.length), 0); }}>
                             <span className="strong">Write my own</span><span className="hint">Start from an empty question</span>
                           </button>
                           <button onClick={() => { close(); const nq = makeQuestion(type, bankKey(e.topic), Math.floor(Math.random() * 8)); insertAfterType(type, nq); toast({ tone: 'ok', text: 'New question added at the end of this section.' }); }}>
-                            <span className="strong" style={{ color: 'var(--ai)' }}>✦ Generate one with AI</span><span className="hint">Free <span className="badge pending">to confirm</span></span>
+                            <span className="strong" style={{ color: 'var(--ai)' }}>✦ Generate one with AI</span><span className="hint">Free <Badge tone="warning">to confirm</Badge></span>
                           </button>
                         </>
                       )}
@@ -240,8 +241,8 @@ export default function Review() {
           onClose={() => setNewVersion(false)}
           footer={
             <>
-              <button className="btn" onClick={() => setNewVersion(false)}>Cancel</button>
-              <button className="btn primary" disabled={balance < e.cost} onClick={() => { retryGeneration(e.id); setNewVersion(false); }}><Icon name="refresh" /> Generate new version · {e.cost} credit{e.cost > 1 ? 's' : ''}</button>
+              <Button variant="outline" onClick={() => setNewVersion(false)}>Cancel</Button>
+              <Button variant="primary" disabled={balance < e.cost} onClick={() => { retryGeneration(e.id); setNewVersion(false); }}><Icon name="refresh" /> Generate new version · {e.cost} credit{e.cost > 1 ? 's' : ''}</Button>
             </>
           }
         >
@@ -278,9 +279,9 @@ function AddFormatModal({ existing, onClose, onAdd, balance }: { existing: Pract
       width={720}
       footer={
         <>
-          <span className="hint grow">1 credit <span className="badge pending">to confirm</span> · balance {balance}</span>
-          <button className="btn" onClick={onClose}>Cancel</button>
-          <button className="btn primary" disabled={!sel} onClick={() => { spend(1); onAdd(sel!, 5); }}><Icon name="spark" /> Generate 5 questions · 1 credit</button>
+          <span className="hint grow">1 credit <Badge tone="warning">to confirm</Badge> · balance {balance}</span>
+          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button variant="primary" disabled={!sel} onClick={() => { spend(1); onAdd(sel!, 5); }}><Icon name="spark" /> Generate 5 questions · 1 credit</Button>
         </>
       }
     >
@@ -321,20 +322,20 @@ function QuestionCard({ q, n, selected, showIssues, lang, first, last, onSelect,
       <span className="q-num">{n}</span>
       <div className="col grow" style={{ gap: 10 }}>
         {q.regenerating ? (
-          <div className="row muted"><span className="spinner" /> Writing a new version…</div>
+          <div className="row muted"><Spinner /> Writing a new version…</div>
         ) : (
           <>
             {q.type === 'presentation' ? (
               <div className="row" style={{ flexWrap: 'nowrap' }}>
                 <input className="input" style={{ width: 56, fontSize: 22, textAlign: 'center' }} aria-label="Picture (emoji)" value={q.extra} onChange={(x) => onPatch({ extra: x.target.value })} />
                 <input className="input" style={{ fontWeight: 700 }} aria-label="Word" value={q.prompt} onChange={(x) => onPatch({ prompt: x.target.value, answer: x.target.value })} />
-                <button className="icon-btn" aria-label="Listen" onClick={(x) => { x.stopPropagation(); speak(q.prompt, lang); }}><Icon name="sound" size={16} /></button>
+                <IconButton variant="ghost" size="small" label="Listen" onClick={(x) => { x.stopPropagation(); speak(q.prompt, lang); }}><Icon name="sound" /></IconButton>
               </div>
             ) : (
               <div className="row" style={{ flexWrap: 'nowrap' }}>
                 <textarea className="textarea" rows={Math.max(1, Math.ceil(q.prompt.length / 44))} style={{ minHeight: 40, fontWeight: 500 }} aria-label={q.type === 'vocab' ? 'Word' : 'Question'} value={q.prompt} onChange={(x) => onPatch({ prompt: x.target.value, ...(q.type === 'dictation' || q.type === 'pronunciation' ? { answer: x.target.value } : {}) })} />
                 {(q.type === 'dictation' || q.type === 'pronunciation') && (
-                  <button className="icon-btn" aria-label="Listen to the audio" onClick={(x) => { x.stopPropagation(); speak(q.prompt, lang); }}><Icon name="sound" size={16} /></button>
+                  <IconButton variant="ghost" size="small" label="Listen to the audio" onClick={(x) => { x.stopPropagation(); speak(q.prompt, lang); }}><Icon name="sound" /></IconButton>
                 )}
               </div>
             )}
@@ -366,7 +367,7 @@ function QuestionCard({ q, n, selected, showIssues, lang, first, last, onSelect,
             {q.flagged && (
               <div className="banner warn small" style={{ padding: '6px 10px' }} onClick={(x) => x.stopPropagation()}>
                 <Icon name="flag" size={14} /> <span className="grow">Reported: {q.flagged}. Thanks — this goes to the team that tunes the AI.</span>
-                <button className="btn sm" onClick={onRegen}><Icon name="refresh" size={14} /> Regenerate (free)</button>
+                <Button variant="outline" size="small" startIcon={<Icon name="refresh" />} onClick={onRegen}>Regenerate (free)</Button>
                 <button className="link-btn small" onClick={() => onPatch({ flagged: undefined })}>Undo</button>
               </div>
             )}
@@ -375,7 +376,7 @@ function QuestionCard({ q, n, selected, showIssues, lang, first, last, onSelect,
         )}
       </div>
       <div className="row" style={{ gap: 4, flexWrap: 'nowrap', alignSelf: 'flex-start' }}>
-        <Menu trigger={(t) => <button className="icon-btn" title="Report a problem" aria-label={`Report a problem with question ${n}`} onClick={(x) => { x.stopPropagation(); t(); }} style={q.flagged ? { color: 'var(--warn)', borderColor: 'var(--warn)' } : undefined}><Icon name="flag" size={16} /></button>}>
+        <Menu trigger={(t) => <IconButton variant="ghost" size="small" title="Report a problem" label={`Report a problem with question ${n}`} onClick={(x) => { x.stopPropagation(); t(); }} style={q.flagged ? { color: 'var(--warn)', borderColor: 'var(--warn)' } : undefined}><Icon name="flag" /></IconButton>}>
           {(close) => (
             <>
               <div className="hint" style={{ padding: '6px 10px' }}>What’s wrong with this question?</div>
@@ -385,10 +386,10 @@ function QuestionCard({ q, n, selected, showIssues, lang, first, last, onSelect,
             </>
           )}
         </Menu>
-        <button className="icon-btn" title="Regenerate this question (free)" aria-label={`Regenerate question ${n}`} disabled={q.regenerating} onClick={(x) => { x.stopPropagation(); onRegen(); }}><Icon name="refresh" size={16} /></button>
-        <button className="icon-btn" aria-label={`Move question ${n} up`} disabled={first} onClick={(x) => { x.stopPropagation(); onMove(-1); }}><Icon name="up" size={16} /></button>
-        <button className="icon-btn" aria-label={`Move question ${n} down`} disabled={last} onClick={(x) => { x.stopPropagation(); onMove(1); }}><Icon name="down" size={16} /></button>
-        <button className="icon-btn" aria-label={`Delete question ${n}`} onClick={(x) => { x.stopPropagation(); onDelete(); }} style={{ color: 'var(--bad)' }}><Icon name="trash" size={16} /></button>
+        <IconButton variant="ghost" size="small" title="Regenerate this question (free)" label={`Regenerate question ${n}`} disabled={q.regenerating} onClick={(x) => { x.stopPropagation(); onRegen(); }}><Icon name="refresh" /></IconButton>
+        <IconButton variant="ghost" size="small" label={`Move question ${n} up`} disabled={first} onClick={(x) => { x.stopPropagation(); onMove(-1); }}><Icon name="up" /></IconButton>
+        <IconButton variant="ghost" size="small" label={`Move question ${n} down`} disabled={last} onClick={(x) => { x.stopPropagation(); onMove(1); }}><Icon name="down" /></IconButton>
+        <IconButton variant="ghost" size="small" label={`Delete question ${n}`} onClick={(x) => { x.stopPropagation(); onDelete(); }} style={{ color: 'var(--bad)' }}><Icon name="trash" /></IconButton>
       </div>
     </article>
   );
