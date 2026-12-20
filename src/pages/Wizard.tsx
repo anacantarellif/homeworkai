@@ -19,7 +19,11 @@ export default function Wizard() {
   const like = exercise(q.like);
   const pre = student(q.student ?? like?.forStudentId);
 
-  const [step, setStep] = useState(0);
+  // Coming from a student's or group's page, "for whom" is already answered: start at "What to practise".
+  const skipWho = !!((q.student && pre) || (q.group && group(q.group)));
+  const [step, setStep] = useState(skipWho ? 1 : 0);
+  const [fromProfile, setFromProfile] = useState(skipWho);
+  useEffect(() => { if (step === 0) setFromProfile(false); }, [step]);
   const [target, setTarget] = useState<'student' | 'group' | 'none'>(q.group || like?.forGroupId ? 'group' : 'student');
   const [sid, setSid] = useState<string | undefined>(pre?.id);
   const [gid, setGid] = useState<string | undefined>(q.group ?? like?.forGroupId);
@@ -221,6 +225,12 @@ export default function Wizard() {
                 <div>
                   <h2 className="section-title">What should {s ? s.name.split(' ')[0] : 'the student'} practise?</h2>
                   <div className="hint">Write anything — a topic, a situation, a grammar point. Or start from a text.</div>
+                  {fromProfile && (s || g) && (
+                    <div className="row small" style={{ gap: 8, marginTop: 8 }}>
+                      {target === 'student' && s ? <><Avatar name={s.name} color={s.color} size={22} /><span>For <b>{s.name}</b> · {s.level}</span></> : g ? <><Icon name="users" size={16} /><span>For <b>{g.name}</b> · {g.level}</span></> : null}
+                      <button className="link-btn" onClick={() => setStep(0)}>Change</button>
+                    </div>
+                  )}
                 </div>
 
                 <div className="field">
@@ -406,7 +416,7 @@ export default function Wizard() {
 
       {buyOpen && <BuyCredits onClose={() => setBuyOpen(false)} />}
       <div className="footer-bar">
-        <Button variant="outline" onClick={() => (step === 0 ? history.back() : goStep(step - 1))}><Icon name="back" size={16} /> {step === 0 ? 'Cancel' : 'Back'}</Button>
+        <Button variant="outline" onClick={() => (step === 0 || (step === 1 && fromProfile) ? history.back() : goStep(step - 1))}><Icon name="back" size={16} /> {step === 0 || (step === 1 && fromProfile) ? 'Cancel' : 'Back'}</Button>
         <span className="muted small">Step {step + 1} of 3</span>
         {step < 2 ? (
           <Button variant="primary" onClick={() => { const e = validate(step); if (e.length) setErrors(e); else goStep(step + 1); }}>
