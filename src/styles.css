@@ -199,3 +199,8 @@ a.att:hover { border-color: var(--ds-primary); }
 .lib-suggest-head { display: flex; align-items: center; gap: 6px; font-size: var(--ds-font-size-sm); font-weight: 600; color: var(--ds-primary); }
 .lib-item { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border: 1px solid var(--ds-border); border-radius: var(--ds-radius-sm); background: var(--ds-surface-soft); }
 .lib-suggest-foot { gap: 8px; padding-top: 6px; border-top: 1px dashed var(--ds-border); }
+
+/* already assigned */
+.repeat { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; padding: 12px; border-radius: var(--ds-radius-sm); background: var(--ds-status-amber-soft); border: 1px solid var(--ds-status-amber); }
+.repeat-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.repeat-list li { display: flex; align-items: center; gap: 8px; }

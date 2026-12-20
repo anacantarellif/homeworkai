@@ -12,7 +12,7 @@ The UI uses the Flexge Design System from [rmdesignoid/flexgepartnerdashboard](h
 
 Proposed additions to the DS core, marked as proposals in `src/design-system/`:
 - `Badge` tone `accent` for AI identity (uses the existing `--ds-status-violet` tokens)
-- `Sheet`, a side panel built on the DS Dialog for longer forms (Publish & send, homework details)
+- `Sheet`, a side panel built on the DS Dialog for longer forms (Publish & send, homework details) Provides the dialog layer context so popovers inside it (e.g. MultiSelect) open above the sheet.
 - `description` on `DropdownMenu` items, for a supporting line under the label
 
 ## Run

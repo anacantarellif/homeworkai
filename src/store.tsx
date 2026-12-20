@@ -117,6 +117,13 @@ const load = (): State => {
 };
 
 export type HwStatus = 'pending' | 'late' | 'done';
+/** Most recent homework with the same content already given to a student (or group). */
+export const alreadySent = (homeworks: Homework[], kind: Homework['kind'], refId: string, sid?: string, gid?: string) =>
+  homeworks
+    .filter((h) => h.kind === kind && h.refId === refId && ((sid && h.studentIds.includes(sid)) || (gid && h.groupId === gid)))
+    .sort((a, b) => a.sentDaysAgo - b.sentDaysAgo)[0];
+export const sentAgo = (d: number) => (d === 0 ? 'today' : d === 1 ? 'yesterday' : `${d} days ago`);
+
 export const studentStatus = (h: Homework, sid: string): HwStatus =>
   h.doneBy.includes(sid) ? 'done' : h.dueInDays < 0 ? 'late' : 'pending';
 export const hwStatus = (h: Homework): HwStatus => {

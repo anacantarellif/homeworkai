@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { LEVELS, LibraryItem } from '../data';
 import { LIBRARY } from '../data';
-import { go, useApp } from '../store';
+import { alreadySent, go, sentAgo, studentStatus, useApp } from '../store';
 import { Icon, LevelBadge, Modal, PageHeader } from '../components/ui';
 import SendDrawer from '../components/SendDrawer';
 import { Badge, Button, SearchInput, Toggle } from '../design-system';
 
 export default function Library() {
-  const { route, student } = useApp();
+  const { route, student, homeworks } = useApp();
   const sid = route.query.student;
   const s = student(sid);
   const [q, setQ] = useState(route.query.q ?? '');
@@ -69,6 +69,16 @@ export default function Library() {
                 </div>
                 <div className="strong" style={{ fontSize: 15 }}>{l.title}</div>
                 <div className="muted small">{l.minutes} min · Flexge content</div>
+                {(() => {
+                  if (s) {
+                    const prev = alreadySent(homeworks, 'flexge', l.id, s.id);
+                    if (!prev) return null;
+                    const st = studentStatus(prev, s.id);
+                    return <Badge tone={st === 'done' ? 'success' : 'warning'} startIcon={<Icon name="check" />}>Sent to {s.name.split(' ')[0]} {sentAgo(prev.sentDaysAgo)} · {st === 'done' ? 'done' : st === 'late' ? 'overdue' : 'pending'}</Badge>;
+                  }
+                  const who = Array.from(new Set(homeworks.filter((h) => h.kind === 'flexge' && h.refId === l.id).flatMap((h) => h.studentIds)));
+                  return who.length ? <span className="hint row" style={{ gap: 4 }}><Icon name="check" size={13} /> Already sent to {who.length === 1 ? student(who[0])!.name.split(' ')[0] : `${who.length} students`}</span> : null;
+                })()}
                 <div className="row" style={{ marginTop: 'auto' }}>
                   <Button variant="outline" size="small" onClick={() => setPrev(l)}><Icon name="eye" size={14} /> Preview</Button>
                   <Button variant="primary" size="small" onClick={() => setSend(l)}><Icon name="send" size={14} /> Send as homework</Button>

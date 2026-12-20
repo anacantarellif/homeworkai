@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
-import { addDays, fmt, offsetFromIso, toIso, useApp } from '../store';
+import { addDays, fmt, go, offsetFromIso, studentStatus, toIso, useApp } from '../store';
+import type { Homework } from '../data';
 import { Avatar, Drawer, Icon } from './ui';
 import { Badge, Button, Checkbox, FormField, IconButton, Input, MultiSelect, Textarea, Toggle } from '../design-system';
 import type { Attachment } from '../data';
@@ -21,7 +22,7 @@ type Props = {
 };
 
 export default function SendDrawer({ kind, refId, title, presetStudents = [], presetGroup, publishing, presetDue, origin, onClose, onSent }: Props) {
-  const { students, groups, student, group, sendHomework, balance, track } = useApp();
+  const { students, groups, student, group, sendHomework, balance, track, homeworks } = useApp();
   const [sel, setSel] = useState<string[]>(presetStudents);
   const [grp, setGrp] = useState<string | undefined>(presetGroup);
   const [due, setDue] = useState(toIso(addDays(presetDue != null && presetDue >= 0 ? presetDue : 7)));
@@ -56,6 +57,22 @@ export default function SendDrawer({ kind, refId, title, presetStudents = [], pr
   };
 
   const recipients = Array.from(new Set([...(grp ? group(grp)!.studentIds : []), ...sel]));
+
+  // Was this same content already assigned to anyone selected?
+  const prior = kind === 'own' ? [] : homeworks.filter((h) => h.kind === kind && h.refId === refId);
+  const repeats = recipients
+    .map((sid) => {
+      const h = prior.filter((x) => x.studentIds.includes(sid)).sort((a, b) => a.sentDaysAgo - b.sentDaysAgo)[0];
+      return h ? { sid, h, st: studentStatus(h, sid) } : null;
+    })
+    .filter(Boolean) as { sid: string; h: Homework; st: 'pending' | 'late' | 'done' }[];
+  const groupRepeat = grp ? prior.find((h) => h.groupId === grp) : undefined;
+  const dropRepeats = () => {
+    const keep = recipients.filter((id) => !repeats.some((r) => r.sid === id));
+    setGrp(undefined);
+    setSel(keep);
+    setErr('');
+  };
 
   const label = grp ? group(grp)!.name + (sel.length ? ` + ${sel.length}` : '') : sel.map((id) => student(id)!.name.split(' ')[0]).join(', ');
 
@@ -106,6 +123,39 @@ export default function SendDrawer({ kind, refId, title, presetStudents = [], pr
           <div className="row" style={{ gap: 4 }}>
             {recipients.map((id) => <Avatar key={id} name={student(id)!.name} color={student(id)!.color} size={24} />)}
             <span className="hint">{recipients.length} student{recipients.length > 1 ? 's' : ''} will get this homework</span>
+          </div>
+        )}
+        {repeats.length > 0 && (
+          <div className="repeat" role="status">
+            <div className="row strong" style={{ gap: 6, flexWrap: 'nowrap', alignItems: 'flex-start' }}>
+              <Icon name="alert" size={16} />
+              <span>
+                {repeats.length === recipients.length
+                  ? recipients.length === 1 ? `${student(repeats[0].sid)!.name.split(' ')[0]} already got this homework` : 'Everyone selected already got this homework'
+                  : `${repeats.length} of ${recipients.length} students already got this homework`}
+                {groupRepeat ? ` — it was sent to ${group(grp!)!.name} ${groupRepeat.sentDaysAgo === 0 ? 'today' : `${groupRepeat.sentDaysAgo} days ago`}` : ''}
+              </span>
+            </div>
+            <ul className="repeat-list">
+              {repeats.map(({ sid, h, st }) => (
+                <li key={sid}>
+                  <Avatar name={student(sid)!.name} color={student(sid)!.color} size={22} />
+                  <span className="grow small"><b>{student(sid)!.name}</b> · sent {h.sentDaysAgo === 0 ? 'today' : h.sentDaysAgo === 1 ? 'yesterday' : `${h.sentDaysAgo} days ago`}</span>
+                  {st === 'done' ? <Badge tone="success">Done{h.scores[sid] != null ? ` · ${h.scores[sid]}%` : ''}</Badge>
+                    : st === 'late' ? <Badge tone="danger">Overdue</Badge>
+                    : <Badge tone="warning">Pending · due {h.dueInDays === 0 ? 'today' : `in ${h.dueInDays}d`}</Badge>}
+                  <button className="link-btn small" onClick={() => go(`/homework?open=${h.id}`)}>Open</button>
+                </li>
+              ))}
+            </ul>
+            <div className="row" style={{ gap: 8 }}>
+              {repeats.length < recipients.length && (
+                <Button variant="outline" size="small" onClick={dropRepeats}>Send only to the other {recipients.length - repeats.length}</Button>
+              )}
+              <span className="hint grow">
+                {repeats.some((r) => r.st === 'done') ? 'Sending again works as a review — the student does it from scratch.' : 'They’ll get a second copy with its own due date.'}
+              </span>
+            </div>
           </div>
         )}
       </div>

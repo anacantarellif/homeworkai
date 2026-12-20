@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { LibraryItem, Level, matchLibrary } from '../data';
-import { go } from '../store';
+import { alreadySent, go, sentAgo, studentStatus, useApp } from '../store';
 import { Icon, LevelBadge } from './ui';
 import SendDrawer from './SendDrawer';
 import { Badge, Button } from '../design-system';
@@ -21,6 +21,7 @@ export default function LibrarySuggest({
 }) {
   const matches = matchLibrary(need, compact ? 1 : 2);
   const [send, setSend] = useState<LibraryItem | null>(null);
+  const { homeworks } = useApp();
   return (
     <div className="lib-suggest">
       {matches.length > 0 ? (
@@ -33,6 +34,12 @@ export default function LibrarySuggest({
                 <span className="row" style={{ gap: 6 }}>
                   <LevelBadge level={item.level} />
                   <span className="hint">{item.skill} · {item.minutes} min · {reason}</span>
+                  {(() => {
+                    const prev = studentId ? alreadySent(homeworks, 'flexge', item.id, studentId) : undefined;
+                    if (!prev) return null;
+                    const st = studentStatus(prev, studentId!);
+                    return <Badge tone={st === 'done' ? 'success' : 'warning'} startIcon={<Icon name="check" />}>Sent {sentAgo(prev.sentDaysAgo)} · {st === 'done' ? 'done' : st === 'late' ? 'overdue' : 'pending'}</Badge>;
+                  })()}
                 </span>
               </div>
               <Button variant="outline" size="small" startIcon={<Icon name="send" />} onClick={() => setSend(item)}>Send</Button>
