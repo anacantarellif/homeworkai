@@ -1,15 +1,18 @@
 import { useState } from 'react';
 import { Exercise, LEVELS, PRACTICES, practiceName } from '../data';
 import { go, useApp } from '../store';
-import { Avatar, HowItWorks, Icon, LevelBadge, Modal, PageHeader } from '../components/ui';
+import { Avatar, HowItWorks, Icon, LevelBadge, Modal, PageHeader, SelectBar } from '../components/ui';
 import SendDrawer from '../components/SendDrawer';
-import { Badge, Button, DropdownMenu, IconButton, SearchInput, SegmentedControl, Select, Spinner, Toggle } from '../design-system';
+import { Badge, Button, Checkbox, DropdownMenu, IconButton, SearchInput, SegmentedControl, Select, Spinner, Toggle } from '../design-system';
 
 export default function AiList() {
   const { exercises, student, group, homeworks, seenHowItWorks, setSeenHowItWorks, deleteExercise, duplicateExercise, updateExercise, toast } = useApp();
   const [how, setHow] = useState(false);
   const [send, setSend] = useState<Exercise | null>(null);
   const [del, setDel] = useState<Exercise | null>(null);
+  const [picked, setPicked] = useState<string[]>([]);
+  const [sendMany, setSendMany] = useState(false);
+  const toggle = (id: string) => setPicked((x) => (x.includes(id) ? x.filter((y) => y !== id) : [...x, id]));
   const [tab, setTab] = useState<'all' | 'draft' | 'published'>('all');
 
   // Filters (structure of today's AI-Exercises Studio, simplified)
@@ -87,7 +90,10 @@ export default function AiList() {
               const sentTo = homeworks.filter((h) => h.kind === 'ai' && h.refId === e.id);
               const open = () => go(e.status === 'generating' || e.status === 'failed' ? `/ai/${e.id}/generating` : `/ai/${e.id}`);
               return (
-                <article key={e.id} className={`ai-card lvl-${e.level[0].toLowerCase()}`}>
+                <article key={e.id} className={`ai-card lvl-${e.level[0].toLowerCase()}${picked.includes(e.id) ? ' is-selected' : ''}`}>
+                  {e.status === 'published'
+                    ? <Checkbox aria-label={`Select ${e.title}`} checked={picked.includes(e.id)} onCheckedChange={() => toggle(e.id)} />
+                    : <span style={{ width: 16, flex: 'none' }} title="Publish it first to send it with others" />}
                   <span className="ai-card__level" aria-label={`Level ${e.level}`}>{e.level}</span>
                   <div className="col grow" style={{ gap: 6, minWidth: 0 }}>
                     <div className="row" style={{ gap: 8 }}>
@@ -138,10 +144,14 @@ export default function AiList() {
                 {anyFilter ? <Button variant="outline" size="small" onClick={clear}>Clear filters</Button> : <Button variant="primary" size="small" onClick={() => go('/ai/new')}>Create exercise</Button>}
               </div>
             )}
+            <SelectBar count={picked.length} onClear={() => setPicked([])} onSend={() => setSendMany(true)} />
           </div>
         </div>
       </div>
 
+      {sendMany && (
+        <SendDrawer kind="ai" refId={picked[0]} title="" origin="ai-list" items={picked.map((id) => ({ kind: 'ai' as const, refId: id, title: exercises.find((x) => x.id === id)!.title }))} onClose={() => setSendMany(false)} onSent={(id) => { setSendMany(false); setPicked([]); go(`/homework?sent=${id}`); }} />
+      )}
       {how && <HowItWorks onClose={() => { setHow(false); setSeenHowItWorks(); }} />}
       {send && (
         <SendDrawer kind="ai" origin={send.origin} presetDue={send.dueHint} refId={send.id} title={send.title} presetStudents={send.forStudentId ? [send.forStudentId] : []} presetGroup={send.forGroupId} onClose={() => setSend(null)} onSent={(id) => { updateExercise(send.id, { status: 'published' }); go(`/homework?sent=${id}`); }} />

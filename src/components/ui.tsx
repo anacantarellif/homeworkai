@@ -284,3 +284,15 @@ export function NotificationsBell() {
     </Popover>
   );
 }
+
+/** Bottom bar shown while items are selected, to send them together. */
+export function SelectBar({ count, onClear, onSend, label = 'Send together' }: { count: number; onClear: () => void; onSend: () => void; label?: string }) {
+  if (!count) return null;
+  return (
+    <div className="select-bar" role="region" aria-label="Selection">
+      <span className="grow">{count} selected</span>
+      <Button variant="ghost" size="small" style={{ color: '#fff' }} onClick={onClear}>Clear</Button>
+      <Button variant="outline" size="small" startIcon={<Icon name="send" size={14} />} onClick={onSend}>{label}</Button>
+    </div>
+  );
+}

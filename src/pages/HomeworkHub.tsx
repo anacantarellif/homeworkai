@@ -2,11 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { Homework, LESSONS, MISTAKES } from '../data';
 import { lessonHomeworkLink } from './Lesson';
 import { fmtOffset, go, hwStatus, offsetFromIso, studentStatus, toIso, addDays, useApp, HwStatus } from '../store';
-import { Avatar, Drawer, Icon, Modal, PageHeader, STATUS_TONE } from '../components/ui';
+import { Avatar, Drawer, Icon, Modal, PageHeader, SelectBar, STATUS_TONE } from '../components/ui';
 import SendDrawer, { fmtSize } from '../components/SendDrawer';
 import LibrarySuggest from '../components/LibrarySuggest';
 import type { Attachment } from '../data';
-import { Badge, Button, DropdownMenu, IconButton, Input, LinkButton, SearchInput, Select, Switch, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Tabs, Textarea } from '../design-system';
+import { Badge, Button, Checkbox, DropdownMenu, IconButton, Input, LinkButton, SearchInput, Select, Switch, Tabs, Textarea } from '../design-system';
 
 export function KindBadge({ h, short }: { h: Homework; short?: boolean }) {
   if (h.kind === 'ai') return <Badge tone="accent">✦ {short ? 'AI' : 'AI Exercise'}</Badge>;
@@ -21,7 +21,11 @@ export default function HomeworkHub() {
   const [filter, setFilter] = useState<'all' | HwStatus>((route.query.filter as any) || 'all');
   const [q, setQ] = useState('');
   const [who, setWho] = useState('');
-  const [sort, setSort] = useState<{ key: 'due' | 'sent'; dir: 'ascending' | 'descending' } | null>(null);
+  const [sortKey, setSortKey] = useState<'sent' | 'due'>('sent');
+  const [kindF, setKindF] = useState('');
+  const [picked, setPicked] = useState<string[]>([]);
+  const [sendMany, setSendMany] = useState(false);
+  const toggle = (id: string) => setPicked((x) => (x.includes(id) ? x.filter((y) => y !== id) : [...x, id]));
   const [view, setView] = useState<'homework' | 'student'>(route.query.view === 'student' ? 'student' : 'homework');
   const [open, setOpen] = useState<string | null>(route.query.open ?? null);
   const [ownOpen, setOwnOpen] = useState(route.query.own === '1');
@@ -41,16 +45,13 @@ export default function HomeworkHub() {
     .filter((h) => filter === 'all' || hwStatus(h) === filter)
     .filter((h) => !q || h.title.toLowerCase().includes(q.toLowerCase()))
     .filter((h) => !who || h.studentIds.includes(who))
-    .sort((a, b) => {
-      if (!sort) return 0;
-      const va = sort.key === 'due' ? a.dueInDays : -a.sentDaysAgo;
-      const vb = sort.key === 'due' ? b.dueInDays : -b.sentDaysAgo;
-      return sort.dir === 'ascending' ? va - vb : vb - va;
-    });
-  const sortBy = (key: 'due' | 'sent') =>
-    setSort((cur) => (cur?.key === key ? { key, dir: cur.dir === 'ascending' ? 'descending' : 'ascending' } : { key, dir: 'ascending' }));
-  const dirOf = (key: 'due' | 'sent') => (sort?.key === key ? sort.dir : 'none');
+    .filter((h) => !kindF || h.kind === kindF)
+    .sort((a, b) => (sortKey === 'due' ? a.dueInDays - b.dueInDays : a.sentDaysAgo - b.sentDaysAgo));
+  const anyFilter = !!(q || who || kindF || filter !== 'all');
+  const clearFilters = () => { setQ(''); setWho(''); setKindF(''); setFilter('all'); };
   const justSent = highlight ? homeworks.find((h) => h.id === highlight) : undefined;
+  const batch = justSent?.batchId ? homeworks.filter((h) => h.batchId === justSent.batchId) : justSent ? [justSent] : [];
+  const highlightIds = batch.map((h) => h.id);
 
   const remind = (h: Homework) => {
     const late = h.studentIds.filter((s) => studentStatus(h, s) !== 'done').map((s) => student(s)!.name.split(' ')[0]);
@@ -75,7 +76,7 @@ export default function HomeworkHub() {
           <div className="banner ok" role="status">
             <Icon name="check" />
             <span className="grow">
-              <b>“{justSent.title}”</b> was sent to {justSent.groupId ? group(justSent.groupId)!.name : justSent.studentIds.map((s) => student(s)!.name).join(', ')} · due {fmtOffset(justSent.dueInDays)}. {justSent.notify?.now === false ? 'Students will see it in the app, without a notification.' : 'Students got a notification in the app and by email.'}{justSent.notify?.reminder ? ` A reminder goes out on ${fmtOffset(justSent.dueInDays - 1)} to anyone who hasn’t finished.` : ''}
+              {batch.length > 1 ? <><b>{batch.length} homework</b> were sent together</> : <><b>“{justSent.title}”</b> was sent</>} to {justSent.groupId ? group(justSent.groupId)!.name : justSent.studentIds.map((s) => student(s)!.name).join(', ')} · due {fmtOffset(justSent.dueInDays)}. {justSent.notify?.now === false ? 'Students will see it in the app, without a notification.' : 'Students got a notification in the app and by email.'}{justSent.notify?.reminder ? ` A reminder goes out on ${fmtOffset(justSent.dueInDays - 1)} to anyone who hasn’t finished.` : ''}
             </span>
             <Button variant="outline" size="small" onClick={() => setOpen(justSent.id)}>See details</Button>
           </div>
@@ -94,108 +95,116 @@ export default function HomeworkHub() {
         })}
         <Tabs label="View" value={view} onChange={(v) => setView(v as any)} items={[{ value: 'homework', label: 'By homework' }, { value: 'student', label: 'By student' }]} />
         {view === 'homework' ? (
-          <>
-        <div className="stats" role="group" aria-label="Filter by status">
-          {(['all', 'pending', 'late', 'done'] as const).map((k) => (
-            <button key={k} className={'stat' + (filter === k ? ' on' : '')} aria-pressed={filter === k} onClick={() => setFilter(k)}>
-              <span className="muted small">{k === 'all' ? 'All homework' : STATUS_LABEL[k]}</span>
-              <span className="n" style={{ color: k === 'late' && counts.late ? 'var(--bad)' : k === 'done' ? 'var(--ok)' : 'var(--navy)' }}>{counts[k]}</span>
-            </button>
-          ))}
-        </div>
+        <div className="ai-list-grid">
+          <aside className="ai-filters" aria-label="Filters">
+            <div className="spread"><span className="strong">Filters</span>{anyFilter && <button className="link-btn small" onClick={clearFilters}>Clear</button>}</div>
+            <SearchInput aria-label="Search homework" placeholder="Search by name" value={q} onChange={(e) => setQ(e.target.value)} />
+            <div className="field">
+              <span className="label" id="st-l">Status</span>
+              <div className="col" role="group" aria-labelledby="st-l" style={{ gap: 4 }}>
+                {(['all', 'pending', 'late', 'done'] as const).map((k) => (
+                  <button key={k} className={'filter-opt' + (filter === k ? ' on' : '')} aria-pressed={filter === k} onClick={() => setFilter(k)}>
+                    <span className="grow">{k === 'all' ? 'All' : STATUS_LABEL[k]}</span>
+                    <span className={'filter-count' + (k === 'late' && counts.late ? ' bad' : '')}>{counts[k]}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="field">
+              <label className="label" htmlFor="hw-type">Type</label>
+              <Select id="hw-type" value={kindF} onChange={(e) => setKindF(e.target.value)}>
+                <option value="">All types</option>
+                <option value="ai">AI Exercise</option>
+                <option value="flexge">Flexge content</option>
+                <option value="own">Your material</option>
+              </Select>
+            </div>
+            <div className="field">
+              <label className="label" htmlFor="hw-who">Student</label>
+              <Select id="hw-who" value={who} onChange={(e) => setWho(e.target.value)}>
+                <option value="">All students</option>
+                {students.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+              </Select>
+            </div>
+            <div className="field">
+              <label className="label" htmlFor="hw-sort">Sort by</label>
+              <Select id="hw-sort" value={sortKey} onChange={(e) => setSortKey(e.target.value as any)}>
+                <option value="sent">Most recently sent</option>
+                <option value="due">Due date</option>
+              </Select>
+            </div>
+          </aside>
 
-        <div className="row">
-          <div className="grow" style={{ maxWidth: 380 }}><SearchInput aria-label="Search homework" placeholder="Search by exercise name" value={q} onChange={(e) => setQ(e.target.value)} /></div>
-          <div style={{ width: 220 }}><Select aria-label="Filter by student" value={who} onChange={(e) => setWho(e.target.value)}>
-            <option value="">All students</option>
-            {students.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-          </Select></div>
-        </div>
-
-        <div className="table-wrap">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Homework</TableHead>
-                <TableHead>Sent to</TableHead>
-                <TableHead onSort={() => sortBy('sent')} sortDirection={dirOf('sent')}>Sent</TableHead>
-                <TableHead onSort={() => sortBy('due')} sortDirection={dirOf('due')}>Due</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Avg. score</TableHead>
-                <TableHead><span className="sr-only">Actions</span></TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.map((h) => {
-                const st = hwStatus(h);
-                const done = h.doneBy.length;
-                const scores = Object.values(h.scores);
-                return (
-                  <TableRow key={h.id} style={h.id === highlight ? { outline: '2px solid var(--green-lv)', outlineOffset: -2 } : undefined}>
-                    <TableCell>
-                      <button className="link-btn" style={{ textDecoration: 'none', color: 'var(--ink)', textAlign: 'left' }} onClick={() => setOpen(h.id)}>
-                        <div className="strong">{h.title}</div>
-                      </button>
-                      <div style={{ marginTop: 4 }}>
-                        <KindBadge h={h} />
-                        {(h.attachments?.length ?? 0) > 0 && h.kind !== 'own' && <Badge tone="neutral" startIcon={<Icon name="clip" />} title="Has attached material">{h.attachments!.length}</Badge>}
-                        {h.countsForGoal && <Badge tone="success" title="Counts towards the student’s weekly goal">◎ Goal</Badge>}
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <div className="row" style={{ gap: 6, flexWrap: 'nowrap' }}>
-                        <span className="row" style={{ gap: 0, flexWrap: 'nowrap' }}>
-                          {h.studentIds.slice(0, 3).map((s, i) => <span key={s} style={{ marginLeft: i ? -8 : 0, border: '2px solid var(--ds-surface)', borderRadius: '50%', display: 'inline-flex' }}><Avatar name={student(s)!.name} color={student(s)!.color} size={26} /></span>)}
-                        </span>
-                        <span>{h.groupId ? group(h.groupId)!.name : h.studentIds.map((s) => student(s)!.name).join(', ')}</span>
-                      </div>
-                    </TableCell>
-                    <TableCell className="muted">{fmtOffset(-h.sentDaysAgo)}</TableCell>
-                    <TableCell style={{ color: st === 'late' ? 'var(--bad)' : undefined, fontWeight: st === 'late' ? 600 : 400 }}>{fmtOffset(h.dueInDays)}</TableCell>
-                    <TableCell>
+          <div className="col" style={{ gap: 10 }}>
+            <div className="spread small muted"><span>{rows.length} homework</span><span>Select to send again together</span></div>
+            {rows.map((h) => {
+              const st = hwStatus(h);
+              const done = h.doneBy.length;
+              const scores = Object.values(h.scores);
+              const toReview = Object.values(h.submissions ?? {}).filter((x) => !x.reviewed).length;
+              const selectable = h.kind !== 'own';
+              return (
+                <article key={h.id} className={'ai-card' + (picked.includes(h.id) ? ' is-selected' : '') + (highlightIds.includes(h.id) ? ' is-highlight' : '')}>
+                  {selectable
+                    ? <Checkbox aria-label={`Select ${h.title}`} checked={picked.includes(h.id)} onCheckedChange={() => toggle(h.id)} />
+                    : <span style={{ width: 16, flex: 'none' }} />}
+                  <span className={'ai-card__icon k-' + h.kind} aria-hidden><Icon name={h.kind === 'ai' ? 'spark' : h.kind === 'own' ? 'clip' : 'book'} /></span>
+                  <div className="col grow" style={{ gap: 6, minWidth: 0 }}>
+                    <div className="row" style={{ gap: 8 }}>
+                      <button className="link-btn strong ai-card__title" onClick={() => setOpen(h.id)}>{h.title}</button>
                       <Badge tone={STATUS_TONE[st]}>{STATUS_LABEL[st]}</Badge>
-                      {h.studentIds.length > 1 && <div className="hint" style={{ marginTop: 4 }}>{done}/{h.studentIds.length} done</div>}
-                    </TableCell>
-                    <TableCell>{h.kind === 'own' && Object.values(h.submissions ?? {}).filter((x) => !x.reviewed).length > 0
-                      ? <Badge tone="warning">{Object.values(h.submissions ?? {}).filter((x) => !x.reviewed).length} to review</Badge>
-                      : scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) + '%' : <span className="muted">—</span>}</TableCell>
-                    <TableCell align="right">
-                      <DropdownMenu
-                        label={`Actions for ${h.title}`}
-                        align="end"
-                        trigger={<IconButton variant="ghost" size="small" label={`Actions for ${h.title}`} icon={<Icon name="dots" />} />}
-                        items={[
-                          { id: 'det', label: 'View details and edit', icon: <Icon name="edit" />, onSelect: () => setOpen(h.id) },
-                          ...(h.kind === 'ai' ? [{ id: 'open', label: 'Open exercise', icon: <Icon name="eye" />, onSelect: () => go(`/ai/${h.refId}`) }] : []),
-                          ...(st !== 'done' ? [{ id: 'rem', label: 'Remind students', icon: <Icon name="bell" />, onSelect: () => remind(h) }] : []),
-                          { id: 'sep', separator: true },
-                          { id: 'del', label: 'Delete homework', destructive: true, icon: <Icon name="trash" />, onSelect: () => setDel(h) },
-                        ]}
-                      />
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-              {!rows.length && (
-                <TableRow>
-                  <TableCell colSpan={7} style={{ textAlign: 'center', padding: 40 }}>
-                    <div className="col" style={{ alignItems: 'center' }}>
-                      <div className="strong">No homework here</div>
-                      <div className="muted">Try another filter, or send something new.</div>
-                      <Button variant="outline" onClick={() => go('/ai/new')}><Icon name="spark" /> Create with AI</Button>
+                      {toReview > 0 && <Badge tone="warning">{toReview} to review</Badge>}
                     </div>
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
+                    <div className="small muted">
+                      {h.kind === 'ai' ? 'AI Exercise' : h.kind === 'own' ? 'Your material' : 'Flexge content'} · Sent {fmtOffset(-h.sentDaysAgo).toLowerCase()} · <span style={{ color: st === 'late' ? 'var(--bad)' : undefined, fontWeight: st === 'late' ? 600 : undefined }}>Due {fmtOffset(h.dueInDays).toLowerCase()}</span>
+                      {h.countsForGoal ? ' · Counts for goal' : ''}
+                    </div>
+                    <div className="row small muted" style={{ gap: 10 }}>
+                      <span className="row" style={{ gap: 6 }}>
+                        <span className="row" style={{ gap: 0, flexWrap: 'nowrap' }}>
+                          {h.studentIds.slice(0, 3).map((sid, i) => <span key={sid} style={{ marginLeft: i ? -6 : 0, border: '2px solid var(--ds-surface)', borderRadius: '50%', display: 'inline-flex' }}><Avatar name={student(sid)!.name} color={student(sid)!.color} size={20} /></span>)}
+                        </span>
+                        {h.groupId ? group(h.groupId)!.name : h.studentIds.map((sid) => student(sid)!.name).join(', ')}
+                      </span>
+                      {h.studentIds.length > 1 && <span>{done}/{h.studentIds.length} done</span>}
+                      {scores.length > 0 && <span>Avg. {Math.round(scores.reduce((x, y) => x + y, 0) / scores.length)}%</span>}
+                    </div>
+                  </div>
+                  <div className="row ai-card__actions" style={{ flexWrap: 'nowrap', gap: 6 }}>
+                    <Button variant={toReview ? 'primary' : 'outline'} size="small" onClick={() => setOpen(h.id)}>{toReview ? 'Review' : 'Details'}</Button>
+                    <DropdownMenu
+                      label={`Actions for ${h.title}`}
+                      align="end"
+                      trigger={<IconButton variant="ghost" size="small" label={`Actions for ${h.title}`} icon={<Icon name="dots" />} />}
+                      items={[
+                        { id: 'det', label: 'View details and edit', icon: <Icon name="edit" />, onSelect: () => setOpen(h.id) },
+                        ...(h.kind === 'ai' ? [{ id: 'open', label: 'Open exercise', icon: <Icon name="eye" />, onSelect: () => go(`/ai/${h.refId}`) }] : []),
+                        ...(st !== 'done' ? [{ id: 'rem', label: 'Remind students', icon: <Icon name="bell" />, onSelect: () => remind(h) }] : []),
+                        { id: 'sep', separator: true },
+                        { id: 'del', label: 'Delete homework', destructive: true, icon: <Icon name="trash" />, onSelect: () => setDel(h) },
+                      ]}
+                    />
+                  </div>
+                </article>
+              );
+            })}
+            {!rows.length && (
+              <div className="card pad col" style={{ alignItems: 'center', gap: 8, textAlign: 'center' }}>
+                <span className="muted">{anyFilter ? 'No homework matches these filters.' : 'Nothing sent yet.'}</span>
+                {anyFilter ? <Button variant="outline" size="small" onClick={clearFilters}>Clear filters</Button> : <Button variant="primary" size="small" onClick={() => go('/ai/new')}>Create with AI</Button>}
+              </div>
+            )}
+            <SelectBar count={picked.length} label="Send again together" onClear={() => setPicked([])} onSend={() => setSendMany(true)} />
+          </div>
         </div>
-          </>
         ) : (
           <ByStudent onOpen={setOpen} />
         )}
       </div>
 
+      {sendMany && (
+        <SendDrawer kind="flexge" refId="" title="" origin="homework" items={picked.map((id) => homeworks.find((h) => h.id === id)!).map((h) => ({ kind: h.kind as 'ai' | 'flexge', refId: h.refId, title: h.title }))} onClose={() => setSendMany(false)} onSent={(id) => { setSendMany(false); setPicked([]); go(`/homework?sent=${id}`); }} />
+      )}
       {ownOpen && (
         <SendDrawer
           kind="own" refId="" title="" origin="own-material"

@@ -21,7 +21,7 @@ const issuesOf = (q: Question): string[] => {
 };
 
 export default function Review() {
-  const { route, exercises, exercise, student, group, updateExercise, toast, balance, duplicateExercise, retryGeneration } = useApp();
+  const { route, exercise, student, group, updateExercise, toast, balance, duplicateExercise, retryGeneration } = useApp();
   const [newVersion, setNewVersion] = useState(false);
   const [panel, setPanel] = useState<'preview' | 'prompt'>('preview');
   const e = exercise(route.path[1]);
@@ -156,20 +156,6 @@ export default function Review() {
         )}
 
         <div className="review-grid">
-          <nav className="review-creations" aria-label="My creations">
-            <span className="label">My creations</span>
-            <ul>
-              {exercises.filter((x) => x.status === 'draft' || x.status === 'published').map((x) => (
-                <li key={x.id}>
-                  <a href={`#/ai/${x.id}`} aria-current={x.id === e.id ? 'page' : undefined}>
-                    <span className="strong">{x.title}</span>
-                    <span className="small muted">{x.level} · {x.status === 'published' ? 'Published' : 'Draft'}</span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-            <Button variant="outline" size="small" startIcon={<Icon name="plus" />} onClick={() => go('/ai/new')}>New exercise</Button>
-          </nav>
           <div className="col" style={{ gap: 20, minWidth: 0 }}>
             {formatsInOrder.map((type) => {
               const list = qs.map((q, i) => ({ q, i })).filter((x) => x.q.type === type);
