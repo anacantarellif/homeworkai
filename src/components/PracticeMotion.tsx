@@ -6,6 +6,27 @@ import { Icon } from './ui';
 export default function PracticeMotion({ type, paused }: { type: PracticeType; paused?: boolean }) {
   const cls = 'mo ' + (paused ? 'paused ' : '');
   switch (type) {
+    case 'gapwrite':
+      return (
+        <div className={cls + 'mo-gapw'} aria-hidden="true">
+          <span className="wave" /><span className="wave w2" />
+          <div className="sent">She <span className="typed">goes</span> to work by bus.</div>
+        </div>
+      );
+    case 'speaking':
+      return (
+        <div className={cls + 'mo-speak'} aria-hidden="true">
+          <div className="q">What do you do on weekends?</div>
+          <div className="mic"><span className="ring" /><Icon name="mic" size={16} /></div>
+        </div>
+      );
+    case 'unscramble':
+      return (
+        <div className={cls + 'mo-uns'} aria-hidden="true">
+          <div className="sent"><span className="slot s1">Nurses</span> <span className="slot s2">wear</span> <b>uniforms</b>.</div>
+          <div className="chips"><span className="pill p1">wear</span><span className="pill p2">Nurses</span><span className="pill">sadly</span></div>
+        </div>
+      );
     case 'writing':
       return (
         <div className={cls + 'mo-write'} aria-hidden="true">

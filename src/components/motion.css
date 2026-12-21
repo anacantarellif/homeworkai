@@ -85,3 +85,25 @@
 .mo-write .typing { display: inline-block; overflow: hidden; white-space: nowrap; border-right: 2px solid var(--navy, #1f3a63); animation: mo-type 3.2s steps(32) infinite; max-width: 100%; }
 .mo.paused .typing { animation: none; }
 @keyframes mo-type { 0% { width: 0; } 70%, 100% { width: 100%; } }
+
+.mo-uns { display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.mo-uns .sent { font-size: 12px; display: flex; gap: 4px; align-items: center; }
+.mo-uns .slot { min-width: 40px; padding: 2px 6px; border-bottom: 2px solid var(--line-2, #cbd2dc); border-radius: 4px; color: transparent; background: #eef1f5; animation: mo-uns-fill 3.2s infinite; }
+.mo-uns .slot.s2 { animation-delay: .6s; }
+.mo-uns .chips { display: flex; gap: 4px; }
+.mo-uns .pill { font-size: 11px; padding: 2px 8px; border: 1px solid var(--line, #e2e6ec); border-radius: 6px; background: #fff; }
+.mo-uns .pill.p1, .mo-uns .pill.p2 { animation: mo-uns-chip 3.2s infinite; }
+.mo-uns .pill.p1 { animation-delay: .6s; }
+.mo.paused .slot, .mo.paused .pill { animation: none; }
+@keyframes mo-uns-fill { 0%, 30% { color: transparent; background: #eef1f5; } 45%, 100% { color: var(--ink, #1d2939); background: #d9f5ec; } }
+@keyframes mo-uns-chip { 0%, 30% { opacity: 1; } 45%, 100% { opacity: .25; } }
+
+.mo-gapw { display: flex; flex-direction: column; align-items: center; gap: 8px; position: relative; }
+.mo-gapw .sent { font-size: 12px; }
+.mo-gapw .typed { display: inline-block; min-width: 38px; border-bottom: 2px solid var(--navy-2, #2b4a7a); overflow: hidden; white-space: nowrap; vertical-align: bottom; animation: mo-type 2.6s steps(4) infinite; }
+.mo-speak { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.mo-speak .q { font-size: 12px; font-weight: 600; }
+.mo-speak .mic { position: relative; width: 34px; height: 34px; border-radius: 50%; background: #fde3e1; color: var(--bad, #d92d20); display: inline-flex; align-items: center; justify-content: center; }
+.mo-speak .ring { position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--bad, #d92d20); animation: mo-ring 1.6s ease-out infinite; }
+.mo.paused .ring, .mo.paused .typed { animation: none; }
+@keyframes mo-ring { 0% { transform: scale(1); opacity: .8; } 100% { transform: scale(1.7); opacity: 0; } }

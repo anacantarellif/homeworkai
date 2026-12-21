@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { GRAMMAR_BY_LEVEL, LEVELS, Level, PRACTICES, PracticeType, TEACHING_GOALS, TeachingGoalId, goalName, goalsFromFormats, TOPIC_CATALOG, TOPIC_SUGGESTIONS, TOPICS_BY_LEVEL, VOCAB_POPULAR, VOICES, practiceName } from '../data';
+import { ACCENTS, AGE_GROUPS, GRAMMAR_BY_LEVEL, LEVELS, Level, PRACTICES, PracticeType, TEACHING_GOALS, TeachingGoalId, goalName, goalsFromFormats, TOPIC_CATALOG, TOPIC_SUGGESTIONS, TOPICS_BY_LEVEL, VOCAB_POPULAR, VOICES, practiceName } from '../data';
 import { allVocab, suggestedVocab } from '../generator';
 import SuggestPicker from '../components/SuggestPicker';
 import SendDrawer from '../components/SendDrawer';
@@ -7,7 +7,7 @@ import { LibraryItem, matchLibrary } from '../data';
 import { go, useApp } from '../store';
 import { Avatar, BuyCredits, Icon, LOW_BALANCE, LevelBadge, PageHeader, Stepper, speak } from '../components/ui';
 import PracticeMotion from '../components/PracticeMotion';
-import { Badge, Button, Checkbox, IconButton, Input, SearchInput, SegmentedControl, Switch, Textarea, Toggle } from '../design-system';
+import { Badge, Button, Checkbox, IconButton, Input, SearchInput, SegmentedControl, Select, Switch, Textarea, Toggle } from '../design-system';
 
 const STEPS = ['For whom', 'What to practise', 'Teaching goals'];
 
@@ -43,6 +43,9 @@ export default function Wizard() {
   const [goals, setGoals] = useState<TeachingGoalId[]>(() => like?.teachingGoals ?? goalsFromFormats((q.practice?.split(',') as PracticeType[]) ?? like?.formats ?? []));
   const [counts, setCounts] = useState<Partial<Record<PracticeType, number>>>(like?.counts ?? {});
   const [voice, setVoice] = useState(like?.voice ?? 'us-f');
+  const [ageGroup, setAgeGroup] = useState(like?.ageGroup ?? (pre && pre.age < 13 ? 'Kids' : pre && pre.age < 18 ? 'Teens' : 'Adults'));
+  const voiceObj = VOICES.find((v) => v.id === voice) ?? VOICES[0];
+  const accent = voiceObj.accent;
   const [errors, setErrors] = useState<string[]>([]);
   const [buyOpen, setBuyOpen] = useState(false);
 
@@ -101,7 +104,7 @@ export default function Wizard() {
       topic: source === 'topic' ? topic.trim() : subject + ' ' + text.slice(0, 200),
       grammar, vocab, goal, teachingGoals: goals,
       formats, counts: Object.fromEntries(formats.map((f) => [f, counts[f] ?? 5])),
-      voice, cost, personalized: !!s && personalize, source,
+      voice, ageGroup, cost, personalized: !!s && personalize, source,
       dueHint: q.due ? Number(q.due) : undefined,
       origin,
     });
@@ -372,14 +375,16 @@ export default function Wizard() {
                       <div key={t.id} className={'goal-pick' + (on ? ' on' : '')}>
                         <label className="goal-pick__head">
                           <Checkbox checked={on} onCheckedChange={() => toggleGoal(t.id)} aria-label={t.name} />
-                          <span className="col grow" style={{ gap: 2 }}>
+                          <span className="col grow" style={{ gap: 4 }}>
                             <span className="row" style={{ gap: 8 }}><span className="strong">{t.name}</span><Badge tone="accent">{t.credits} credits</Badge></span>
                             <span className="small muted">{t.desc}</span>
+                            <span className="small"><span className="muted">Formats: </span>{t.formats.map(practiceName).join(' · ')}</span>
                           </span>
+                          {!on && <span className="goal-pick__preview"><PracticeMotion type={t.formats[0]} /></span>}
                         </label>
                         {on && (
                           <div className="goal-pick__formats">
-                            <span className="hint">Formats in this goal <Badge tone="warning">to confirm</Badge></span>
+                            <span className="hint">Formats in this goal {!t.asToday && <Badge tone="warning">to confirm</Badge>}</span>
                             <div className="grid-auto grid-auto-formats">
                               {t.formats.map((f) => {
                                 const p = PRACTICES.find((x) => x.id === f)!;
@@ -411,20 +416,33 @@ export default function Wizard() {
                   })}
                 </div>
 
-                {hasAudio && (
-                  <div className="field">
-                    <span className="label">Voice for the audio</span>
-                    <div className="grid-2">
-                      {VOICES.map((v) => (
-                        <div key={v.id} className={'pick' + (voice === v.id ? ' on' : '')} style={{ flexDirection: 'row', alignItems: 'center', padding: 10 }}>
-                          <IconButton variant="ghost" size="small" label={`Play ${v.label}`} onClick={() => speak('Hi! I will read the sentences in your exercise.', v.lang)}><Icon name="play" /></IconButton>
-                          <button style={{ all: 'unset', cursor: 'pointer', flex: 1 }} aria-pressed={voice === v.id} onClick={() => setVoice(v.id)}>{v.label}</button>
-                          {voice === v.id && <Icon name="check" />}
-                        </div>
-                      ))}
+                <div className="card col" style={{ padding: 14, gap: 12, boxShadow: 'none' }}>
+                  <div className="spread"><span className="strong">Settings</span>{hasAudio && <span className="hint">This exercise has audio — the accent is what the student hears.</span>}</div>
+                  <div className="grid-3" style={{ gap: 12 }}>
+                    <div className="field">
+                      <label htmlFor="wz-accent">Accent</label>
+                      <Select id="wz-accent" value={accent} onChange={(x) => { const a = x.target.value; setVoice(VOICES.find((v) => v.accent === a)!.id); }}>
+                        {ACCENTS.map((a) => <option key={a} value={a}>{a}</option>)}
+                      </Select>
+                    </div>
+                    <div className="field">
+                      <label htmlFor="wz-char">Character (storyteller’s voice)</label>
+                      <div className="row" style={{ gap: 6, flexWrap: 'nowrap' }}>
+                        <Select id="wz-char" value={voice} onChange={(x) => setVoice(x.target.value)}>
+                          {VOICES.filter((v) => v.accent === accent).map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
+                        </Select>
+                        <IconButton variant="outline" label={`Play ${voiceObj.name}’s voice`} onClick={() => speak('Hi! I will read the sentences in your exercise.', voiceObj.lang)}><Icon name="play" /></IconButton>
+                      </div>
+                    </div>
+                    <div className="field">
+                      <label htmlFor="wz-age">Age group</label>
+                      <Select id="wz-age" value={ageGroup} onChange={(x) => setAgeGroup(x.target.value)}>
+                        {AGE_GROUPS.map((a) => <option key={a} value={a}>{a}</option>)}
+                      </Select>
                     </div>
                   </div>
-                )}
+                  <span className="hint">Characters for each accent and the age-group options <Badge tone="warning">to confirm</Badge> — Flexge today shows Brazilian · Will and Adults.</span>
+                </div>
               </section>
             )}
           </div>
@@ -435,6 +453,8 @@ export default function Wizard() {
             <Row k="For">{s ? <span className="row" style={{ gap: 6 }}><Avatar name={s.name} color={s.color} size={20} />{s.name}</span> : g ? g.name : target === 'none' ? 'No one yet' : '—'}</Row>
             <Row k="Level">{level ? <LevelBadge level={level} /> : '—'}</Row>
             <Row k="Purpose">{goal}</Row>
+            <Row k="Accent">{accent} · {voiceObj.name}</Row>
+            <Row k="Age group">{ageGroup}</Row>
             <Row k="Teaching goals">{goals.length ? goals.map(goalName).join(", ") : "—"}</Row>
             <Row k={source === 'topic' ? 'Topic' : 'Source'}>{subject || '—'}</Row>
             {grammar.length > 0 && <Row k="Grammar">{grammar.join(', ')}</Row>}
