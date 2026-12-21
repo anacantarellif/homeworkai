@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useMemo, useRef, useState 
 import {
   CREDIT_PER_FORMAT,
   Exercise,
+  Message,
   GROUPS,
   Group,
   Homework,
@@ -64,6 +65,7 @@ type State = {
   notifyPrefs: NotifyPrefs;
   /** New-teacher scenario (HN2 · HV7): the first generation costs nothing. */
   firstFree: boolean;
+  messages: Message[];
 };
 
 export type Note = { id: string; kind: 'done' | 'late' | 'reminder' | 'sent'; text: string; at: number; read: boolean; to?: string };
@@ -91,13 +93,13 @@ const seed = (): State => {
   };
   const homeworks: Homework[] = [
     { id: 'h1', kind: 'ai', refId: 'e1', title: e1.title, studentIds: ['s2'], sentDaysAgo: 5, dueInDays: 2, doneBy: [], scores: {}, countsForGoal: true, notify: { now: true, reminder: true } },
-    { id: 'h6', kind: 'own', refId: '', title: 'Read and record: my last trip', studentIds: ['s1'], sentDaysAgo: 2, dueInDays: 3, doneBy: [], scores: {}, countsForGoal: true, notify: { now: true, reminder: true }, responseType: 'audio',
+    { id: 'h6', kind: 'own', refId: '', title: 'Read and record: my last trip', studentIds: ['s1'], sentDaysAgo: 2, dueInDays: 3, doneBy: [], scores: {}, countsForGoal: false, notify: { now: true, reminder: true }, responseType: 'audio',
       message: 'Read the article, then send me a 1-minute audio telling me about your last trip. Use at least 3 verbs in the past simple.',
       attachments: [
         { id: 'a1', kind: 'file', name: 'travel-article-A2.pdf', size: 412000 },
         { id: 'a2', kind: 'link', name: 'BBC Learning English — Past simple', url: 'https://www.bbc.co.uk/learningenglish' },
       ] },
-    { id: 'h7', kind: 'own', refId: '', title: 'Write about your weekend', studentIds: ['s2', 's4'], sentDaysAgo: 4, dueInDays: 1, doneBy: ['s4'], scores: {}, countsForGoal: true, notify: { now: true, reminder: true }, responseType: 'text',
+    { id: 'h7', kind: 'own', refId: '', title: 'Write about your weekend', studentIds: ['s2', 's4'], sentDaysAgo: 4, dueInDays: 1, doneBy: ['s4'], scores: {}, countsForGoal: false, notify: { now: true, reminder: true }, responseType: 'text',
       message: 'Write 5–6 sentences about what you did last weekend. Use the past simple and at least two time expressions (on Saturday, later, after that).',
       attachments: [{ id: 'a3', kind: 'file', name: 'weekend-model-text.pdf', size: 188000 }],
       submissions: { s4: { kind: 'text', daysAgo: 1, text: 'On Saturday I have gone to the beach with my sister. After that we eated fish in a small restaurant. Later I watched a film at home. On Sunday I visited my grandparents and we played cards. It was a relaxing weekend.' } } },
@@ -112,14 +114,27 @@ const seed = (): State => {
     { id: 'n2', kind: 'late', text: 'Rafael missed the due date of “Daily routine — present simple”', at: now - 20 * HOUR, read: false, to: '/homework?open=h2' },
     { id: 'n3', kind: 'reminder', text: 'Automatic reminder sent to Mariana for “Ordering food at a restaurant”', at: now - 26 * HOUR, read: true, to: '/homework?open=h1' },
   ];
-  return { exercises: [e3, e2, e1], homeworks, balance: INITIAL_BALANCE, failNext: false, seenHowItWorks: false, events: [], notifications, notifyPrefs: { done: true, late: true, digest: false }, firstFree: false };
+  return { exercises: [e3, e2, e1], homeworks, balance: INITIAL_BALANCE, failNext: false, seenHowItWorks: false, events: [], notifications, notifyPrefs: { done: true, late: true, digest: false }, firstFree: false, messages: seedMessages() };
 };
 
 const KEY = 'homework-ai-prototype-v1';
+const seedMessages = (): Message[] => {
+  const now = Date.now();
+  return [
+    { id: 'm1', studentId: 's4', from: 'teacher', text: 'Hi! I sent you a short writing task for the weekend.', at: now - 4 * 24 * HOUR, read: true },
+    { id: 'm2', studentId: 's4', from: 'student', text: 'Done! I wrote about my trip to the beach.', at: now - 1 * 24 * HOUR, hwId: 'h7', read: false },
+  ];
+};
+
 const load = (): State => {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return { ...seed(), ...JSON.parse(raw) };
+    if (raw) {
+      const st: State = { ...seed(), ...JSON.parse(raw) };
+      // Your own material never counts for the goal / ranking points.
+      st.homeworks = st.homeworks.map((h) => (h.kind === 'own' ? { ...h, countsForGoal: false } : h));
+      return st;
+    }
   } catch {}
   return seed();
 };
@@ -169,7 +184,9 @@ type Ctx = State & {
   setNotifyPrefs: (p: Partial<NotifyPrefs>) => void;
   simulateDone: () => void;
   simulateNewTeacher: () => void;
-  reviewSubmission: (hwId: string, sid: string, feedback: string) => void;
+  reviewSubmission: (hwId: string, sid: string, feedback: string, audioSeconds?: number) => void;
+  sendMessage: (sid: string, text: string) => void;
+  markThreadRead: (sid: string) => void;
 };
 
 const C = createContext<Ctx>(null as any);
@@ -342,12 +359,22 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setState((s) => ({ ...s, balance: 0, firstFree: true }));
         dsToast('You are now a new teacher: 0 credits, first practice free.');
       },
-      reviewSubmission: (hwId, sid, feedback) =>
-        setState((s) => ({
-          ...s,
-          homeworks: s.homeworks.map((h) =>
-            h.id === hwId && h.submissions?.[sid] ? { ...h, submissions: { ...h.submissions, [sid]: { ...h.submissions[sid], feedback, reviewed: true } } } : h),
-        })),
+      reviewSubmission: (hwId, sid, feedback, audioSeconds) =>
+        setState((s) => {
+          const h = s.homeworks.find((x) => x.id === hwId);
+          const msg: Message = { id: 'm' + Date.now().toString(36), studentId: sid, from: 'teacher', auto: true, hwId, at: Date.now(), read: true,
+            text: feedback || '', audioSeconds };
+          return {
+            ...s,
+            homeworks: s.homeworks.map((x) =>
+              x.id === hwId && x.submissions?.[sid] ? { ...x, submissions: { ...x.submissions, [sid]: { ...x.submissions[sid], feedback, feedbackAudio: audioSeconds, reviewed: true } } } : x),
+            messages: h ? [...(s.messages ?? []), msg] : s.messages,
+          };
+        }),
+      sendMessage: (sid, text) =>
+        setState((s) => ({ ...s, messages: [...(s.messages ?? []), { id: 'm' + Date.now().toString(36), studentId: sid, from: 'teacher', text, at: Date.now(), read: true }] })),
+      markThreadRead: (sid) =>
+        setState((s) => ({ ...s, messages: (s.messages ?? []).map((m) => (m.studentId === sid ? { ...m, read: true } : m)) })),
     }),
     [state, route, toasts]
   );

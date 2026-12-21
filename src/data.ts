@@ -125,7 +125,10 @@ export type Homework = {
 
 export type ResponseType = 'none' | 'text' | 'audio' | 'file';
 export const RESPONSE_LABEL: Record<ResponseType, string> = { none: 'Nothing to send', text: 'A written answer', audio: 'An audio recording', file: 'A file' };
-export type Submission = { kind: Exclude<ResponseType, 'none'>; text?: string; name?: string; seconds?: number; daysAgo: number; feedback?: string; reviewed?: boolean };
+export type Submission = { kind: Exclude<ResponseType, 'none'>; text?: string; name?: string; seconds?: number; daysAgo: number; feedback?: string; /** Length of the teacher's audio feedback, in seconds (recording is simulated). */ feedbackAudio?: number; reviewed?: boolean };
+
+/** One message in the teacher ↔ student conversation (Messages). `hwId` links it to a homework. */
+export type Message = { id: string; studentId: string; from: 'teacher' | 'student'; text: string; at: number; hwId?: string; audioSeconds?: number; auto?: boolean; read?: boolean };
 
 export const STUDENTS: Student[] = [
   {
