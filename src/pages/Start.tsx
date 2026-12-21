@@ -56,9 +56,16 @@ const SCENARIOS = [
   {
     tag: 'Discovery',
     title: 'Material próprio do professor',
-    desc: 'Homework com arquivo ou link do professor (clipe), instruções para o aluno e notificações. Também dá pra anexar material num homework da biblioteca ou de IA.',
+    desc: 'Homework com arquivo ou link do professor, instruções e o que o aluno devolve (texto, áudio ou arquivo). O professor vê cada resposta e manda feedback no próprio homework. Dá pra criar uma prática com IA a partir do material.',
     to: '/homework',
-    tasks: ['Mande pro Lucas um PDF seu com instruções de leitura', 'Adicione um link a um homework que já foi enviado'],
+    tasks: ['Mande pro Lucas um PDF seu e peça uma resposta em áudio', 'Leia o texto que a Júlia mandou em “Write about your weekend” e dê feedback', 'Crie uma prática com IA a partir do PDF que você enviou'],
+  },
+  {
+    tag: 'Discovery · HN2',
+    title: 'Professor novo: primeira prática grátis',
+    desc: 'Testa a HV7. O professor começa com 0 créditos e a primeira geração não custa nada. Use “Simular professor novo” nos controles antes de começar.',
+    to: '/ai/new?from=menu',
+    tasks: ['Crie sua primeira prática sem comprar créditos', 'Depois veja o que muda na segunda'],
   },
   {
     tag: 'Discovery',
@@ -91,8 +98,10 @@ const SCENARIOS = [
 ];
 
 export function Guide() {
-  const { setFailNext, failNext, reset, events, balance, spend, toast, simulateDone } = useApp();
-  const LABEL: Record<string, string> = { menu: 'Menu → AI Exercises', homework: 'Homework → Create with AI', library: 'Library (didn’t find / empty search)', student: 'Student → New homework', recommendation: 'Student difficulties', trail: 'Trail completed', mistakes: 'Mistakes in homework', lesson: 'Class summary', planner: 'Planner', like: 'Same settings', getstarted: 'Get Started (use cases)' };
+  const { setFailNext, failNext, reset, events, balance, spend, toast, simulateDone, simulateNewTeacher, exercises } = useApp();
+  const conf = (['as-is', 'small', 'rewrote'] as const).map((c) => ({ c, n: exercises.filter((e) => e.confidence === c).length }));
+  const confTotal = conf.reduce((a, x) => a + x.n, 0);
+  const LABEL: Record<string, string> = { 'own-material': 'Your own material → practice with AI', menu: 'Menu → AI Exercises', homework: 'Homework → Create with AI', library: 'Library (didn’t find / empty search)', student: 'Student → New homework', recommendation: 'Student difficulties', trail: 'Trail completed', mistakes: 'Mistakes in homework', lesson: 'Class summary', planner: 'Planner', like: 'Same settings', getstarted: 'Get Started (use cases)' };
   const froms = Array.from(new Set((events ?? []).map((e) => e.from)));
   const count = (f: string, t: string) => (events ?? []).filter((e) => e.from === f && e.t === t).length;
   return (
@@ -137,6 +146,19 @@ export function Guide() {
           )}
         </section>
         <section className="card pad col" style={{ gap: 10 }}>
+          <h2 className="section-title">Confiança na IA (KPI do 2.4)</h2>
+          <div className="hint">Respostas a “Would you have sent it as the AI wrote it?”, perguntada no Publish &amp; send da primeira publicação.</div>
+          {confTotal === 0 ? (
+            <div className="muted small">Nenhuma resposta ainda. Publique um exercício e responda a pergunta.</div>
+          ) : (
+            <div className="row" style={{ gap: 16 }}>
+              {conf.map(({ c, n }) => (
+                <span key={c} className="small"><b>{n}</b> {c === 'as-is' ? 'como a IA escreveu' : c === 'small' ? 'com pequenas mudanças' : 'mudou muito'} ({Math.round((n / confTotal) * 100)}%)</span>
+              ))}
+            </div>
+          )}
+        </section>
+        <section className="card pad col" style={{ gap: 10 }}>
           <h2 className="section-title">Controles do protótipo</h2>
           <label className="row" style={{ cursor: 'pointer' }}>
             <Switch checked={failNext} onChange={(e) => setFailNext(e.target.checked)} />
@@ -145,6 +167,7 @@ export function Guide() {
           <div className="row">
             <Button variant="outline" size="small" onClick={() => { spend(balance - 3); toast({ text: 'Saldo agora é 3 créditos.' }); }}>Simular saldo baixo (3 créditos)</Button>
             <Button variant="outline" size="small" onClick={simulateDone}>Simular aluno terminando um homework (notificação)</Button>
+            <Button variant="outline" size="small" onClick={simulateNewTeacher}>Simular professor novo (0 créditos, 1ª prática grátis)</Button>
             <Button variant="outline" size="small" onClick={reset}>Resetar dados do protótipo</Button>
           </div>
         </section>

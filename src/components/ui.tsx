@@ -114,7 +114,7 @@ export function BuyCredits({ onClose }: { onClose: () => void }) {
 export const LOW_BALANCE = 10;
 
 export function CreditsPill() {
-  const { balance } = useApp();
+  const { balance, firstFree } = useApp();
   const [how, setHow] = useState(false);
   const [buyOpen, setBuyOpen] = useState(false);
   const [pillOpen, setPillOpen] = useState(false);
@@ -135,6 +135,7 @@ export function CreditsPill() {
         <div className="col">
           <div className="strong">AI credits</div>
           <div className="spread"><span className="muted">Balance</span><span className="strong">{balance.toLocaleString('en-US')}</span></div>
+          {firstFree && <div className="banner ai small"><Icon name="spark" size={14} /> Your first practice is free.</div>}
           <div className="spread"><span className="muted">Each practice format</span><span>1 credit <Badge tone="warning">to confirm</Badge></span></div>
           <div className="spread"><span className="muted">Regenerating 1 question</span><span>Free</span></div>
           <div className="spread"><span className="muted">If generation fails</span><span>Refunded</span></div>

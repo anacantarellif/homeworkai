@@ -1,5 +1,5 @@
 import { MISTAKES } from '../data';
-import LibrarySuggest from '../components/LibrarySuggest';
+import LibrarySuggest, { suggestedIds } from '../components/LibrarySuggest';
 import { KindBadge } from './HomeworkHub';
 import { useState } from 'react';
 import { Student } from '../data';
@@ -61,7 +61,7 @@ export function StudentsList() {
                       <a href={`#/students/${s.id}/homework`} className="row" style={{ gap: 6, textDecoration: 'none' }}>
                         {late > 0 && <Badge tone="danger">{late} late</Badge>}
                         {pending > 0 && <Badge tone="warning">{pending} pending</Badge>}
-                        {!late && !pending && <span className="muted small">All done</span>}
+                        {!late && !pending && <span className="muted small">{hs.length ? 'All done' : 'No homework yet'}</span>}
                       </a>
                     </TableCell>
                     <TableCell className="small">{s.difficulties[0]?.label}</TableCell>
@@ -98,7 +98,17 @@ export function StudentProfile() {
       <div className="page">
         <Tabs label="Student sections" value={tab} onChange={(v) => go(v === 'homework' ? `/students/${s.id}/homework` : `/students/${s.id}`)} items={[{ value: 'overview', label: 'Overview' }, { value: 'homework', label: 'Homework', counter: hs.length }]} />
 
-        {tab === 'overview' ? (
+        {tab === 'overview' ? (() => {
+          // Each block leaves out what an earlier block already suggests, so one lesson isn't offered three times.
+          const trailNeed = s.trail ? { topic: s.trail.name, label: s.trail.name, level: s.level } : undefined;
+          const seen: string[] = trailNeed ? suggestedIds(trailNeed) : [];
+          const diffExclude = s.difficulties.map((d) => {
+            const ex = [...seen];
+            seen.push(...suggestedIds({ grammar: d.grammar, topic: d.topic, label: d.label, level: s.level }, ex));
+            return ex;
+          });
+          const mistakesExclude = [...seen];
+          return (
           <>
             {s.trail && (
               <section className="card pad" style={{ borderColor: 'var(--ds-color-flexge-blue-200)', background: 'var(--ds-primary-soft)' }}>
@@ -120,7 +130,7 @@ export function StudentProfile() {
               <div className="stat" style={{ cursor: 'default' }}><span className="muted small">Last activity</span><span className="n" style={{ fontSize: 20 }}>{s.lastActivityDays === 0 ? 'Today' : `${s.lastActivityDays}d ago`}</span></div>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,2fr) minmax(0,1fr)', gap: 16 }}>
+            <div className="profile-grid">
               <section className="card pad col" style={{ gap: 12 }}>
                 <div className="spread">
                   <h2 className="section-title">Where {first} needs help</h2>
@@ -137,6 +147,7 @@ export function StudentProfile() {
                     </div>
                     <LibrarySuggest
                       need={{ grammar: d.grammar, topic: d.topic, label: d.label, level: s.level }}
+                      exclude={diffExclude[i]}
                       studentId={s.id}
                       origin="recommendation"
                       aiLabel="Create practice with AI"
@@ -150,6 +161,7 @@ export function StudentProfile() {
                 <MistakesList sid={s.id} />
                 {(MISTAKES[s.id] ?? []).length > 0 && (
                   <LibrarySuggest
+                    exclude={mistakesExclude}
                     need={{ grammar: MISTAKES[s.id][0].topic, label: MISTAKES[s.id].map((m) => m.topic).join(' '), level: s.level }}
                     studentId={s.id} origin="mistakes" aiLabel="Practise these mistakes with AI" aiLink={practiceMistakesLink(s.id)}
                   />
@@ -169,7 +181,8 @@ export function StudentProfile() {
               </div>
             </div>
           </>
-        ) : (
+          );
+        })() : (
           <div className="table-wrap">
             <Table>
               <TableHeader><TableRow><TableHead>Homework</TableHead><TableHead>Sent</TableHead><TableHead>Due</TableHead><TableHead>Status</TableHead><TableHead>Score</TableHead></TableRow></TableHeader>

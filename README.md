@@ -46,4 +46,15 @@ Added after reviewing the discovery opportunities:
 - `#/start` Get Started with real use cases; `#/guide` prototype guide with a funnel per entry point (started → generated → sent)
 - Buy credits and low-balance warnings
 
+Added after reviewing the prototype against the discovery (Dec 2026):
+- Own material closes the loop: the teacher picks what the student sends back (nothing, text, audio or a file), sees each answer in the homework details, and sends feedback there; the list flags answers “to review”
+- “Create a practice with AI from this material”: from the send drawer (after sending) or from the homework details, opening the wizard with the file as the source
+- Confidence question in the first Publish & send (“Would you have sent it as the AI wrote it?”), the confidence KPI from the metrics doc, tallied in the guide
+- New-teacher scenario in the guide (0 credits, first practice free) to test HV7 / HN2
+- Instructions written in the exercise editor and in Publish & send are now the same text
+- Student profile no longer suggests the same library lesson in several blocks
+- Students list says “No homework yet” instead of “All done” when nothing was sent
+- Review, wizard and student profile stack their side column below ~1280px, so the question editor stays usable on smaller laptops
+- Library level filter includes C1; search fields show a single clear button
+
 Costs marked **to confirm** still depend on product decisions (P8).

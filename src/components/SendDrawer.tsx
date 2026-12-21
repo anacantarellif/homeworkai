@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { addDays, fmt, go, offsetFromIso, studentStatus, toIso, useApp } from '../store';
-import type { Homework } from '../data';
+import type { Confidence, Homework, ResponseType } from '../data';
+import { CONFIDENCE_LABEL, RESPONSE_LABEL } from '../data';
 import { Avatar, Drawer, Icon } from './ui';
 import { Badge, Button, Checkbox, FormField, IconButton, Input, MultiSelect, Textarea, Toggle } from '../design-system';
 import type { Attachment } from '../data';
@@ -17,17 +18,28 @@ type Props = {
   publishing?: boolean; // AI exercise still a draft
   presetDue?: number;
   origin?: string;
+  /** Instructions already written in the exercise editor: the drawer shows and edits the same text. */
+  presetMessage?: string;
+  onMessageChange?: (v: string) => void;
+  /** Ask the confidence question (KPI 2.4) before the first publish. */
+  askConfidence?: boolean;
+  onConfidence?: (c: Confidence) => void;
   onClose: () => void;
   onSent: (hwId: string | null, recipientsLabel: string, dueLabel: string) => void;
 };
 
-export default function SendDrawer({ kind, refId, title, presetStudents = [], presetGroup, publishing, presetDue, origin, onClose, onSent }: Props) {
+export default function SendDrawer({ kind, refId, title, presetStudents = [], presetGroup, publishing, presetDue, origin, presetMessage, onMessageChange, askConfidence, onConfidence, onClose, onSent }: Props) {
   const { students, groups, student, group, sendHomework, balance, track, homeworks } = useApp();
   const [sel, setSel] = useState<string[]>(presetStudents);
   const [grp, setGrp] = useState<string | undefined>(presetGroup);
   const [due, setDue] = useState(toIso(addDays(presetDue != null && presetDue >= 0 ? presetDue : 7)));
   const [name, setName] = useState(title);
-  const [msg, setMsg] = useState('');
+  const [msg, setMsgRaw] = useState(presetMessage ?? '');
+  const setMsg = (v: string) => { setMsgRaw(v); onMessageChange?.(v); };
+  const synced = onMessageChange != null;
+  const [confidence, setConfidence] = useState<Confidence | undefined>();
+  const [responseType, setResponseType] = useState<ResponseType>('none');
+  const [thenPractice, setThenPractice] = useState(false);
   const [err, setErr] = useState('');
   const [goal, setGoal] = useState(true);
   const [files, setFiles] = useState<Attachment[]>([]);
@@ -56,6 +68,7 @@ export default function SendDrawer({ kind, refId, title, presetStudents = [], pr
     setLink(''); setLinkOpen(false); setErr('');
   };
 
+  const firstFile = files.find((f) => f.kind === 'file');
   const recipients = Array.from(new Set([...(grp ? group(grp)!.studentIds : []), ...sel]));
 
   // Was this same content already assigned to anyone selected?
@@ -81,9 +94,15 @@ export default function SendDrawer({ kind, refId, title, presetStudents = [], pr
     if (offsetFromIso(due) < 0) return setErr('The due date can’t be in the past.');
     if (own && !name.trim()) return setErr('Give this homework a title.');
     if (own && !files.length && !msg.trim()) return setErr('Attach a file or link, or write the instructions.');
-    const id = sendHomework({ kind, refId, title: name.trim() || title, studentIds: recipients, groupId: grp, dueInDays: offsetFromIso(due), message: msg.trim() || undefined, countsForGoal: goal, attachments: files.length ? files : undefined, notify: { now: notifyNow, reminder } });
+    const id = sendHomework({ kind, refId, title: name.trim() || title, studentIds: recipients, groupId: grp, dueInDays: offsetFromIso(due), message: msg.trim() || undefined, countsForGoal: goal, attachments: files.length ? files : undefined, notify: { now: notifyNow, reminder }, responseType: own ? responseType : undefined });
     track('sent', origin ?? 'menu');
+    if (confidence) onConfidence?.(confidence);
     onSent(id, label, fmt(new Date(due + 'T00:00')));
+    if (own && thenPractice && firstFile) {
+      const qp = new URLSearchParams({ source: 'pdf', pdf: firstFile.name, from: 'own-material', title: name.trim() });
+      if (recipients.length === 1) qp.set('student', recipients[0]);
+      setTimeout(() => go(`/ai/new?${qp.toString()}`), 0);
+    }
   };
 
   return (
@@ -183,7 +202,7 @@ export default function SendDrawer({ kind, refId, title, presetStudents = [], pr
         <Textarea id="sd-msg" style={{ minHeight: 90 }} maxLength={1000}
           placeholder={own ? 'E.g. Read the article and send me a 1-minute audio about your last trip.' : 'E.g. Practise this before our class on Thursday!'}
           value={msg} onChange={(e) => { setMsg(e.target.value); setErr(''); }} />
-        <div className="spread hint"><span>Shown at the top of the homework, before the student starts.</span><span>{msg.length}/1000</span></div>
+        <div className="spread hint"><span>{synced ? 'Same text as in the exercise editor — a change here updates it there too.' : 'Shown at the top of the homework, before the student starts.'}</span><span>{msg.length}/1000</span></div>
       </div>
 
       <div className="field">
@@ -216,6 +235,27 @@ export default function SendDrawer({ kind, refId, title, presetStudents = [], pr
         )}
       </div>
 
+      {own && (
+        <div className="field">
+          <span className="label" id="sd-resp-label">What the student sends back</span>
+          <div className="row" role="group" aria-labelledby="sd-resp-label" style={{ gap: 6 }}>
+            {(Object.keys(RESPONSE_LABEL) as ResponseType[]).map((r) => (
+              <Toggle key={r} size="small" roundness="round" pressed={responseType === r} onClick={() => setResponseType(r)}>{RESPONSE_LABEL[r]}</Toggle>
+            ))}
+          </div>
+          <span className="hint">{responseType === 'none' ? 'The student opens the material and marks it as done.' : 'You see each answer in the homework details and can send feedback there.'}</span>
+        </div>
+      )}
+      {own && firstFile && (
+        <label className="card row" style={{ padding: 12, cursor: 'pointer', flexWrap: 'nowrap', alignItems: 'flex-start' }}>
+          <Checkbox checked={thenPractice} onCheckedChange={(v) => setThenPractice(v === true)} />
+          <span className="col" style={{ gap: 2 }}>
+            <span className="strong">After sending, create a practice with AI from “{firstFile.name}”</span>
+            <span className="hint">Opens AI Exercises with this file as the source{recipients.length === 1 ? ` and ${student(recipients[0])!.name.split(' ')[0]} already selected` : ''}. You review it before it goes out.</span>
+          </span>
+        </label>
+      )}
+
       <label className="card row" style={{ padding: 12, cursor: 'pointer', flexWrap: 'nowrap', alignItems: 'flex-start' }}>
         <Checkbox checked={goal} onCheckedChange={(v) => setGoal(v === true)} />
         <span className="col" style={{ gap: 2 }}>
@@ -238,6 +278,17 @@ export default function SendDrawer({ kind, refId, title, presetStudents = [], pr
         <span className="hint">You’ll be notified when each student finishes or misses the due date.</span>
       </fieldset>
 
+      {askConfidence && (
+        <div className="field card" style={{ padding: 12 }}>
+          <span className="label" id="sd-conf-label">Would you have sent it as the AI wrote it? <span className="muted" style={{ fontWeight: 400 }}>(optional)</span></span>
+          <div className="row" role="group" aria-labelledby="sd-conf-label" style={{ gap: 6 }}>
+            {(Object.keys(CONFIDENCE_LABEL) as Confidence[]).map((c) => (
+              <Toggle key={c} size="small" roundness="round" pressed={confidence === c} onClick={() => setConfidence(confidence === c ? undefined : c)}>{CONFIDENCE_LABEL[c]}</Toggle>
+            ))}
+          </div>
+          <span className="hint">One tap. It tells us whether the AI is getting it right the first time.</span>
+        </div>
+      )}
       {kind === 'ai' && (
         <div className="banner info small" style={{ flexWrap: 'nowrap' }}>
           <Icon name="coin" /><span className="grow">Sending is free — credits were only used to generate. Balance: {balance.toLocaleString('en-US')}.</span>

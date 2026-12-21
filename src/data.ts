@@ -82,7 +82,12 @@ export type Exercise = {
   description?: string;
   dueHint?: number;
   origin?: string;
+  /** Answer to “Would you have sent it as the AI wrote it?” — the confidence KPI (2.4). */
+  confidence?: Confidence;
 };
+
+export type Confidence = 'as-is' | 'small' | 'rewrote';
+export const CONFIDENCE_LABEL: Record<Confidence, string> = { 'as-is': 'Yes, as it was', small: 'After small changes', rewrote: 'No, I changed a lot' };
 
 export type LibraryItem = {
   id: string;
@@ -110,7 +115,15 @@ export type Homework = {
   countsForGoal?: boolean;
   attachments?: Attachment[];
   notify?: HomeworkNotify;
+  /** Own material: what the student sends back (none = just read or watch). */
+  responseType?: ResponseType;
+  /** Own material: what each student sent and the teacher's feedback. */
+  submissions?: Record<string, Submission>;
 };
+
+export type ResponseType = 'none' | 'text' | 'audio' | 'file';
+export const RESPONSE_LABEL: Record<ResponseType, string> = { none: 'Nothing to send', text: 'A written answer', audio: 'An audio recording', file: 'A file' };
+export type Submission = { kind: Exclude<ResponseType, 'none'>; text?: string; name?: string; seconds?: number; daysAgo: number; feedback?: string; reviewed?: boolean };
 
 export const STUDENTS: Student[] = [
   {
