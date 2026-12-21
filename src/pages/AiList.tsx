@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Exercise, LEVELS, PRACTICES, practiceName } from '../data';
 import { go, useApp } from '../store';
-import { Avatar, HowItWorks, Icon, LevelBadge, Modal, PageHeader, SelectBar } from '../components/ui';
+import { Avatar, HowItWorks, Icon, LevelBadge, CreditsCard, Modal, PageHeader, PageToolbar, SelectBar } from '../components/ui';
 import SendDrawer from '../components/SendDrawer';
 import { Badge, Button, Checkbox, DropdownMenu, IconButton, SearchInput, SegmentedControl, Select, Spinner, Toggle } from '../design-system';
 
@@ -35,14 +35,9 @@ export default function AiList() {
       <PageHeader
         title="AI Exercises"
         sub="Practices made by AI for your students. You review everything before sending."
-        actions={
-          <>
-            <Button variant="ghost" onClick={() => setHow(true)}><Icon name="info" /> How it works</Button>
-            <Button variant="primary" onClick={() => go('/ai/new')}><Icon name="plus" /> Create exercise</Button>
-          </>
-        }
       />
       <div className="page">
+        <CreditsCard />
         {!seenHowItWorks && (
           <div className="banner ai">
             <Icon name="spark" />
@@ -51,6 +46,11 @@ export default function AiList() {
             <Button variant="ghost" size="small" onClick={setSeenHowItWorks}>Dismiss</Button>
           </div>
         )}
+
+        <PageToolbar left={<span className="small muted">{filtered.length} exercise{filtered.length === 1 ? '' : 's'}</span>}>
+          <Button variant="ghost" onClick={() => setHow(true)}><Icon name="info" /> How it works</Button>
+          <Button variant="primary" onClick={() => go('/ai/new')}><Icon name="plus" /> Create exercise</Button>
+        </PageToolbar>
 
         <div className="ai-list-grid">
           <aside className="ai-filters" aria-label="Filters">
@@ -83,7 +83,6 @@ export default function AiList() {
           </aside>
 
           <div className="col" style={{ gap: 10 }}>
-            <div className="spread small muted"><span>{filtered.length} exercise{filtered.length === 1 ? '' : 's'}</span></div>
             {filtered.map((e) => {
               const s = student(e.forStudentId);
               const g = group(e.forGroupId);

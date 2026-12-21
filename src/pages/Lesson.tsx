@@ -1,6 +1,6 @@
 import { LESSONS, Lesson } from '../data';
 import { fmtOffset, go, useApp } from '../store';
-import { Avatar, Icon, PageHeader } from '../components/ui';
+import { Avatar, Icon, PageHeader, PageToolbar } from '../components/ui';
 import { Badge, Button } from '../design-system';
 
 export function lessonHomeworkLink(l: Lesson) {
@@ -43,9 +43,11 @@ export default function LessonSummary() {
         crumbs={[{ label: 'Students', to: '/students' }, { label: s.name, to: `/students/${s.id}` }, { label: 'Class summary' }]}
         title={l.title}
         sub={<span className="row" style={{ gap: 6 }}><Avatar name={s.name} color={s.color} size={20} /> Class with {s.name} · {l.daysAgo === 0 ? 'today' : fmtOffset(-l.daysAgo)} · {l.minutes} min</span>}
-        actions={<Button variant="accent" onClick={() => go(lessonHomeworkLink(l))}><Icon name="spark" /> Create homework from this class</Button>}
       />
       <div className="page page-narrow">
+        <PageToolbar>
+          <Button variant="accent" onClick={() => go(lessonHomeworkLink(l))}><Icon name="spark" /> Create homework from this class</Button>
+        </PageToolbar>
         {sentAfter.length === 0 && (
           <div className="banner ai">
             <Icon name="spark" />

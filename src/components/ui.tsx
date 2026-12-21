@@ -85,7 +85,6 @@ export function PageHeader({ title, crumbs, actions, sub }: { title: React.React
       <div className="row">
         {actions}
         <NotificationsBell />
-        <CreditsPill />
       </div>
     </header>
   );
@@ -294,5 +293,77 @@ export function SelectBar({ count, onClear, onSend, label = 'Send together' }: {
       <Button variant="ghost" size="small" style={{ color: '#fff' }} onClick={onClear}>Clear</Button>
       <Button variant="outline" size="small" startIcon={<Icon name="send" size={14} />} onClick={onSend}>{label}</Button>
     </div>
+  );
+}
+
+/** Row inside the page (not in the header) with the page's own actions — same place as in the Flexge dashboard. */
+export function PageToolbar({ left, children }: { left?: React.ReactNode; children?: React.ReactNode }) {
+  return (
+    <div className="page-toolbar">
+      <div className="row grow" style={{ gap: 8, minWidth: 0 }}>{left}</div>
+      <div className="row" style={{ gap: 8 }}>{children}</div>
+    </div>
+  );
+}
+
+/** Free monthly allowance that comes with the plan (Skills Test today). Simulated. */
+export const MONTHLY_FREE = 115;
+export const RESETS_ON = 'Dec 24, 2026';
+
+/**
+ * AI credits card, same shape as the Skills Test credits card.
+ * Hypothesis (P9, to validate): Skills Test AI credits and AI Exercises credits are one balance.
+ * Monthly credits are used first, then purchased ones.
+ */
+export function CreditsCard() {
+  const { balance, firstFree } = useApp();
+  const [buyOpen, setBuyOpen] = useState(false);
+  const [how, setHow] = useState(false);
+  const monthly = Math.min(balance, MONTHLY_FREE);
+  const purchased = Math.max(0, balance - MONTHLY_FREE);
+  const low = balance < LOW_BALANCE;
+  return (
+    <section className="credits-card" aria-label="AI credits">
+      <div className="credits-card__head">
+        <span className="strong">AI credits</span>
+        <span className="muted small">One balance for AI Exercises and Skills Test</span>
+        <Badge tone="warning">to validate · P9</Badge>
+      </div>
+      <div className="credits-card__cols">
+        <div className="credits-card__col">
+          <span className="small muted">Free monthly credits</span>
+          <div className="spread"><span className="strong">{monthly} / {MONTHLY_FREE}</span><span className="small muted">Resets on {RESETS_ON}</span></div>
+          <div className="credits-bar"><span style={{ width: `${(monthly / MONTHLY_FREE) * 100}%` }} /></div>
+        </div>
+        <div className="credits-card__col">
+          <span className="small muted">Purchased credits</span>
+          <div className="spread"><span className="strong">{purchased}</span><span className="small muted">Used after the monthly ones</span></div>
+          <div className="credits-bar purchased"><span style={{ width: purchased ? '100%' : '0%' }} /></div>
+        </div>
+        <div className="credits-card__actions">
+          <Popover
+            label="How credits work"
+            align="end"
+            trigger={<Button variant="ghost" size="small" endIcon={<Icon name="down" />}>View details</Button>}
+          >
+            <div className="col" style={{ gap: 8, maxWidth: 300 }}>
+              <div className="strong">How credits work</div>
+              <div className="spread small"><span className="muted">AI Exercise · each format</span><span>1 credit <Badge tone="warning">to confirm</Badge></span></div>
+              <div className="spread small"><span className="muted">Skills Test · each test session</span><span>As today</span></div>
+              <div className="spread small"><span className="muted">Regenerating 1 question</span><span>Free</span></div>
+              <div className="spread small"><span className="muted">If generation fails</span><span>Refunded</span></div>
+              {firstFree && <div className="banner ai small"><Icon name="spark" size={14} /> Your first practice is free.</div>}
+              <Separator />
+              <span className="hint">Today these are two separate balances. Sharing them is a hypothesis still to be checked with product and tech (P9).</span>
+              <Button variant="outline" size="small" onClick={() => setHow(true)}>How AI Exercises work</Button>
+            </div>
+          </Popover>
+          <Button variant={low ? 'primary' : 'outline'} size="small" startIcon={<Icon name="coin" size={14} />} onClick={() => setBuyOpen(true)}>Buy credits</Button>
+        </div>
+      </div>
+      {low && <div className="banner warn small" style={{ marginTop: 12 }}><Icon name="alert" size={16} /> Low balance — enough for {balance} format{balance === 1 ? '' : 's'}.</div>}
+      {how && <HowItWorks onClose={() => setHow(false)} />}
+      {buyOpen && <BuyCredits onClose={() => setBuyOpen(false)} />}
+    </section>
   );
 }
