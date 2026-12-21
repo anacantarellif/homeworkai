@@ -77,19 +77,19 @@ const seed = (): State => {
     id: 'e1', title: 'Ordering food at a restaurant', status: 'published', createdDaysAgo: 6,
     forStudentId: 's2', level: 'B1', topic: 'Food and restaurants', grammar: [], vocab: ['menu', 'starter', 'bill', 'tip'],
     goal: 'Practise', formats: ['vocab', 'gap'], counts: { vocab: 4, gap: 4 }, voice: 'us-f',
-    questions: generate(['vocab', 'gap'], { vocab: 4, gap: 4 }, 'food'), cost: 2, source: 'topic', personalized: true,
+    questions: generate(['vocab', 'gap'], { vocab: 4, gap: 4 }, 'food'), cost: 6, teachingGoals: ['vocabulary', 'grammar'], source: 'topic', personalized: true,
   };
   const e2: Exercise = {
     id: 'e2', title: 'Daily routine — present simple', status: 'published', createdDaysAgo: 9,
     forStudentId: 's5', level: 'A2', topic: 'Daily routine', grammar: ['Present simple'], vocab: ['commute', 'usually'],
     goal: 'Practise', formats: ['gap', 'dictation'], counts: { gap: 5, dictation: 3 }, voice: 'gb-f',
-    questions: generate(['gap', 'dictation'], { gap: 5, dictation: 3 }, 'routine'), cost: 2, source: 'topic',
+    questions: generate(['gap', 'dictation'], { gap: 5, dictation: 3 }, 'routine'), cost: 6, teachingGoals: ['grammar', 'listening'], source: 'topic',
   };
   const e3: Exercise = {
     id: 'e3', title: 'Job interview — past simple', status: 'draft', createdDaysAgo: 1,
     forStudentId: 's1', level: 'A2', topic: 'Job interview', grammar: ['Past simple (irregular verbs)'], vocab: ['interview', 'salary', 'skill'],
     goal: 'Practise', formats: ['gap', 'mc'], counts: { gap: 5, mc: 3 }, voice: 'us-m',
-    questions: generate(['gap', 'mc'], { gap: 5, mc: 3 }, 'job'), cost: 2, source: 'topic', personalized: true,
+    questions: generate(['gap', 'mc'], { gap: 5, mc: 3 }, 'job'), cost: 2, teachingGoals: ['grammar'], source: 'topic', personalized: true,
   };
   const homeworks: Homework[] = [
     { id: 'h1', kind: 'ai', refId: 'e1', title: e1.title, studentIds: ['s2'], sentDaysAgo: 5, dueInDays: 2, doneBy: [], scores: {}, countsForGoal: true, notify: { now: true, reminder: true } },

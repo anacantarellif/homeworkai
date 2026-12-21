@@ -1,15 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
-import { GRAMMAR_BY_LEVEL, LEVELS, Level, PRACTICES, PracticeType, TOPIC_CATALOG, TOPIC_SUGGESTIONS, TOPICS_BY_LEVEL, VOCAB_POPULAR, VOICES, practiceName } from '../data';
+import { GRAMMAR_BY_LEVEL, LEVELS, Level, PRACTICES, PracticeType, TEACHING_GOALS, TeachingGoalId, goalName, goalsFromFormats, TOPIC_CATALOG, TOPIC_SUGGESTIONS, TOPICS_BY_LEVEL, VOCAB_POPULAR, VOICES, practiceName } from '../data';
 import { allVocab, suggestedVocab } from '../generator';
 import SuggestPicker from '../components/SuggestPicker';
 import SendDrawer from '../components/SendDrawer';
 import { LibraryItem, matchLibrary } from '../data';
-import { costFor, go, useApp } from '../store';
+import { go, useApp } from '../store';
 import { Avatar, BuyCredits, Icon, LOW_BALANCE, LevelBadge, PageHeader, Stepper, speak } from '../components/ui';
 import PracticeMotion from '../components/PracticeMotion';
-import { Badge, Button, IconButton, Input, SearchInput, SegmentedControl, Switch, Textarea, Toggle } from '../design-system';
+import { Badge, Button, Checkbox, IconButton, Input, SearchInput, SegmentedControl, Switch, Textarea, Toggle } from '../design-system';
 
-const STEPS = ['For whom', 'What to practise', 'Formats'];
+const STEPS = ['For whom', 'What to practise', 'Teaching goals'];
 
 export default function Wizard() {
   const { route, students, groups, student, group, exercise, balance, startGeneration, track, firstFree } = useApp();
@@ -40,6 +40,7 @@ export default function Wizard() {
   const [libSend, setLibSend] = useState<LibraryItem | null>(null);
   const [libHidden, setLibHidden] = useState('');
   const [formats, setFormats] = useState<PracticeType[]>((q.practice?.split(',') as PracticeType[]) ?? like?.formats ?? []);
+  const [goals, setGoals] = useState<TeachingGoalId[]>(() => like?.teachingGoals ?? goalsFromFormats((q.practice?.split(',') as PracticeType[]) ?? like?.formats ?? []));
   const [counts, setCounts] = useState<Partial<Record<PracticeType, number>>>(like?.counts ?? {});
   const [voice, setVoice] = useState(like?.voice ?? 'us-f');
   const [errors, setErrors] = useState<string[]>([]);
@@ -54,7 +55,8 @@ export default function Wizard() {
 
   const vocabSuggestions = useMemo(() => suggestedVocab(topic, source === 'text' ? text : pdf), [topic, text, pdf, source]);
   const subject = source === 'topic' ? topic.trim() : source === 'text' ? 'Your text' : pdf ? pdf.replace(/\.pdf$/i, '') : '';
-  const listCost = costFor(formats);
+  // Credits are per teaching goal, as in Flexge today.
+  const listCost = goals.reduce((a, id) => a + (TEACHING_GOALS.find((t) => t.id === id)?.credits ?? 0), 0);
   // New-teacher scenario (HV7): the first practice costs nothing.
   const cost = firstFree ? 0 : listCost;
   const totalQ = formats.reduce((a, f) => a + (counts[f] ?? 5), 0);
@@ -74,7 +76,8 @@ export default function Wizard() {
       if (source === 'text' && text.trim().length < 40) e.push('Paste a text with at least 40 characters.');
       if (source === 'pdf' && !pdf) e.push('Upload a PDF.');
     }
-    if (i === 2 && !formats.length) e.push('Choose at least one format.');
+    if (i === 2 && !goals.length) e.push('Choose at least one teaching goal.');
+    if (i === 2) goals.forEach((id) => { const t = TEACHING_GOALS.find((x) => x.id === id)!; if (!t.formats.some((f) => formats.includes(f))) e.push(`Pick at least one format for ${t.name}.`); });
     return e;
   };
   const goStep = (i: number) => {
@@ -96,7 +99,7 @@ export default function Wizard() {
       forGroupId: target === 'group' ? gid : undefined,
       level: level as Level,
       topic: source === 'topic' ? topic.trim() : subject + ' ' + text.slice(0, 200),
-      grammar, vocab, goal,
+      grammar, vocab, goal, teachingGoals: goals,
       formats, counts: Object.fromEntries(formats.map((f) => [f, counts[f] ?? 5])),
       voice, cost, personalized: !!s && personalize, source,
       dueHint: q.due ? Number(q.due) : undefined,
@@ -107,6 +110,19 @@ export default function Wizard() {
   };
 
   const toggle = <T,>(arr: T[], v: T) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
+  const toggleGoal = (id: TeachingGoalId) => {
+    const t = TEACHING_GOALS.find((x) => x.id === id)!;
+    if (goals.includes(id)) {
+      const rest = goals.filter((x) => x !== id);
+      const keep = new Set(rest.flatMap((r) => TEACHING_GOALS.find((x) => x.id === r)!.formats));
+      setGoals(rest);
+      setFormats((f) => f.filter((x) => !t.formats.includes(x) || keep.has(x)));
+    } else {
+      setGoals([...goals, id]);
+      setFormats((f) => Array.from(new Set([...f, ...t.formats])));
+    }
+    setErrors([]);
+  };
   const fromLabel = q.from === 'recommendation' ? `Pre-filled from ${pre?.name.split(' ')[0]}’s difficulties` : q.from === 'trail' ? `Pre-filled to review the trail ${pre?.name.split(' ')[0]} just completed` : q.from === 'library' ? 'Pre-filled from your library search' : q.from === 'planner' ? `Pre-filled from your next class with ${pre?.name.split(' ')[0]} — due on the day of the class` : q.from === 'lesson' ? `Pre-filled from your class with ${pre?.name.split(' ')[0]}` : q.from === 'mistakes' ? `Pre-filled from ${pre?.name.split(' ')[0]}’s mistakes in homework` : q.from === 'own-material' ? `Pre-filled from the material you just sent${q.title ? ` (“${q.title}”)` : ''}` : like ? `Same settings as “${like.title}”` : '';
 
   return (
@@ -236,8 +252,8 @@ export default function Wizard() {
                 </div>
 
                 <div className="field">
-                  <span className="label">Goal of this exercise</span>
-                  <div style={{ alignSelf: 'flex-start' }}><SegmentedControl label="Goal" value={goal} onValueChange={setGoal} items={[{ value: 'Introduce', label: 'Introduce new content' }, { value: 'Practise', label: 'Practise' }, { value: 'Review', label: 'Review' }]} /></div>
+                  <span className="label">Purpose of this exercise</span>
+                  <div style={{ alignSelf: 'flex-start' }}><SegmentedControl label="Purpose" value={goal} onValueChange={setGoal} items={[{ value: 'Introduce', label: 'Introduce new content' }, { value: 'Practise', label: 'Practise' }, { value: 'Review', label: 'Review' }]} /></div>
                 </div>
 
                 <div className="field">
@@ -346,27 +362,48 @@ export default function Wizard() {
             {step === 2 && (
               <section className="card pad col" style={{ gap: 18 }}>
                 <div>
-                  <h2 className="section-title">How should {s ? s.name.split(' ')[0] : 'the student'} practise?</h2>
-                  <div className="hint">Pick one or more formats — they can be mixed in the same exercise. Each format costs 1 credit.</div>
+                  <h2 className="section-title">Select the teaching goals</h2>
+                  <div className="hint">You can pick more than one — they go in the same exercise. Each goal costs what it costs today. <Badge tone="warning">several goals at once · to validate</Badge></div>
                 </div>
-                <div className="grid-auto grid-auto-formats" role="group" aria-label="Practice formats">
-                  {PRACTICES.map((p) => {
-                    const on = formats.includes(p.id);
+                <div className="col" role="group" aria-label="Teaching goals" style={{ gap: 8 }}>
+                  {TEACHING_GOALS.map((t) => {
+                    const on = goals.includes(t.id);
                     return (
-                      <div key={p.id} className={'pick' + (on ? ' on' : '')} style={{ cursor: 'default', padding: 10 }}>
-                        <button onClick={() => { setFormats((f) => toggle(f, p.id)); setErrors([]); }} aria-pressed={on} style={{ all: 'unset', cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 8 }}>
-                          <PracticeMotion type={p.id} />
-                          <span className="spread">
-                            <span className="strong">{p.name}</span>
-                            <span style={{ width: 22, height: 22, borderRadius: 6, border: '2px solid ' + (on ? 'var(--navy)' : 'var(--line-2)'), background: on ? 'var(--navy)' : 'var(--ds-surface)', color: 'var(--ds-surface)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 13 }}>{on ? '✓' : ''}</span>
+                      <div key={t.id} className={'goal-pick' + (on ? ' on' : '')}>
+                        <label className="goal-pick__head">
+                          <Checkbox checked={on} onCheckedChange={() => toggleGoal(t.id)} aria-label={t.name} />
+                          <span className="col grow" style={{ gap: 2 }}>
+                            <span className="row" style={{ gap: 8 }}><span className="strong">{t.name}</span><Badge tone="accent">{t.credits} credits</Badge></span>
+                            <span className="small muted">{t.desc}</span>
                           </span>
-                          <span className="hint" style={{ fontWeight: 600, color: 'var(--navy-2)' }}>{p.skill}</span>
-                          <span className="small muted">{p.desc}</span>
-                        </button>
+                        </label>
                         {on && (
-                          <div className="spread" style={{ borderTop: '1px solid var(--line)', paddingTop: 8 }}>
-                            <span className="small">Questions</span>
-                            <Stepper label={`${p.name} questions`} value={counts[p.id] ?? 5} onChange={(n) => setCounts((c) => ({ ...c, [p.id]: n }))} />
+                          <div className="goal-pick__formats">
+                            <span className="hint">Formats in this goal <Badge tone="warning">to confirm</Badge></span>
+                            <div className="grid-auto grid-auto-formats">
+                              {t.formats.map((f) => {
+                                const p = PRACTICES.find((x) => x.id === f)!;
+                                const fon = formats.includes(f);
+                                return (
+                                  <div key={f} className={'pick' + (fon ? ' on' : '')} style={{ cursor: 'default', padding: 10 }}>
+                                    <button onClick={() => { setFormats((x) => toggle(x, f)); setErrors([]); }} aria-pressed={fon} style={{ all: 'unset', cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 8 }}>
+                                      <PracticeMotion type={f} />
+                                      <span className="spread">
+                                        <span className="strong">{p.name}</span>
+                                        <span style={{ width: 22, height: 22, borderRadius: 6, border: '2px solid ' + (fon ? 'var(--navy)' : 'var(--line-2)'), background: fon ? 'var(--navy)' : 'var(--ds-surface)', color: 'var(--ds-surface)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 13 }}>{fon ? '✓' : ''}</span>
+                                      </span>
+                                      <span className="small muted">{p.desc}</span>
+                                    </button>
+                                    {fon && (
+                                      <div className="spread" style={{ borderTop: '1px solid var(--line)', paddingTop: 8 }}>
+                                        <span className="small">Questions</span>
+                                        <Stepper label={`${p.name} questions`} value={counts[f] ?? 5} onChange={(n) => setCounts((c) => ({ ...c, [f]: n }))} />
+                                      </div>
+                                    )}
+                                  </div>
+                                );
+                              })}
+                            </div>
                           </div>
                         )}
                       </div>
@@ -397,7 +434,8 @@ export default function Wizard() {
             <div className="strong" style={{ color: 'var(--navy)' }}>Summary</div>
             <Row k="For">{s ? <span className="row" style={{ gap: 6 }}><Avatar name={s.name} color={s.color} size={20} />{s.name}</span> : g ? g.name : target === 'none' ? 'No one yet' : '—'}</Row>
             <Row k="Level">{level ? <LevelBadge level={level} /> : '—'}</Row>
-            <Row k="Goal">{goal}</Row>
+            <Row k="Purpose">{goal}</Row>
+            <Row k="Teaching goals">{goals.length ? goals.map(goalName).join(", ") : "—"}</Row>
             <Row k={source === 'topic' ? 'Topic' : 'Source'}>{subject || '—'}</Row>
             {grammar.length > 0 && <Row k="Grammar">{grammar.join(', ')}</Row>}
             {vocab.length > 0 && <Row k="Vocabulary">{vocab.length} words</Row>}
@@ -408,7 +446,7 @@ export default function Wizard() {
             {firstFree ? (
               <div className="banner ai small"><Icon name="spark" size={16} /><span className="grow"><b>Your first practice is free.</b> {listCost > 0 ? `It would cost ${listCost} credit${listCost === 1 ? '' : 's'}.` : ''} Try it before buying credits. <Badge tone="warning">to confirm · HV7</Badge></span></div>
             ) : (
-              <div className="hint">{formats.length} format{formats.length === 1 ? '' : 's'} × 1 credit <Badge tone="warning">to confirm</Badge>. Editing and regenerating single questions is free. If generation fails, credits come back.</div>
+              <div className="hint">{goals.length ? goals.map((id) => `${goalName(id)} ${TEACHING_GOALS.find((t) => t.id === id)!.credits}`).join(" + ") + " credits." : "Pick a teaching goal."} Editing and regenerating single questions is free. If generation fails, credits come back.</div>
             )}
             <div className="spread small"><span className="muted">Balance after</span><span>{(balance - cost).toLocaleString('en-US')}</span></div>
             {cost > balance ? (

@@ -96,7 +96,7 @@ export function BuyCredits({ onClose }: { onClose: () => void }) {
   const [sel, setSel] = useState(200);
   return (
     <Modal title="Buy AI credits" onClose={onClose} width={560} footer={<><span className="hint grow">Prices and packs <Badge tone="warning">to confirm · P8</Badge></span><Button variant="outline" onClick={onClose}>Cancel</Button><Button variant="primary" onClick={() => { buy(sel); toast({ tone: 'ok', text: `${sel} credits added (simulated). Balance: ${(balance + sel).toLocaleString('en-US')}.` }); onClose(); }}>Buy {sel} credits</Button></>}>
-      <div className="muted small">An exercise with 2 formats uses 2 credits. Editing, regenerating single questions and sending are free.</div>
+      <div className="muted small">Each teaching goal has its own cost (Grammar 2, Reading 2, Writing 2, Pronunciation 3, Listening 4, Vocabulary 4). Editing, regenerating single questions and sending are free.</div>
       <div className="grid-3" role="radiogroup" aria-label="Credit pack">
         {packs.map((p) => (
           <button key={p.n} role="radio" aria-checked={sel === p.n} className={'pick' + (sel === p.n ? ' on' : '')} onClick={() => setSel(p.n)} style={{ alignItems: 'center', textAlign: 'center' }}>
@@ -135,7 +135,7 @@ export function CreditsPill() {
           <div className="strong">AI credits</div>
           <div className="spread"><span className="muted">Balance</span><span className="strong">{balance.toLocaleString('en-US')}</span></div>
           {firstFree && <div className="banner ai small"><Icon name="spark" size={14} /> Your first practice is free.</div>}
-          <div className="spread"><span className="muted">Each practice format</span><span>1 credit <Badge tone="warning">to confirm</Badge></span></div>
+          <div className="spread"><span className="muted">Each teaching goal</span><span>2–4 credits</span></div>
           <div className="spread"><span className="muted">Regenerating 1 question</span><span>Free</span></div>
           <div className="spread"><span className="muted">If generation fails</span><span>Refunded</span></div>
           <Separator />
@@ -154,7 +154,7 @@ export function HowItWorks({ onClose }: { onClose: () => void }) {
   const steps = [
     ['user', 'Choose who it’s for', 'Pick a student or group. We use their level, goal and difficulties to personalise it.'],
     ['text', 'Tell us what to practise', 'Any topic, a grammar point or a text you paste.'],
-    ['spark', 'Pick the formats', 'See a preview of each practice type. You pay 1 credit per format.'],
+    ['spark', 'Pick the teaching goals', 'Grammar, reading, listening, pronunciation, writing or vocabulary. Each goal costs 2–4 credits; you see the formats before generating.'],
     ['eye', 'Review as the student', 'Edit, regenerate one question or add your own — for free.'],
     ['send', 'Send as homework', 'Set a due date and follow it in Homework.'],
   ];
@@ -348,7 +348,7 @@ export function CreditsCard() {
           >
             <div className="col" style={{ gap: 8, maxWidth: 300 }}>
               <div className="strong">How credits work</div>
-              <div className="spread small"><span className="muted">AI Exercise · each format</span><span>1 credit <Badge tone="warning">to confirm</Badge></span></div>
+              <div className="spread small"><span className="muted">AI Exercise · each teaching goal</span><span>2–4 credits</span></div>
               <div className="spread small"><span className="muted">Skills Test · each test session</span><span>As today</span></div>
               <div className="spread small"><span className="muted">Regenerating 1 question</span><span>Free</span></div>
               <div className="spread small"><span className="muted">If generation fails</span><span>Refunded</span></div>

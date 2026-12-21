@@ -38,10 +38,11 @@ export default function PhonePreview({ questions, title, description, index, onI
     if (q.type === 'dictation') return norm(typed) === norm(q.answer || q.prompt);
     if (q.type === 'pronunciation') return rec === 'done';
     if (q.type === 'presentation') return true;
+    if (q.type === 'writing') return true;
     return sel === q.answer;
   })();
 
-  const canCheck = q.type === 'presentation' || q.type === 'pronunciation' ? rec === 'done' || q.type === 'presentation' : q.type === 'dictation' ? typed.trim().length > 0 : !!sel;
+  const canCheck = q.type === 'presentation' || q.type === 'pronunciation' ? rec === 'done' || q.type === 'presentation' : q.type === 'dictation' || q.type === 'writing' ? typed.trim().length > 0 : !!sel;
 
   const check = () => {
     if (q.type === 'presentation') { next(); return; }
@@ -107,6 +108,14 @@ export default function PhonePreview({ questions, title, description, index, onI
           </>
         )}
 
+        {q.type === 'writing' && (
+          <>
+            <div className="small muted">Write your answer. Your teacher will correct it.</div>
+            <div style={{ fontSize: 16, fontWeight: 600 }}>{q.prompt}</div>
+            <Textarea placeholder="Write here…" style={{ minHeight: 100 }} value={typed} disabled={checked} onChange={(e) => setTyped(e.target.value)} />
+          </>
+        )}
+
         {q.type === 'pronunciation' && (
           <>
             <div className="small muted">Read the sentence aloud.</div>
@@ -132,7 +141,7 @@ export default function PhonePreview({ questions, title, description, index, onI
 
       {checked && (
         <div className={'banner ' + (isRight ? 'ok' : 'bad')} role="status">
-          <Icon name={isRight ? 'check' : 'x'} /> {isRight ? (q.type === 'pronunciation' ? 'Great pronunciation!' : 'Correct!') : `Not quite. Answer: ${q.answer}`}
+          <Icon name={isRight ? 'check' : 'x'} /> {isRight ? (q.type === 'pronunciation' ? 'Great pronunciation!' : q.type === 'writing' ? 'Sent! Your teacher will correct it.' : 'Correct!') : `Not quite. Answer: ${q.answer}`}
         </div>
       )}
       {checked || q.type === 'presentation' ? (
