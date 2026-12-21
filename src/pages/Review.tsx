@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { PRACTICES, PracticeType, Question, VOICES, practiceName } from '../data';
+import { PRACTICES, PracticeType, Question, TEACHING_GOALS, TeachingGoalId, VOICES, goalName, goalsFromFormats, practiceName } from '../data';
 import { blankQuestion, makeQuestion, bankKey, regenerateOne } from '../generator';
 import { go, useApp } from '../store';
 import { Avatar, Icon, LevelBadge, Modal, PageHeader, Stepper, speak } from '../components/ui';
@@ -209,7 +209,8 @@ export default function Review() {
             ) : (
               <div className="prompt-panel col">
                 <dl>
-                  <dt>Goal</dt><dd>{e.goal || '—'}</dd>
+                  <dt>Teaching goals</dt><dd>{(e.teachingGoals ?? goalsFromFormats(e.formats)).map(goalName).join(', ')}</dd>
+                  <dt>Purpose</dt><dd>{e.goal || '—'}</dd>
                   <dt>{e.source === 'topic' ? 'Topic' : e.source === 'pdf' ? 'From your material' : 'From your text'}</dt><dd>{e.topic || '—'}</dd>
                   {e.vocab.length > 0 && <><dt>Vocabulary</dt><dd className="row" style={{ gap: 4 }}>{e.vocab.map((v) => <Badge key={v}>{v}</Badge>)}</dd></>}
                   {e.grammar.length > 0 && <><dt>Grammar</dt><dd>{e.grammar.join(', ')}</dd></>}
@@ -308,14 +309,15 @@ export default function Review() {
       {addFormat && (
         <AddFormatModal
           existing={formatsInOrder}
+          goals={e.teachingGoals ?? goalsFromFormats(e.formats)}
           balance={balance}
           onClose={() => setAddFormat(false)}
-          onAdd={(t, n) => {
+          onAdd={(t, n, newGoal, paid) => {
             const key = bankKey(e.topic);
             const nqs = Array.from({ length: n }, (_, i) => makeQuestion(t, key, i));
-            updateExercise(e.id, (x) => ({ questions: [...x.questions, ...nqs], formats: [...x.formats, t], counts: { ...x.counts, [t]: n } }));
+            updateExercise(e.id, (x) => ({ questions: [...x.questions, ...nqs], formats: [...x.formats, t], counts: { ...x.counts, [t]: n }, teachingGoals: newGoal ? [...(x.teachingGoals ?? goalsFromFormats(x.formats)), newGoal] : x.teachingGoals }));
             setAddFormat(false);
-            toast({ tone: 'ok', text: `${n} ${practiceName(t)} questions added. 1 credit used.` });
+            toast({ tone: 'ok', text: `${n} ${practiceName(t)} questions added. ${paid ? `${paid} credits used (${goalName(newGoal!)}).` : 'Free — it’s part of a goal you already chose.'}` });
           }}
         />
       )}
@@ -323,11 +325,18 @@ export default function Review() {
   );
 }
 
-function AddFormatModal({ existing, onClose, onAdd, balance }: { existing: PracticeType[]; onClose: () => void; onAdd: (t: PracticeType, n: number) => void; balance: number }) {
+function AddFormatModal({ existing, goals, onClose, onAdd, balance }: { existing: PracticeType[]; goals: TeachingGoalId[]; onClose: () => void; onAdd: (t: PracticeType, n: number, newGoal: TeachingGoalId | undefined, paid: number) => void; balance: number }) {
   const [sel, setSel] = useState<PracticeType | null>(null);
   const [count, setCount] = useState(5);
   const { spend } = useApp();
   const opts = PRACTICES.filter((p) => !existing.includes(p.id));
+  // A format from a goal already in the exercise is free; one from a new goal costs that goal's credits.
+  const priceOf = (t: PracticeType) => {
+    if (TEACHING_GOALS.some((g) => goals.includes(g.id) && g.formats.includes(t))) return { cost: 0, goal: undefined };
+    const g = TEACHING_GOALS.find((x) => x.formats.includes(t))!;
+    return { cost: g.credits, goal: g.id };
+  };
+  const price = sel ? priceOf(sel) : null;
   return (
     <Modal
       title="Add another format"
@@ -335,10 +344,10 @@ function AddFormatModal({ existing, onClose, onAdd, balance }: { existing: Pract
       width={720}
       footer={
         <>
-          <span className="hint grow">1 credit <Badge tone="warning">to confirm</Badge> · balance {balance}</span>
+          <span className="hint grow">{price ? (price.cost ? `${price.cost} credits · adds ${goalName(price.goal!)}` : 'Free · part of a goal you chose') : 'Pick a format'} · balance {balance}</span>
           <Button variant="outline" onClick={onClose}>Cancel</Button>
           <span className="row" style={{ gap: 'var(--ds-space-2)' }}><span className="small">Questions</span><Stepper label="questions" value={count} min={1} max={15} onChange={setCount} /></span>
-          <Button variant="accent" startIcon={<Icon name="spark" />} disabled={!sel} onClick={() => { spend(1); onAdd(sel!, count); }}>Generate {count} · 1 credit</Button>
+          <Button variant="accent" startIcon={<Icon name="spark" />} disabled={!sel || (price?.cost ?? 0) > balance} onClick={() => { const pr = priceOf(sel!); if (pr.cost) spend(pr.cost); onAdd(sel!, count, pr.goal, pr.cost); }}>Generate {count}{price ? (price.cost ? ` · ${price.cost} credits` : ' · free') : ''}</Button>
         </>
       }
     >

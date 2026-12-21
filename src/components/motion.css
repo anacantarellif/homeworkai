@@ -78,3 +78,10 @@
   .mo-gap .fly { opacity: .35; }
   .mo-dict .typed span { width: 100%; }
 }
+
+.mo-write { display: flex; flex-direction: column; gap: 6px; }
+.mo-write .q { font-size: 12px; font-weight: 600; }
+.mo-write .paper { border: 1px solid var(--line, #e2e6ec); border-radius: 6px; padding: 6px 8px; font-size: 11px; background: #fff; min-height: 34px; }
+.mo-write .typing { display: inline-block; overflow: hidden; white-space: nowrap; border-right: 2px solid var(--navy, #1f3a63); animation: mo-type 3.2s steps(32) infinite; max-width: 100%; }
+.mo.paused .typing { animation: none; }
+@keyframes mo-type { 0% { width: 0; } 70%, 100% { width: 100%; } }

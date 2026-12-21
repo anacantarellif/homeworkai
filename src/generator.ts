@@ -348,6 +348,12 @@ export function makeQuestion(type: PracticeType, key: string, index: number): Qu
       const [w, e, ex] = pick(b.presentation);
       return { id: nid(), type, prompt: w, answer: w, extra: e, example: ex };
     }
+    case 'writing': {
+      const w1 = pick(b.vocab)[0];
+      const w2 = b.vocab[(index + 1) % b.vocab.length][0];
+      const lead = pick(['Write 2–3 sentences about your own experience. Use', 'Write a short message to a friend. Use', 'Answer in 2–3 sentences. Use']);
+      return { id: nid(), type, prompt: `${lead} “${w1}” and “${w2}”.`, answer: '' };
+    }
   }
 }
 
@@ -379,6 +385,7 @@ export function blankQuestion(type: PracticeType): Question {
     case 'pronunciation': return { id: nid(), type, prompt: 'Write the sentence the student will read aloud.', answer: '' };
     case 'vocab': return { id: nid(), type, prompt: 'word', answer: 'its meaning', options: ['its meaning', 'wrong meaning 1', 'wrong meaning 2', 'wrong meaning 3'] };
     case 'presentation': return { id: nid(), type, prompt: 'word', answer: 'word', extra: '📝', example: 'An example sentence.' };
+    case 'writing': return { id: nid(), type, prompt: 'Write the task for the student.', answer: '' };
   }
 }
 

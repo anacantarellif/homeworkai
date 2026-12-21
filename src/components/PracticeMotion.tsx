@@ -6,6 +6,13 @@ import { Icon } from './ui';
 export default function PracticeMotion({ type, paused }: { type: PracticeType; paused?: boolean }) {
   const cls = 'mo ' + (paused ? 'paused ' : '');
   switch (type) {
+    case 'writing':
+      return (
+        <div className={cls + 'mo-write'} aria-hidden="true">
+          <div className="q">Write about your weekend.</div>
+          <div className="paper"><span className="typing">On Saturday I went to the beach…</span></div>
+        </div>
+      );
     case 'gap':
       return (
         <div className={cls + 'mo-gap'} aria-hidden="true">

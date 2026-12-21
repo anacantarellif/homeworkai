@@ -7,7 +7,8 @@ export type PracticeType =
   | 'tf'
   | 'vocab'
   | 'presentation'
-  | 'pronunciation';
+  | 'pronunciation'
+  | 'writing';
 
 export const PRACTICES: {
   id: PracticeType;
@@ -23,7 +24,26 @@ export const PRACTICES: {
   { id: 'tf', name: 'True or false', skill: 'Reading', desc: 'The student decides whether a statement is true or false.' },
   { id: 'dictation', name: 'Dictation', skill: 'Listening', desc: 'The student listens to a sentence and types what they hear.', audio: true },
   { id: 'pronunciation', name: 'Pronunciation', skill: 'Speaking', desc: 'The student reads a sentence aloud and gets feedback.', audio: true },
+  { id: 'writing', name: 'Short writing', skill: 'Writing', desc: 'The student writes 2–3 sentences; you correct them.' },
 ];
+
+/**
+ * Teaching goals as they exist in Flexge today, with today's credit cost.
+ * Which formats each goal generates is our reading of the product — to confirm with Product/Tech.
+ */
+export type TeachingGoalId = 'grammar' | 'reading' | 'listening' | 'pronunciation' | 'writing' | 'vocabulary';
+export const TEACHING_GOALS: { id: TeachingGoalId; name: string; credits: number; desc: string; formats: PracticeType[] }[] = [
+  { id: 'grammar', name: 'Grammar and structure', credits: 2, desc: 'Strengthen grammatical accuracy and refine sentence construction with precision and coherence.', formats: ['gap', 'mc'] },
+  { id: 'reading', name: 'Reading comprehension', credits: 2, desc: 'Interpret written texts, identify key concepts, infer meanings and analyse ideas within the text’s structure.', formats: ['tf', 'mc'] },
+  { id: 'listening', name: 'Listening comprehension', credits: 4, desc: 'Understand spoken language across different contexts, recognising nuances and variations.', formats: ['dictation'] },
+  { id: 'pronunciation', name: 'Pronunciation practice', credits: 3, desc: 'Work on the articulation of sounds, with phonetic and prosodic aspects, for clear and natural communication.', formats: ['pronunciation'] },
+  { id: 'writing', name: 'Writing production', credits: 2, desc: 'Structured and accurate writing, with correct spelling, grammar and coherence.', formats: ['writing'] },
+  { id: 'vocabulary', name: 'Vocabulary practice', credits: 4, desc: 'Identify, understand and retain new words, expressions and terms.', formats: ['presentation', 'vocab'] },
+];
+export const goalName = (id: string) => TEACHING_GOALS.find((g) => g.id === id)?.name ?? id;
+/** Goals an old exercise covers, guessed from its formats (first goal that has each format). */
+export const goalsFromFormats = (formats: PracticeType[]): TeachingGoalId[] =>
+  Array.from(new Set(formats.map((f) => TEACHING_GOALS.find((g) => g.formats.includes(f))!.id)));
 
 export const practiceName = (t: PracticeType) => PRACTICES.find((p) => p.id === t)?.name ?? t;
 
@@ -82,6 +102,8 @@ export type Exercise = {
   description?: string;
   dueHint?: number;
   origin?: string;
+  /** Teaching goals chosen in the wizard (credits are per goal). */
+  teachingGoals?: TeachingGoalId[];
   /** Answer to “Would you have sent it as the AI wrote it?” — the confidence KPI (2.4). */
   confidence?: Confidence;
 };
