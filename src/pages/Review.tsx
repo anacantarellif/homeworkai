@@ -15,7 +15,8 @@ const issuesOf = (q: Question): string[] => {
   if (q.type === 'gapwrite' && !q.prompt.includes('___')) out.push('Add ___ where the gap goes.');
   if (q.type === 'gapwrite' && !q.answer.trim()) out.push('Write the missing word.');
   if (q.type === 'unscramble' && q.prompt.trim().split(/\s+/).length < 4) out.push('Write a sentence with at least 4 words.');
-  if (q.options) {
+  if (q.type === 'unscramble' && q.example && q.prompt.trim().toLowerCase().split(/\s+/).includes(q.example.trim().toLowerCase())) out.push('The extra word is already in the sentence — pick one that doesn’t fit.');
+  if (q.options && q.type !== 'unscramble') {
     if (q.options.some((o) => !o.trim())) out.push('An option is empty.');
     if (new Set(q.options.map((o) => o.trim().toLowerCase())).size !== q.options.length) out.push('Two options are the same.');
     if (!q.options.includes(q.answer)) out.push('Mark the correct option.');
