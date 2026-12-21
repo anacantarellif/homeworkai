@@ -312,7 +312,7 @@ export const RESETS_ON = 'Dec 24, 2026';
 
 /**
  * AI credits card, same shape as the Skills Test credits card.
- * Hypothesis (P9, to validate): Skills Test AI credits and AI Exercises credits are one balance.
+ * Hypothesis (HV8, to validate): Skills Test AI credits and AI Exercises credits are one balance.
  * Monthly credits are used first, then purchased ones.
  */
 export function CreditsCard() {
@@ -327,7 +327,7 @@ export function CreditsCard() {
       <div className="credits-card__head">
         <span className="strong">AI credits</span>
         <span className="muted small">One balance for AI Exercises and Skills Test</span>
-        <Badge tone="warning">to validate · P9</Badge>
+        <Badge tone="warning">to validate · HV8</Badge>
       </div>
       <div className="credits-card__cols">
         <div className="credits-card__col">
@@ -354,7 +354,7 @@ export function CreditsCard() {
               <div className="spread small"><span className="muted">If generation fails</span><span>Refunded</span></div>
               {firstFree && <div className="banner ai small"><Icon name="spark" size={14} /> Your first practice is free.</div>}
               <Separator />
-              <span className="hint">Today these are two separate balances. Sharing them is a hypothesis still to be checked with product and tech (P9).</span>
+              <span className="hint">Today these are two separate balances. Sharing them is a hypothesis still to be checked with product and tech (HV8).</span>
               <Button variant="outline" size="small" onClick={() => setHow(true)}>How AI Exercises work</Button>
             </div>
           </Popover>
