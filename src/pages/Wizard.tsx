@@ -9,7 +9,7 @@ import { Avatar, BuyCredits, Icon, LOW_BALANCE, LevelBadge, PageHeader, Stepper,
 import PracticeMotion from '../components/PracticeMotion';
 import { Badge, Button, Checkbox, IconButton, Input, SearchInput, SegmentedControl, Select, Switch, Textarea, Toggle } from '../design-system';
 
-const STEPS = ['For whom', 'What to practise', 'Teaching goals'];
+const STEPS = ['For whom', 'What to practise', 'Formats'];
 
 export default function Wizard() {
   const { route, students, groups, student, group, exercise, balance, startGeneration, track, firstFree } = useApp();
@@ -79,7 +79,8 @@ export default function Wizard() {
       if (source === 'text' && text.trim().length < 40) e.push('Paste a text with at least 40 characters.');
       if (source === 'pdf' && !pdf) e.push('Upload a PDF.');
     }
-    if (i === 2 && !goals.length) e.push('Choose at least one teaching goal.');
+    if (i === 1 && !goals.length) e.push('Choose at least one teaching goal.');
+    if (i === 2 && !formats.length) e.push('Choose at least one format.');
     if (i === 2) goals.forEach((id) => { const t = TEACHING_GOALS.find((x) => x.id === id)!; if (!t.formats.some((f) => formats.includes(f))) e.push(`Pick at least one format for ${t.name}.`); });
     return e;
   };
@@ -113,6 +114,15 @@ export default function Wizard() {
   };
 
   const toggle = <T,>(arr: T[], v: T) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
+  const toggleFormat = (f: PracticeType) => {
+    setErrors([]);
+    if (formats.includes(f)) { setFormats((x) => x.filter((y) => y !== f)); return; }
+    setFormats((x) => [...x, f]);
+    if (!TEACHING_GOALS.some((t) => goals.includes(t.id) && t.formats.includes(f))) {
+      const t = TEACHING_GOALS.find((x) => x.formats.includes(f))!;
+      setGoals((g) => [...g, t.id]);
+    }
+  };
   const toggleGoal = (id: TeachingGoalId) => {
     const t = TEACHING_GOALS.find((x) => x.id === id)!;
     if (goals.includes(id)) {
@@ -260,6 +270,25 @@ export default function Wizard() {
                 </div>
 
                 <div className="field">
+                  <span className="label">Teaching goals</span>
+                  <span className="hint">Pick one or more — the formats come in the next step. Each goal costs what it costs today. <Badge tone="warning">several goals at once · to validate</Badge></span>
+                  <div className="col" role="group" aria-label="Teaching goals" style={{ gap: 6 }}>
+                    {TEACHING_GOALS.map((t) => {
+                      const on = goals.includes(t.id);
+                      return (
+                        <label key={t.id} className={'goal-pick goal-pick__head' + (on ? ' on' : '')}>
+                          <Checkbox checked={on} onCheckedChange={() => toggleGoal(t.id)} aria-label={t.name} />
+                          <span className="col grow" style={{ gap: 2 }}>
+                            <span className="row" style={{ gap: 8 }}><span className="strong">{t.name}</span><Badge tone="accent">{t.credits} credits</Badge></span>
+                            <span className="small muted">{t.desc}</span>
+                          </span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="field">
                   <span className="label">Start from</span>
                   <div style={{ alignSelf: 'flex-start' }}><SegmentedControl label="Start from" value={source} onValueChange={(v) => { setSource(v as any); setErrors([]); }} items={[{ value: 'topic', label: 'A topic' }, { value: 'text', label: 'A text I paste' }, { value: 'pdf', label: 'A PDF' }]} /></div>
                 </div>
@@ -365,56 +394,36 @@ export default function Wizard() {
             {step === 2 && (
               <section className="card pad col" style={{ gap: 18 }}>
                 <div>
-                  <h2 className="section-title">Select the teaching goals</h2>
-                  <div className="hint">You can pick more than one — they go in the same exercise. Each goal costs what it costs today. <Badge tone="warning">several goals at once · to validate</Badge></div>
+                  <h2 className="section-title">How should {s ? s.name.split(' ')[0] : 'the student'} practise?</h2>
+                  <div className="hint">The formats of your teaching goals come selected. Switch any off, or add another — a format from a goal you didn’t pick adds that goal’s credits.</div>
                 </div>
-                <div className="col" role="group" aria-label="Teaching goals" style={{ gap: 8 }}>
-                  {TEACHING_GOALS.map((t) => {
-                    const on = goals.includes(t.id);
+                <div className="grid-auto grid-auto-formats" role="group" aria-label="Practice formats">
+                  {PRACTICES.filter((p) => !p.legacy).map((p) => {
+                    const on = formats.includes(p.id);
+                    const inGoal = TEACHING_GOALS.find((t) => goals.includes(t.id) && t.formats.includes(p.id));
+                    const other = TEACHING_GOALS.find((t) => t.formats.includes(p.id))!;
                     return (
-                      <div key={t.id} className={'goal-pick' + (on ? ' on' : '')}>
-                        <label className="goal-pick__head">
-                          <Checkbox checked={on} onCheckedChange={() => toggleGoal(t.id)} aria-label={t.name} />
-                          <span className="col grow" style={{ gap: 4 }}>
-                            <span className="row" style={{ gap: 8 }}><span className="strong">{t.name}</span><Badge tone="accent">{t.credits} credits</Badge></span>
-                            <span className="small muted">{t.desc}</span>
-                            <span className="small"><span className="muted">Formats: </span>{t.formats.map(practiceName).join(' · ')}</span>
+                      <div key={p.id} className={'pick' + (on ? ' on' : '')} style={{ cursor: 'default', padding: 10 }}>
+                        <button onClick={() => toggleFormat(p.id)} aria-pressed={on} style={{ all: 'unset', cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 8 }}>
+                          <PracticeMotion type={p.id} />
+                          <span className="spread">
+                            <span className="strong">{p.name}</span>
+                            <span style={{ width: 22, height: 22, borderRadius: 6, border: '2px solid ' + (on ? 'var(--navy)' : 'var(--line-2)'), background: on ? 'var(--navy)' : 'var(--ds-surface)', color: 'var(--ds-surface)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 13 }}>{on ? '✓' : ''}</span>
                           </span>
-                          {!on && <span className="goal-pick__preview"><PracticeMotion type={t.formats[0]} /></span>}
-                        </label>
+                          <span className="hint" style={{ fontWeight: 600, color: 'var(--navy-2)' }}>{inGoal ? inGoal.name : `${other.name} · +${other.credits} credits`}</span>
+                          <span className="small muted">{p.desc}</span>
+                        </button>
                         {on && (
-                          <div className="goal-pick__formats">
-                            <span className="hint">Formats in this goal {!t.asToday && <Badge tone="warning">to confirm</Badge>}</span>
-                            <div className="grid-auto grid-auto-formats">
-                              {t.formats.map((f) => {
-                                const p = PRACTICES.find((x) => x.id === f)!;
-                                const fon = formats.includes(f);
-                                return (
-                                  <div key={f} className={'pick' + (fon ? ' on' : '')} style={{ cursor: 'default', padding: 10 }}>
-                                    <button onClick={() => { setFormats((x) => toggle(x, f)); setErrors([]); }} aria-pressed={fon} style={{ all: 'unset', cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 8 }}>
-                                      <PracticeMotion type={f} />
-                                      <span className="spread">
-                                        <span className="strong">{p.name}</span>
-                                        <span style={{ width: 22, height: 22, borderRadius: 6, border: '2px solid ' + (fon ? 'var(--navy)' : 'var(--line-2)'), background: fon ? 'var(--navy)' : 'var(--ds-surface)', color: 'var(--ds-surface)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 13 }}>{fon ? '✓' : ''}</span>
-                                      </span>
-                                      <span className="small muted">{p.desc}</span>
-                                    </button>
-                                    {fon && (
-                                      <div className="spread" style={{ borderTop: '1px solid var(--line)', paddingTop: 8 }}>
-                                        <span className="small">Questions</span>
-                                        <Stepper label={`${p.name} questions`} value={counts[f] ?? 5} onChange={(n) => setCounts((c) => ({ ...c, [f]: n }))} />
-                                      </div>
-                                    )}
-                                  </div>
-                                );
-                              })}
-                            </div>
+                          <div className="spread" style={{ borderTop: '1px solid var(--line)', paddingTop: 8 }}>
+                            <span className="small">Questions</span>
+                            <Stepper label={`${p.name} questions`} value={counts[p.id] ?? 5} onChange={(n) => setCounts((c) => ({ ...c, [p.id]: n }))} />
                           </div>
                         )}
                       </div>
                     );
                   })}
                 </div>
+                <span className="hint">Which formats belong to each goal <Badge tone="warning">to confirm</Badge> — Grammar → Unscramble is what Flexge shows today.</span>
 
                 <div className="card col" style={{ padding: 14, gap: 12, boxShadow: 'none' }}>
                   <div className="spread"><span className="strong">Settings</span>{hasAudio && <span className="hint">This exercise has audio — the accent is what the student hears.</span>}</div>

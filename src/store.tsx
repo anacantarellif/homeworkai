@@ -66,6 +66,7 @@ type State = {
   /** New-teacher scenario (HN2 · HV7): the first generation costs nothing. */
   firstFree: boolean;
   messages: Message[];
+  seedVersion?: number;
 };
 
 export type Note = { id: string; kind: 'done' | 'late' | 'reminder' | 'sent'; text: string; at: number; read: boolean; to?: string };
@@ -114,10 +115,12 @@ const seed = (): State => {
     { id: 'n2', kind: 'late', text: 'Rafael missed the due date of “Daily routine — present simple”', at: now - 20 * HOUR, read: false, to: '/homework?open=h2' },
     { id: 'n3', kind: 'reminder', text: 'Automatic reminder sent to Mariana for “Ordering food at a restaurant”', at: now - 26 * HOUR, read: true, to: '/homework?open=h1' },
   ];
-  return { exercises: [e3, e2, e1], homeworks, balance: INITIAL_BALANCE, failNext: false, seenHowItWorks: false, events: [], notifications, notifyPrefs: { done: true, late: true, digest: false }, firstFree: false, messages: seedMessages() };
+  return { exercises: [e3, e2, e1], homeworks, balance: INITIAL_BALANCE, failNext: false, seenHowItWorks: false, events: [], notifications, notifyPrefs: { done: true, late: true, digest: false }, firstFree: false, messages: seedMessages(), seedVersion: SEED_VERSION };
 };
 
 const KEY = 'homework-ai-prototype-v1';
+/** Bump when new example data is added to seed(). */
+const SEED_VERSION = 9;
 const seedMessages = (): Message[] => {
   const now = Date.now();
   return [
@@ -130,7 +133,19 @@ const load = (): State => {
   try {
     const raw = localStorage.getItem(KEY);
     if (raw) {
-      const st: State = { ...seed(), ...JSON.parse(raw) };
+      const fresh = seed();
+      const saved = JSON.parse(raw);
+      const st: State = { ...fresh, ...saved };
+      // Example data added in later versions (e.g. Júlia's “Write about your weekend”) must exist even in a browser
+      // that opened the prototype before: deck links point straight to them. The teacher's own changes stay as they are;
+      // an example deleted on purpose comes back only after a new prototype version.
+      if (saved.seedVersion !== SEED_VERSION) {
+        const add = <T extends { id: string }>(mine: T[] = [], base: T[]) => [...mine, ...base.filter((b) => !mine.some((m) => m.id === b.id))];
+        st.exercises = add(st.exercises, fresh.exercises);
+        st.homeworks = add(st.homeworks, fresh.homeworks);
+        st.messages = add(st.messages, fresh.messages);
+        st.seedVersion = SEED_VERSION;
+      }
       // Your own material never counts for the goal / ranking points.
       st.homeworks = st.homeworks.map((h) => (h.kind === 'own' ? { ...h, countsForGoal: false } : h));
       return st;
