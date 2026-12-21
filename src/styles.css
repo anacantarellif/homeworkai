@@ -310,3 +310,6 @@ input[type='search']::-webkit-search-cancel-button { -webkit-appearance: none; a
 .msg-time { align-self: flex-end; font-size: 11px; color: var(--muted, #667085); }
 .audio-chip { display: inline-flex; align-items: center; gap: 2px; border: 1px solid var(--ds-border, #e2e6ec); border-radius: 999px; padding-right: 2px; }
 @media (max-width: 900px) { .msg-grid { grid-template-columns: 1fr; height: auto; } .msg-list { border-right: 0; border-bottom: 1px solid var(--ds-border, #e2e6ec); max-height: 260px; } .msg-thread__body { min-height: 360px; } }
+
+.tabs-scroll { overflow-x: auto; scrollbar-width: thin; }
+.tabs-scroll > * { min-width: max-content; }

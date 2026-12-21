@@ -78,10 +78,22 @@ export function StudentsList() {
   );
 }
 
+/** Same tabs as the student page in Flexge today; only Stats and Homework change in this prototype. */
+const STUDENT_TABS = [
+  { value: 'stats', label: 'Stats' },
+  { value: 'content-progress', label: 'Content Progress' },
+  { value: 'daily-progress', label: 'Daily Progress' },
+  { value: 'grammars', label: 'Studied Grammars' },
+  { value: 'homework', label: 'Homework' },
+  { value: 'placement', label: 'Placement Tests' },
+  { value: 'checkpoints', label: 'Checkpoints' },
+  { value: 'achievements', label: 'Achievements' },
+];
+
 export function StudentProfile() {
   const { route, student, homeworks } = useApp();
   const s = student(route.path[1]);
-  const tab = route.path[2] === 'homework' ? 'homework' : 'overview';
+  const tab = (STUDENT_TABS.find((t) => t.value === route.path[2])?.value ?? 'stats') as string;
   if (!s) return <div className="page">Student not found.</div>;
   const hs = homeworks.filter((h) => h.studentIds.includes(s.id));
   const doneCount = hs.filter((h) => studentStatus(h, s.id) === 'done').length;
@@ -95,11 +107,17 @@ export function StudentProfile() {
         sub={`${s.age} years old · Goal: ${s.goal}`}
       />
       <div className="page">
-        <PageToolbar left={<Tabs label="Student sections" value={tab} onChange={(v) => go(v === 'homework' ? `/students/${s.id}/homework` : `/students/${s.id}`)} items={[{ value: 'overview', label: 'Overview' }, { value: 'homework', label: 'Homework', counter: hs.length }]} />}>
-          <NewHomeworkMenu s={s} primary />
-        </PageToolbar>
+        <div className="tabs-scroll">
+          <Tabs label="Student sections" value={tab} onChange={(v) => go(v === 'stats' ? `/students/${s.id}` : `/students/${s.id}/${v}`)}
+            items={STUDENT_TABS.map((t) => (t.value === 'homework' ? { ...t, counter: hs.length } : t))} />
+        </div>
 
-        {tab === 'overview' ? (() => {
+        {tab !== 'stats' && tab !== 'homework' ? (
+          <div className="card pad col" style={{ alignItems: 'center', textAlign: 'center', gap: 6, padding: 40 }}>
+            <span className="strong">{STUDENT_TABS.find((t) => t.value === tab)!.label}</span>
+            <span className="muted small" style={{ maxWidth: 420 }}>This tab stays as it is in Flexge today. It isn’t part of this prototype, which only changes Stats and Homework.</span>
+          </div>
+        ) : tab === 'stats' ? (() => {
           // Each block leaves out what an earlier block already suggests, so one lesson isn't offered three times.
           const trailNeed = s.trail ? { topic: s.trail.name, label: s.trail.name, level: s.level } : undefined;
           const seen: string[] = trailNeed ? suggestedIds(trailNeed) : [];
@@ -184,29 +202,42 @@ export function StudentProfile() {
           </>
           );
         })() : (
-          <div className="table-wrap">
-            <Table>
-              <TableHeader><TableRow><TableHead>Homework</TableHead><TableHead>Sent</TableHead><TableHead>Due</TableHead><TableHead>Status</TableHead><TableHead>Score</TableHead></TableRow></TableHeader>
-              <TableBody>
-                {hs.map((h) => {
-                  const st = studentStatus(h, s.id);
-                  return (
-                    <TableRow key={h.id}>
-                      <TableCell>
-                        <div className="strong">{h.title}</div>
-                        <div style={{ marginTop: 4 }}><KindBadge h={h} /></div>
-                      </TableCell>
-                      <TableCell className="muted">{fmtOffset(-h.sentDaysAgo)}</TableCell>
-                      <TableCell>{fmtOffset(h.dueInDays)}</TableCell>
-                      <TableCell><Badge tone={STATUS_TONE[st]}>{st === 'done' ? 'Done' : st === 'late' ? 'Late' : 'Pending'}</Badge></TableCell>
-                      <TableCell>{h.scores[s.id] != null ? h.scores[s.id] + '%' : <span className="muted">—</span>}</TableCell>
-                    </TableRow>
-                  );
-                })}
-                {!hs.length && <TableRow><TableCell colSpan={5} className="muted" style={{ textAlign: 'center', padding: 30 }}>No homework yet.</TableCell></TableRow>}
-              </TableBody>
-            </Table>
-          </div>
+          <>
+            <PageToolbar left={<Button variant="outline" startIcon={<Icon name="chat" size={16} />} onClick={() => go(`/messages/${s.id}`)}>Send message</Button>}>
+              <NewHomeworkMenu s={s} primary />
+            </PageToolbar>
+            <div className="stats">
+              {([['Total homework', hs.length, 'var(--navy)'], ['Pending', hs.filter((h) => studentStatus(h, s.id) === 'pending').length, 'var(--navy)'], ['Late', hs.filter((h) => studentStatus(h, s.id) === 'late').length, 'var(--bad)'], ['Done', doneCount, 'var(--ok)']] as const).map(([label, n, color]) => (
+                <div key={label} className="stat" style={{ cursor: 'default' }}><span className="muted small">{label}</span><span className="n" style={{ color: n ? color : undefined }}>{n}</span></div>
+              ))}
+            </div>
+            <div className="col" style={{ gap: 10 }}>
+              {hs.map((h) => {
+                const st = studentStatus(h, s.id);
+                const sub = h.submissions?.[s.id];
+                return (
+                  <article key={h.id} className="ai-card">
+                    <span className={'ai-card__icon k-' + h.kind} aria-hidden><Icon name={h.kind === 'ai' ? 'spark' : h.kind === 'own' ? 'clip' : 'book'} /></span>
+                    <div className="col grow" style={{ gap: 6, minWidth: 0 }}>
+                      <div className="row" style={{ gap: 8 }}>
+                        <a className="strong ai-card__title" href={`#/homework?open=${h.id}`}>{h.title}</a>
+                        <Badge tone={STATUS_TONE[st]}>{st === 'done' ? 'Done' : st === 'late' ? 'Late' : 'Pending'}</Badge>
+                        {sub && !sub.reviewed && <Badge tone="warning">To review</Badge>}
+                      </div>
+                      <div className="small muted">{h.kind === 'ai' ? 'AI Exercise' : h.kind === 'own' ? 'Your material' : 'Flexge content'} · Sent {fmtOffset(-h.sentDaysAgo)} · Due {fmtOffset(h.dueInDays)}{h.scores[s.id] != null ? ` · Score ${h.scores[s.id]}%` : ''}{h.groupId ? ' · Group' : ' · Individual'}</div>
+                    </div>
+                    <Button variant={sub && !sub.reviewed ? 'primary' : 'outline'} size="small" onClick={() => go(`/homework?open=${h.id}`)}>{sub && !sub.reviewed ? 'Review' : 'Details'}</Button>
+                  </article>
+                );
+              })}
+              {!hs.length && (
+                <div className="card pad col" style={{ alignItems: 'center', gap: 8, textAlign: 'center' }}>
+                  <span className="muted">No homework for {first} yet.</span>
+                  <NewHomeworkMenu s={s} primary />
+                </div>
+              )}
+            </div>
+          </>
         )}
       </div>
     </>
