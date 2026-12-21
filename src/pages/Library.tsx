@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { LEVELS, LibraryItem } from '../data';
 import { LIBRARY } from '../data';
 import { alreadySent, go, sentAgo, studentStatus, useApp } from '../store';
-import { Icon, LevelBadge, Modal, PageHeader } from '../components/ui';
+import { Icon, LevelBadge, Modal, PageHeader, SelectBar } from '../components/ui';
 import SendDrawer from '../components/SendDrawer';
-import { Badge, Button, SearchInput, Toggle } from '../design-system';
+import { Badge, Button, Checkbox, SearchInput, Toggle } from '../design-system';
 
 export default function Library() {
   const { route, student, homeworks } = useApp();
@@ -14,6 +14,9 @@ export default function Library() {
   const [lv, setLv] = useState<string>(s?.level ?? '');
   const [send, setSend] = useState<LibraryItem | null>(null);
   const [prev, setPrev] = useState<LibraryItem | null>(null);
+  const [picked, setPicked] = useState<string[]>([]);
+  const [sendMany, setSendMany] = useState(false);
+  const toggle = (id: string) => setPicked((x) => (x.includes(id) ? x.filter((y) => y !== id) : [...x, id]));
 
   const term = q.trim().toLowerCase();
   const rows = LIBRARY.filter((l) => (!lv || l.level === lv) && (!term || l.title.toLowerCase().includes(term) || l.tags.some((t) => t.includes(term) || term.includes(t))));
@@ -62,9 +65,12 @@ export default function Library() {
         ) : (
           <div className="grid-3">
             {rows.map((l) => (
-              <article key={l.id} className="card pad col" style={{ gap: 10 }}>
+              <article key={l.id} className={'card pad col' + (picked.includes(l.id) ? ' is-picked' : '')} style={{ gap: 10, ...(picked.includes(l.id) ? { borderColor: 'var(--navy-2)', boxShadow: 'inset 0 0 0 1px var(--navy-2)' } : {}) }}>
                 <div className="spread">
-                  <Badge tone="info">{l.skill}</Badge>
+                  <span className="row" style={{ gap: 8 }}>
+                    <Checkbox aria-label={`Select ${l.title}`} checked={picked.includes(l.id)} onCheckedChange={() => toggle(l.id)} />
+                    <Badge tone="info">{l.skill}</Badge>
+                  </span>
                   <LevelBadge level={l.level} />
                 </div>
                 <div className="strong" style={{ fontSize: 15 }}>{l.title}</div>
@@ -87,8 +93,12 @@ export default function Library() {
             ))}
           </div>
         )}
+        <SelectBar count={picked.length} onClear={() => setPicked([])} onSend={() => setSendMany(true)} />
       </div>
 
+      {sendMany && (
+        <SendDrawer kind="flexge" refId={picked[0]} title="" presetStudents={sid ? [sid] : []} origin="library" items={picked.map((id) => ({ kind: 'flexge' as const, refId: id, title: LIBRARY.find((x) => x.id === id)!.title }))} onClose={() => setSendMany(false)} onSent={(id) => go(`/homework?sent=${id}`)} />
+      )}
       {send && (
         <SendDrawer
           kind="flexge"
