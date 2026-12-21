@@ -56,9 +56,9 @@ const SCENARIOS = [
   {
     tag: 'Discovery',
     title: 'Material próprio do professor',
-    desc: 'Homework com arquivo ou link do professor, instruções e o que o aluno devolve (texto, áudio ou arquivo). O professor vê cada resposta e manda feedback no próprio homework. Dá pra criar uma prática com IA a partir do material.',
+    desc: 'Homework com arquivo ou link do professor, instruções e o que o aluno devolve (texto, áudio ou arquivo). O professor vê cada resposta e corrige no próprio homework, por texto ou áudio; a correção também chega ao aluno como mensagem em Messages, ligada ao homework. Material próprio não conta para a meta nem para os pontos do ranking. Dá pra criar uma prática com IA a partir do material.',
     to: '/homework',
-    tasks: ['Mande pro Lucas um PDF seu e peça uma resposta em áudio', 'Leia o texto que a Júlia mandou em “Write about your weekend” e dê feedback', 'Crie uma prática com IA a partir do PDF que você enviou'],
+    tasks: ['Mande pro Lucas um PDF seu e peça uma resposta em áudio', 'Leia o texto que a Júlia mandou em “Write about your weekend” e corrija com texto e áudio', 'Veja a correção chegar na conversa com a Júlia em Messages', 'Crie uma prática com IA a partir do PDF que você enviou'],
   },
   {
     tag: 'Discovery · HN2',

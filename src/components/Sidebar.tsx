@@ -9,9 +9,10 @@ import { useApp, hwStatus } from '../store';
 const ic = (C: any) => <C size={18} aria-hidden="true" />;
 
 export default function Sidebar() {
-  const { route, homeworks, exercises } = useApp();
+  const { route, homeworks, exercises, messages } = useApp();
   const [collapsed, setCollapsed] = useState(false);
   const late = homeworks.filter((h) => hwStatus(h) === 'late').length;
+  const unread = (messages ?? []).filter((m) => m.from === 'student' && !m.read).length;
   const generating = exercises.filter((e) => e.status === 'generating').length;
   const cur = route.path[0];
 
@@ -33,7 +34,7 @@ export default function Sidebar() {
         { id: 'students', label: 'Students', icon: ic(User), href: '#/students' },
         { id: 'soon-groups', label: 'Groups', icon: ic(Users), href: '#/soon/groups' },
         { id: 'homework', label: 'Homework', icon: ic(ClipboardList), href: '#/homework', badge: late ? <Badge tone="danger" emphasis="strong" aria-label={`${late} late`}>{late}</Badge> : undefined },
-        { id: 'soon-messages', label: 'Messages', icon: ic(MessageSquare), href: '#/soon/messages' },
+        { id: 'messages', label: 'Messages', icon: ic(MessageSquare), href: '#/messages', badge: unread ? <Badge tone="accent" emphasis="strong" aria-label={`${unread} unread`}>{unread}</Badge> : undefined },
         { id: 'soon-placement', label: 'Placement Tests', icon: ic(Target), href: '#/soon/placement' },
         { id: 'soon-skills', label: 'Skills Test', icon: ic(CheckSquare), href: '#/soon/skills' },
         { id: 'soon-student-app', label: 'Student App', icon: ic(Smartphone), href: '#/soon/student-app' },

@@ -105,7 +105,7 @@ export default function SendDrawer({ kind, refId, title, presetStudents = [], pr
       onSent(ids[0], label, fmt(new Date(due + 'T00:00')));
       return;
     }
-    const id = sendHomework({ kind, refId, title: name.trim() || title, studentIds: recipients, groupId: grp, dueInDays: offsetFromIso(due), message: msg.trim() || undefined, countsForGoal: goal, attachments: files.length ? files : undefined, notify: { now: notifyNow, reminder }, responseType: own ? responseType : undefined });
+    const id = sendHomework({ kind, refId, title: name.trim() || title, studentIds: recipients, groupId: grp, dueInDays: offsetFromIso(due), message: msg.trim() || undefined, countsForGoal: own ? false : goal, attachments: files.length ? files : undefined, notify: { now: notifyNow, reminder }, responseType: own ? responseType : undefined });
     track('sent', origin ?? 'menu');
     if (confidence) onConfidence?.(confidence);
     onSent(id, label, fmt(new Date(due + 'T00:00')));
@@ -284,6 +284,9 @@ export default function SendDrawer({ kind, refId, title, presetStudents = [], pr
         </label>
       )}
 
+      {own ? (
+        <div className="hint row" style={{ gap: 6, flexWrap: 'nowrap', alignItems: 'flex-start' }}><Icon name="info" size={14} /> Your own material doesn’t count towards the weekly goal or ranking points. Flexge content and AI Exercises do.</div>
+      ) : (
       <label className="card row" style={{ padding: 12, cursor: 'pointer', flexWrap: 'nowrap', alignItems: 'flex-start' }}>
         <Checkbox checked={goal} onCheckedChange={(v) => setGoal(v === true)} />
         <span className="col" style={{ gap: 2 }}>
@@ -291,6 +294,7 @@ export default function SendDrawer({ kind, refId, title, presetStudents = [], pr
           <span className="hint">Shows in the student’s trail under Homework. Study time and points count like any trail activity. <Badge tone="warning">to confirm · P7</Badge></span>
         </span>
       </label>
+      )}
 
       <fieldset className="card col" style={{ padding: 12, gap: 10, margin: 0 }}>
         <legend className="sr-only">Notifications</legend>

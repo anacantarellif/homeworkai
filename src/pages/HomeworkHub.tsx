@@ -154,7 +154,7 @@ export default function HomeworkHub() {
                     </div>
                     <div className="small muted">
                       {h.kind === 'ai' ? 'AI Exercise' : h.kind === 'own' ? 'Your material' : 'Flexge content'} · Sent {fmtOffset(-h.sentDaysAgo).toLowerCase()} · <span style={{ color: st === 'late' ? 'var(--bad)' : undefined, fontWeight: st === 'late' ? 600 : undefined }}>Due {fmtOffset(h.dueInDays).toLowerCase()}</span>
-                      {h.countsForGoal ? ' · Counts for goal' : ''}
+                      {h.countsForGoal && h.kind !== 'own' ? ' · Counts for goal' : ''}
                     </div>
                     <div className="row small muted" style={{ gap: 10 }}>
                       <span className="row" style={{ gap: 6 }}>
@@ -262,10 +262,14 @@ function HomeworkDetails({ id, onClose, onDelete, onRemind }: { id: string; onCl
         <label htmlFor="hd-due">Due date</label>
         <Input id="hd-due" type="date" lang="en-GB" value={due} onChange={(x) => setDue(x.target.value)} />
       </div>
+      {h.kind === 'own' ? (
+        <div className="hint">Your own material doesn’t count towards the weekly goal or ranking points.</div>
+      ) : (
       <label className="row" style={{ cursor: 'pointer' }}>
         <Switch checked={!!h.countsForGoal} onChange={(x) => updateHomework(h.id, { countsForGoal: x.target.checked })} />
         Counts towards the weekly goal
       </label>
+      )}
       <div className="field">
         <label htmlFor="hd-msg">Instructions for the student</label>
         <Textarea id="hd-msg" style={{ minHeight: 80 }} maxLength={1000} placeholder="No instructions yet. Add a short note the student reads before starting." value={msg} onChange={(e) => setMsg(e.target.value)} />
@@ -332,31 +336,53 @@ function SubmissionBlock({ h, sid }: { h: Homework; sid: string }) {
   const { reviewSubmission, toast, student } = useApp();
   const sub = h.submissions?.[sid];
   const [fb, setFb] = useState(sub?.feedback ?? '');
+  const [audio, setAudio] = useState<number | undefined>(sub?.feedbackAudio);
+  const [rec, setRec] = useState(false);
+  const recStart = useRef(0);
   const first = student(sid)!.name.split(' ')[0];
   if (!h.responseType || h.responseType === 'none') return null;
   if (!sub) return <div className="hint" style={{ marginTop: 6 }}>Waiting for {first}’s {h.responseType === 'text' ? 'written answer' : h.responseType === 'audio' ? 'audio' : 'file'}.</div>;
+  const mmss = (n: number) => `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`;
+  const changed = fb.trim() !== (sub.feedback ?? '') || audio !== sub.feedbackAudio;
+  const toggleRec = () => {
+    if (!rec) { recStart.current = Date.now(); setRec(true); return; }
+    setRec(false);
+    setAudio(Math.max(3, Math.round((Date.now() - recStart.current) / 1000)));
+  };
   return (
     <div className="col" style={{ gap: 8, marginTop: 8 }}>
       <div className="spread small">
         <span className="muted">Sent {sub.daysAgo === 0 ? 'today' : sub.daysAgo === 1 ? 'yesterday' : `${sub.daysAgo} days ago`}</span>
-        {sub.reviewed ? <Badge tone="success">Feedback sent</Badge> : <Badge tone="warning">To review</Badge>}
+        {sub.reviewed ? <Badge tone="success">Corrected</Badge> : <Badge tone="warning">To review</Badge>}
       </div>
       {sub.kind === 'text' && <blockquote className="small" style={{ margin: 0, padding: '8px 12px', borderLeft: '3px solid var(--ds-border-default, #ccc)', background: 'var(--ds-surface-subtle, transparent)' }}>{sub.text}</blockquote>}
       {sub.kind === 'audio' && (
         <div className="row small" style={{ gap: 8 }}>
           <Button variant="outline" size="small" onClick={() => toast({ text: 'Audio playback is simulated in the prototype.' })}><Icon name="play" size={14} /> Play</Button>
-          <span className="muted">Audio · {Math.floor((sub.seconds ?? 0) / 60)}:{String((sub.seconds ?? 0) % 60).padStart(2, '0')}</span>
+          <span className="muted">Audio · {mmss(sub.seconds ?? 0)}</span>
         </div>
       )}
       {sub.kind === 'file' && <div className="row small" style={{ gap: 6 }}><Icon name="file" size={16} /> {sub.name}</div>}
-      <label className="sr-only" htmlFor={`fb-${h.id}-${sid}`}>Feedback for {first}</label>
-      <Textarea id={`fb-${h.id}-${sid}`} style={{ minHeight: 60 }} placeholder={`Feedback for ${first} — e.g. Great story! Check “have gone” → “went”.`} value={fb} onChange={(e) => setFb(e.target.value)} />
-      <div className="row" style={{ gap: 8 }}>
-        <Button variant="primary" size="small" disabled={!fb.trim() || fb.trim() === (sub.feedback ?? '')} onClick={() => { reviewSubmission(h.id, sid, fb.trim()); toast({ tone: 'ok', text: `Feedback sent to ${first} in the app.` }); }}>
-          {sub.reviewed ? 'Update feedback' : 'Send feedback'}
-        </Button>
-        <span className="hint">{first} sees it in the Student App, under this homework.</span>
+      <label className="sr-only" htmlFor={`fb-${h.id}-${sid}`}>Correction for {first}</label>
+      <Textarea id={`fb-${h.id}-${sid}`} style={{ minHeight: 60 }} placeholder={`Correction for ${first} — e.g. Great story! Check “have gone” → “went”.`} value={fb} onChange={(e) => setFb(e.target.value)} />
+      <div className="row small" style={{ gap: 8 }}>
+        {audio && !rec ? (
+          <span className="audio-chip">
+            <Button variant="ghost" size="small" onClick={() => toast({ text: 'Audio playback is simulated in the prototype.' })}><Icon name="play" size={14} /> Your audio · {mmss(audio)}</Button>
+            <IconButton variant="ghost" size="small" label="Remove audio" icon={<Icon name="x" />} onClick={() => setAudio(undefined)} />
+          </span>
+        ) : (
+          <Button variant={rec ? 'destructive' : 'outline'} size="small" onClick={toggleRec}>{rec ? <>● Stop recording</> : <><Icon name="mic" size={14} /> Record audio</>}</Button>
+        )}
+        {rec && <span className="muted">Recording… (simulated)</span>}
       </div>
+      <div className="row" style={{ gap: 8 }}>
+        <Button variant="primary" size="small" disabled={rec || (!fb.trim() && !audio) || !changed} onClick={() => { reviewSubmission(h.id, sid, fb.trim(), audio); toast({ tone: 'ok', text: `Correction sent to ${first}. It’s also in your Messages with ${first}.`, action: { label: 'Open Messages', to: `/messages/${sid}` } }); }}>
+          {sub.reviewed ? 'Update correction' : 'Send correction'}
+        </Button>
+        <span className="hint">{first} sees it under this homework and gets a message in Messages.</span>
+      </div>
+      {sub.reviewed && <a className="small" href={`#/messages/${sid}`}>See conversation with {first}</a>}
     </div>
   );
 }

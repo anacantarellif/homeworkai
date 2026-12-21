@@ -15,6 +15,7 @@ import Review from './pages/Review';
 import Start, { Guide, Soon } from './pages/Start';
 import LessonSummary from './pages/Lesson';
 import Planner from './pages/Planner';
+import Messages from './pages/Messages';
 
 function Router() {
   const { route } = useApp();
@@ -23,6 +24,7 @@ function Router() {
   let page: React.ReactElement;
   if (a === 'homework') page = <HomeworkHub key={key} />;
   else if (a === 'library') page = <Library key={key} />;
+  else if (a === 'messages') page = <Messages key={key} />;
   else if (a === 'students' && b) page = <StudentProfile key={key} />;
   else if (a === 'students') page = <StudentsList />;
   else if (a === 'ai' && b === 'new') page = <Wizard key={key} />;
