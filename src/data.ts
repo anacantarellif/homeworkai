@@ -104,6 +104,8 @@ export type Homework = {
   id: string;
   kind: 'ai' | 'flexge' | 'own';
   refId: string; // exercise id or library id
+  /** Homework sent together in one go share the same batch. */
+  batchId?: string;
   title: string;
   studentIds: string[];
   groupId?: string;
@@ -396,3 +398,6 @@ export const UPCOMING: { id: string; studentId: string; inDays: number; time: st
   { id: 'u4', studentId: 's5', inDays: 4, time: '17:30', plan: 'Describing your weekend' },
   { id: 'u5', studentId: 's4', inDays: 5, time: '20:00', plan: 'IELTS Writing Task 2 — environment' },
 ];
+
+/** One item to send as homework (several can go in one send). */
+export type SendItem = { kind: 'ai' | 'flexge'; refId: string; title: string };

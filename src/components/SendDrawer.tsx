@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { addDays, fmt, go, offsetFromIso, studentStatus, toIso, useApp } from '../store';
-import type { Confidence, Homework, ResponseType } from '../data';
+import type { Confidence, Homework, ResponseType, SendItem } from '../data';
 import { CONFIDENCE_LABEL, RESPONSE_LABEL } from '../data';
 import { Avatar, Drawer, Icon } from './ui';
 import { Badge, Button, Checkbox, FormField, IconButton, Input, MultiSelect, Textarea, Toggle } from '../design-system';
@@ -26,9 +26,11 @@ type Props = {
   onConfidence?: (c: Confidence) => void;
   onClose: () => void;
   onSent: (hwId: string | null, recipientsLabel: string, dueLabel: string) => void;
+  /** Send several items together (same students, due date and instructions). */
+  items?: SendItem[];
 };
 
-export default function SendDrawer({ kind, refId, title, presetStudents = [], presetGroup, publishing, presetDue, origin, presetMessage, onMessageChange, askConfidence, onConfidence, onClose, onSent }: Props) {
+export default function SendDrawer({ kind, refId, title, presetStudents = [], presetGroup, publishing, presetDue, origin, presetMessage, onMessageChange, askConfidence, onConfidence, onClose, onSent, items: itemsIn }: Props) {
   const { students, groups, student, group, sendHomework, balance, track, homeworks } = useApp();
   const [sel, setSel] = useState<string[]>(presetStudents);
   const [grp, setGrp] = useState<string | undefined>(presetGroup);
@@ -49,6 +51,8 @@ export default function SendDrawer({ kind, refId, title, presetStudents = [], pr
   const [reminder, setReminder] = useState(true);
   const fileRef = useRef<HTMLInputElement>(null);
   const own = kind === 'own';
+  const [items, setItems] = useState<SendItem[]>(itemsIn ?? []);
+  const multi = items.length > 1;
 
   const addFiles = (list: FileList | null) => {
     if (!list) return;
@@ -72,7 +76,7 @@ export default function SendDrawer({ kind, refId, title, presetStudents = [], pr
   const recipients = Array.from(new Set([...(grp ? group(grp)!.studentIds : []), ...sel]));
 
   // Was this same content already assigned to anyone selected?
-  const prior = kind === 'own' ? [] : homeworks.filter((h) => h.kind === kind && h.refId === refId);
+  const prior = kind === 'own' ? [] : multi ? homeworks.filter((h) => items.some((it) => it.kind === h.kind && it.refId === h.refId)) : homeworks.filter((h) => h.kind === kind && h.refId === refId);
   const repeats = recipients
     .map((sid) => {
       const h = prior.filter((x) => x.studentIds.includes(sid)).sort((a, b) => a.sentDaysAgo - b.sentDaysAgo)[0];
@@ -94,6 +98,13 @@ export default function SendDrawer({ kind, refId, title, presetStudents = [], pr
     if (offsetFromIso(due) < 0) return setErr('The due date can’t be in the past.');
     if (own && !name.trim()) return setErr('Give this homework a title.');
     if (own && !files.length && !msg.trim()) return setErr('Attach a file or link, or write the instructions.');
+    if (multi) {
+      const batchId = 'b' + Date.now().toString(36);
+      const ids = items.map((it) => sendHomework({ kind: it.kind, refId: it.refId, title: it.title, batchId, studentIds: recipients, groupId: grp, dueInDays: offsetFromIso(due), message: msg.trim() || undefined, countsForGoal: goal, attachments: files.length ? files : undefined, notify: { now: notifyNow, reminder } }));
+      track('sent', origin ?? 'menu');
+      onSent(ids[0], label, fmt(new Date(due + 'T00:00')));
+      return;
+    }
     const id = sendHomework({ kind, refId, title: name.trim() || title, studentIds: recipients, groupId: grp, dueInDays: offsetFromIso(due), message: msg.trim() || undefined, countsForGoal: goal, attachments: files.length ? files : undefined, notify: { now: notifyNow, reminder }, responseType: own ? responseType : undefined });
     track('sent', origin ?? 'menu');
     if (confidence) onConfidence?.(confidence);
@@ -107,12 +118,12 @@ export default function SendDrawer({ kind, refId, title, presetStudents = [], pr
 
   return (
     <Drawer
-      title={publishing ? 'Publish & send' : own ? 'Homework with your own material' : 'Send as homework'}
+      title={multi ? `Send ${items.length} homework together` : publishing ? 'Publish & send' : own ? 'Homework with your own material' : 'Send as homework'}
       onClose={onClose}
       footer={
         <>
           {publishing && <Button variant="outline" onClick={() => onSent(null, '', '')}>Publish without sending</Button>}
-          <Button variant="primary" startIcon={<Icon name="send" />} onClick={send}>{publishing ? 'Publish & send' : 'Send homework'}
+          <Button variant="primary" startIcon={<Icon name="send" />} onClick={send}>{multi ? `Send ${items.length} homework` : publishing ? 'Publish & send' : 'Send homework'}
           </Button>
         </>
       }
@@ -192,10 +203,27 @@ export default function SendDrawer({ kind, refId, title, presetStudents = [], pr
         </div>
       </div>
 
+      {multi ? (
+        <div className="field">
+          <span className="label">Sent together</span>
+          <ul className="batch-list">
+            {items.map((it) => (
+              <li key={it.kind + it.refId}>
+                <Icon name={it.kind === 'ai' ? 'spark' : 'book'} size={16} />
+                <span className="grow">{it.title}</span>
+                <span className="hint">{it.kind === 'ai' ? 'AI Exercise' : 'Flexge'}</span>
+                <IconButton variant="ghost" size="small" label={`Remove ${it.title}`} icon={<Icon name="x" />} onClick={() => setItems((x) => x.filter((y) => y !== it))} />
+              </li>
+            ))}
+          </ul>
+          <span className="hint">Each one shows up as its own homework for the student, with the same due date.</span>
+        </div>
+      ) : (
       <div className="field">
         <label htmlFor="sd-title">Title the student sees</label>
         <Input id="sd-title" value={name} placeholder={own ? 'E.g. Read and record: my last trip' : undefined} onChange={(e) => { setName(e.target.value); setErr(''); }} />
       </div>
+      )}
 
       <div className="field">
         <label htmlFor="sd-msg">Instructions for the student {!own && <span className="muted" style={{ fontWeight: 400 }}>(optional)</span>}</label>
@@ -289,7 +317,7 @@ export default function SendDrawer({ kind, refId, title, presetStudents = [], pr
           <span className="hint">One tap. It tells us whether the AI is getting it right the first time.</span>
         </div>
       )}
-      {kind === 'ai' && (
+      {(kind === 'ai' || items.some((i) => i.kind === 'ai')) && (
         <div className="banner info small" style={{ flexWrap: 'nowrap' }}>
           <Icon name="coin" /><span className="grow">Sending is free — credits were only used to generate. Balance: {balance.toLocaleString('en-US')}.</span>
         </div>
