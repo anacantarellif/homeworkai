@@ -12,7 +12,7 @@ import { Badge, Button, IconButton, Input, SearchInput, SegmentedControl, Switch
 const STEPS = ['For whom', 'What to practise', 'Formats'];
 
 export default function Wizard() {
-  const { route, students, groups, student, group, exercise, balance, startGeneration, track } = useApp();
+  const { route, students, groups, student, group, exercise, balance, startGeneration, track, firstFree } = useApp();
   const origin = route.query.from || (route.query.like ? 'like' : 'menu');
   useEffect(() => { track('started', origin); }, []);
   const q = route.query;
@@ -30,10 +30,10 @@ export default function Wizard() {
   const [personalize, setPersonalize] = useState(true);
   const [level, setLevel] = useState<Level | ''>(pre?.level ?? like?.level ?? '');
   const [goal, setGoal] = useState(q.goal ?? like?.goal ?? 'Practise');
-  const [source, setSource] = useState<'topic' | 'text' | 'pdf'>('topic');
+  const [source, setSource] = useState<'topic' | 'text' | 'pdf'>(q.source === 'pdf' || q.source === 'text' ? q.source : 'topic');
   const [topic, setTopic] = useState(q.topic ?? like?.topic ?? '');
   const [text, setText] = useState('');
-  const [pdf, setPdf] = useState('');
+  const [pdf, setPdf] = useState(q.pdf ?? '');
   const [grammar, setGrammar] = useState<string[]>(q.grammar ? [q.grammar] : like?.grammar ?? []);
   const [vocab, setVocab] = useState<string[]>(q.vocab ? q.vocab.split(',') : like?.vocab ?? []);
   const [who, setWho] = useState('');
@@ -54,7 +54,9 @@ export default function Wizard() {
 
   const vocabSuggestions = useMemo(() => suggestedVocab(topic, source === 'text' ? text : pdf), [topic, text, pdf, source]);
   const subject = source === 'topic' ? topic.trim() : source === 'text' ? 'Your text' : pdf ? pdf.replace(/\.pdf$/i, '') : '';
-  const cost = costFor(formats);
+  const listCost = costFor(formats);
+  // New-teacher scenario (HV7): the first practice costs nothing.
+  const cost = firstFree ? 0 : listCost;
   const totalQ = formats.reduce((a, f) => a + (counts[f] ?? 5), 0);
   const hasAudio = formats.some((f) => PRACTICES.find((p) => p.id === f)?.audio);
   const rawTitle = [source === 'topic' ? topic.trim() : subject, grammar[0]].filter(Boolean).join(' — ') || 'Untitled exercise';
@@ -105,7 +107,7 @@ export default function Wizard() {
   };
 
   const toggle = <T,>(arr: T[], v: T) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
-  const fromLabel = q.from === 'recommendation' ? `Pre-filled from ${pre?.name.split(' ')[0]}’s difficulties` : q.from === 'trail' ? `Pre-filled to review the trail ${pre?.name.split(' ')[0]} just completed` : q.from === 'library' ? 'Pre-filled from your library search' : q.from === 'planner' ? `Pre-filled from your next class with ${pre?.name.split(' ')[0]} — due on the day of the class` : q.from === 'lesson' ? `Pre-filled from your class with ${pre?.name.split(' ')[0]}` : q.from === 'mistakes' ? `Pre-filled from ${pre?.name.split(' ')[0]}’s mistakes in homework` : like ? `Same settings as “${like.title}”` : '';
+  const fromLabel = q.from === 'recommendation' ? `Pre-filled from ${pre?.name.split(' ')[0]}’s difficulties` : q.from === 'trail' ? `Pre-filled to review the trail ${pre?.name.split(' ')[0]} just completed` : q.from === 'library' ? 'Pre-filled from your library search' : q.from === 'planner' ? `Pre-filled from your next class with ${pre?.name.split(' ')[0]} — due on the day of the class` : q.from === 'lesson' ? `Pre-filled from your class with ${pre?.name.split(' ')[0]}` : q.from === 'mistakes' ? `Pre-filled from ${pre?.name.split(' ')[0]}’s mistakes in homework` : q.from === 'own-material' ? `Pre-filled from the material you just sent${q.title ? ` (“${q.title}”)` : ''}` : like ? `Same settings as “${like.title}”` : '';
 
   return (
     <>
@@ -126,7 +128,7 @@ export default function Wizard() {
           <div className="banner ai small"><Icon name="spark" size={16} /> {fromLabel}. You can change anything.</div>
         )}
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 300px', gap: 20, alignItems: 'start' }}>
+        <div className="wizard-grid">
           <div className="col" style={{ gap: 18 }}>
             {errors.length > 0 && (
               <div className="banner bad" role="alert"><Icon name="alert" /> {errors.join(' ')}</div>
@@ -155,7 +157,7 @@ export default function Wizard() {
                   const sel = students.find((x) => x.id === sid);
                   const rows = sel && !list.includes(sel) ? [sel, ...list] : list;
                   return rows.length ? (
-                    <div className="grid-3 pick-scroll" role="radiogroup" aria-label="Student">
+                    <div className="grid-auto pick-scroll" role="radiogroup" aria-label="Student">
                       {rows.map((st) => (
                         <button key={st.id} role="radio" aria-checked={sid === st.id} className={'pick' + (sid === st.id ? ' on' : '')} onClick={() => { setSid(st.id); setErrors([]); }} style={{ flexDirection: 'row', alignItems: 'center' }}>
                           <Avatar name={st.name} color={st.color} />
@@ -172,7 +174,7 @@ export default function Wizard() {
                   const nq = who.trim().toLowerCase();
                   const list = groups.filter((gr) => !nq || `${gr.name} ${gr.level}`.toLowerCase().includes(nq));
                   return list.length ? (
-                    <div className="grid-3" role="radiogroup" aria-label="Group">
+                    <div className="grid-auto" role="radiogroup" aria-label="Group">
                       {list.map((gr) => (
                         <button key={gr.id} role="radio" aria-checked={gid === gr.id} className={'pick' + (gid === gr.id ? ' on' : '')} onClick={() => { setGid(gr.id); setErrors([]); }}>
                           <span className="row"><Icon name="users" /><span className="strong">{gr.name}</span></span>
@@ -347,7 +349,7 @@ export default function Wizard() {
                   <h2 className="section-title">How should {s ? s.name.split(' ')[0] : 'the student'} practise?</h2>
                   <div className="hint">Pick one or more formats — they can be mixed in the same exercise. Each format costs 1 credit.</div>
                 </div>
-                <div className="grid-3" role="group" aria-label="Practice formats">
+                <div className="grid-auto grid-auto-formats" role="group" aria-label="Practice formats">
                   {PRACTICES.map((p) => {
                     const on = formats.includes(p.id);
                     return (
@@ -391,7 +393,7 @@ export default function Wizard() {
           </div>
 
           {/* ---------- SUMMARY ---------- */}
-          <aside className="card pad col" style={{ gap: 12, position: 'sticky', top: 16 }} aria-label="Summary">
+          <aside className="card pad col wizard-summary" style={{ gap: 12 }} aria-label="Summary">
             <div className="strong" style={{ color: 'var(--navy)' }}>Summary</div>
             <Row k="For">{s ? <span className="row" style={{ gap: 6 }}><Avatar name={s.name} color={s.color} size={20} />{s.name}</span> : g ? g.name : target === 'none' ? 'No one yet' : '—'}</Row>
             <Row k="Level">{level ? <LevelBadge level={level} /> : '—'}</Row>
@@ -403,7 +405,11 @@ export default function Wizard() {
             {formats.length > 0 && <Row k="Questions">{totalQ}</Row>}
             <hr style={{ border: 0, borderTop: '1px solid var(--line)', width: '100%', margin: 0 }} />
             <div className="spread"><span className="strong">Cost</span><span className="strong" style={{ color: 'var(--ai)' }}>{cost} credit{cost === 1 ? '' : 's'}</span></div>
-            <div className="hint">{formats.length} format{formats.length === 1 ? '' : 's'} × 1 credit <Badge tone="warning">to confirm</Badge>. Editing and regenerating single questions is free. If generation fails, credits come back.</div>
+            {firstFree ? (
+              <div className="banner ai small"><Icon name="spark" size={16} /><span className="grow"><b>Your first practice is free.</b> {listCost > 0 ? `It would cost ${listCost} credit${listCost === 1 ? '' : 's'}.` : ''} Try it before buying credits. <Badge tone="warning">to confirm · HV7</Badge></span></div>
+            ) : (
+              <div className="hint">{formats.length} format{formats.length === 1 ? '' : 's'} × 1 credit <Badge tone="warning">to confirm</Badge>. Editing and regenerating single questions is free. If generation fails, credits come back.</div>
+            )}
             <div className="spread small"><span className="muted">Balance after</span><span>{(balance - cost).toLocaleString('en-US')}</span></div>
             {cost > balance ? (
               <div className="banner bad small"><span className="grow">Not enough credits.</span><Button variant="outline" size="small" onClick={() => setBuyOpen(true)}>Buy credits</Button></div>
@@ -424,7 +430,7 @@ export default function Wizard() {
           </Button>
         ) : (
           <Button variant="accent" disabled={cost> balance} onClick={submit}>
-            <Icon name="spark" /> Generate · {cost} credit{cost === 1 ? '' : 's'}
+            <Icon name="spark" /> {firstFree ? 'Generate · free' : `Generate · ${cost} credit${cost === 1 ? '' : 's'}`}
           </Button>
         )}
       </div>

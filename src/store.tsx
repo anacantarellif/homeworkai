@@ -8,6 +8,8 @@ import {
   INITIAL_BALANCE,
   STUDENTS,
   Student,
+  ResponseType,
+  Submission,
 } from './data';
 import { generate } from './generator';
 import { toast as dsToast } from './design-system';
@@ -60,6 +62,8 @@ type State = {
   events: { t: 'started' | 'generated' | 'sent'; from: string; at: number }[];
   notifications: Note[];
   notifyPrefs: NotifyPrefs;
+  /** New-teacher scenario (HN2 · HV7): the first generation costs nothing. */
+  firstFree: boolean;
 };
 
 export type Note = { id: string; kind: 'done' | 'late' | 'reminder' | 'sent'; text: string; at: number; read: boolean; to?: string };
@@ -87,12 +91,16 @@ const seed = (): State => {
   };
   const homeworks: Homework[] = [
     { id: 'h1', kind: 'ai', refId: 'e1', title: e1.title, studentIds: ['s2'], sentDaysAgo: 5, dueInDays: 2, doneBy: [], scores: {}, countsForGoal: true, notify: { now: true, reminder: true } },
-    { id: 'h6', kind: 'own', refId: '', title: 'Read and record: my last trip', studentIds: ['s1'], sentDaysAgo: 2, dueInDays: 3, doneBy: [], scores: {}, notify: { now: true, reminder: true },
+    { id: 'h6', kind: 'own', refId: '', title: 'Read and record: my last trip', studentIds: ['s1'], sentDaysAgo: 2, dueInDays: 3, doneBy: [], scores: {}, countsForGoal: true, notify: { now: true, reminder: true }, responseType: 'audio',
       message: 'Read the article, then send me a 1-minute audio telling me about your last trip. Use at least 3 verbs in the past simple.',
       attachments: [
         { id: 'a1', kind: 'file', name: 'travel-article-A2.pdf', size: 412000 },
         { id: 'a2', kind: 'link', name: 'BBC Learning English — Past simple', url: 'https://www.bbc.co.uk/learningenglish' },
       ] },
+    { id: 'h7', kind: 'own', refId: '', title: 'Write about your weekend', studentIds: ['s2', 's4'], sentDaysAgo: 4, dueInDays: 1, doneBy: ['s4'], scores: {}, countsForGoal: true, notify: { now: true, reminder: true }, responseType: 'text',
+      message: 'Write 5–6 sentences about what you did last weekend. Use the past simple and at least two time expressions (on Saturday, later, after that).',
+      attachments: [{ id: 'a3', kind: 'file', name: 'weekend-model-text.pdf', size: 188000 }],
+      submissions: { s4: { kind: 'text', daysAgo: 1, text: 'On Saturday I have gone to the beach with my sister. After that we eated fish in a small restaurant. Later I watched a film at home. On Sunday I visited my grandparents and we played cards. It was a relaxing weekend.' } } },
     { id: 'h2', kind: 'ai', refId: 'e2', title: e2.title, studentIds: ['s5'], sentDaysAgo: 8, dueInDays: -1, doneBy: [], scores: {} },
     { id: 'h3', kind: 'flexge', refId: 'l3', title: 'Talking about past holidays', studentIds: ['s1'], sentDaysAgo: 6, dueInDays: -2, doneBy: ['s1'], scores: { s1: 80 }, countsForGoal: true },
     { id: 'h4', kind: 'flexge', refId: 'l5', title: 'Present perfect — life experiences', studentIds: ['s2', 's4'], groupId: 'g1', sentDaysAgo: 3, dueInDays: 4, doneBy: ['s4'], scores: { s4: 90 } },
@@ -104,7 +112,7 @@ const seed = (): State => {
     { id: 'n2', kind: 'late', text: 'Rafael missed the due date of “Daily routine — present simple”', at: now - 20 * HOUR, read: false, to: '/homework?open=h2' },
     { id: 'n3', kind: 'reminder', text: 'Automatic reminder sent to Mariana for “Ordering food at a restaurant”', at: now - 26 * HOUR, read: true, to: '/homework?open=h1' },
   ];
-  return { exercises: [e3, e2, e1], homeworks, balance: INITIAL_BALANCE, failNext: false, seenHowItWorks: false, events: [], notifications, notifyPrefs: { done: true, late: true, digest: false } };
+  return { exercises: [e3, e2, e1], homeworks, balance: INITIAL_BALANCE, failNext: false, seenHowItWorks: false, events: [], notifications, notifyPrefs: { done: true, late: true, digest: false }, firstFree: false };
 };
 
 const KEY = 'homework-ai-prototype-v1';
@@ -160,6 +168,8 @@ type Ctx = State & {
   markNotesRead: (id?: string) => void;
   setNotifyPrefs: (p: Partial<NotifyPrefs>) => void;
   simulateDone: () => void;
+  simulateNewTeacher: () => void;
+  reviewSubmission: (hwId: string, sid: string, feedback: string) => void;
 };
 
 const C = createContext<Ctx>(null as any);
@@ -254,11 +264,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       dismiss: (id) => setToasts((x) => x.filter((y) => y.id !== id)),
       startGeneration: (e) => {
         const id = 'e' + Date.now().toString(36);
-        setState((s) => ({
-          ...s,
-          balance: s.balance - e.cost,
-          exercises: [{ ...e, id, status: 'generating', progress: 0, questions: [], createdDaysAgo: 0 }, ...s.exercises],
-        }));
+        setState((s) => {
+          const free = s.firstFree;
+          return {
+            ...s,
+            firstFree: false,
+            balance: s.balance - (free ? 0 : e.cost),
+            exercises: [{ ...e, cost: free ? 0 : e.cost, id, status: 'generating', progress: 0, questions: [], createdDaysAgo: 0 }, ...s.exercises],
+          };
+        });
         return id;
       },
       retryGeneration: (id) =>
@@ -312,14 +326,28 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         const sid = h.studentIds.find((x) => !h.doneBy.includes(x))!;
         const score = 70 + Math.round(Math.random() * 3) * 10;
         const first = STUDENTS.find((x) => x.id === sid)!.name.split(' ')[0];
-        const text = `${first} finished “${h.title}” · ${score}%`;
+        const text = h.kind === 'own' ? `${first} sent their answer to “${h.title}”` : `${first} finished “${h.title}” · ${score}%`;
         setState((s) => ({
           ...s,
-          homeworks: s.homeworks.map((x) => (x.id === h.id ? { ...x, doneBy: [...x.doneBy, sid], scores: { ...x.scores, [sid]: score } } : x)),
+          homeworks: s.homeworks.map((x) =>
+            x.id !== h.id ? x
+            : x.kind === 'own'
+              ? { ...x, doneBy: [...x.doneBy, sid], submissions: x.responseType && x.responseType !== 'none' ? { ...(x.submissions ?? {}), [sid]: sampleSubmission(x.responseType) } : x.submissions }
+              : { ...x, doneBy: [...x.doneBy, sid], scores: { ...x.scores, [sid]: score } }),
           notifications: s.notifyPrefs.done ? [{ id: 'n' + Date.now().toString(36), kind: 'done', text, at: Date.now(), read: false, to: `/homework?open=${h.id}` }, ...s.notifications] : s.notifications,
         }));
         if (s0.notifyPrefs.done) dsToast(text, { action: { label: 'See details', onClick: () => go(`/homework?open=${h.id}`) } });
       },
+      simulateNewTeacher: () => {
+        setState((s) => ({ ...s, balance: 0, firstFree: true }));
+        dsToast('You are now a new teacher: 0 credits, first practice free.');
+      },
+      reviewSubmission: (hwId, sid, feedback) =>
+        setState((s) => ({
+          ...s,
+          homeworks: s.homeworks.map((h) =>
+            h.id === hwId && h.submissions?.[sid] ? { ...h, submissions: { ...h.submissions, [sid]: { ...h.submissions[sid], feedback, reviewed: true } } } : h),
+        })),
     }),
     [state, route, toasts]
   );
@@ -328,3 +356,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 }
 
 export const costFor = (formats: string[]) => formats.length * CREDIT_PER_FORMAT;
+
+const sampleSubmission = (kind: ResponseType): Submission =>
+  kind === 'audio' ? { kind, seconds: 64, daysAgo: 0, name: 'answer.m4a' }
+  : kind === 'file' ? { kind, daysAgo: 0, name: 'my-answer.pdf' }
+  : { kind: 'text', daysAgo: 0, text: 'Last summer I went to Porto Seguro with my friends. We stayed in a small hotel near the beach and we swimmed every day. The best part was the boat trip.' };

@@ -154,7 +154,7 @@ export default function Review() {
           <div className="banner bad" role="alert"><Icon name="alert" /> {allIssues} question{allIssues > 1 ? 's need' : ' needs'} a fix before publishing — look for the red notes below.</div>
         )}
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 380px', gap: 24, alignItems: 'start' }}>
+        <div className="review-grid">
           <div className="col" style={{ gap: 20 }}>
             {formatsInOrder.map((type) => {
               const list = qs.map((q, i) => ({ q, i })).filter((x) => x.q.type === type);
@@ -198,7 +198,7 @@ export default function Review() {
             </button>
           </div>
 
-          <aside id="student-preview" className="col" style={{ position: 'sticky', top: 16, gap: 10 }} aria-label="Student preview">
+          <aside id="student-preview" className="col review-preview" aria-label="Student preview">
             <div className="spread">
               <span className="strong" style={{ color: 'var(--navy)' }}><Icon name="eye" size={16} style={{ verticalAlign: -3 }} /> Preview as student</span>
               <span className="hint">Click a question to jump</span>
@@ -218,6 +218,10 @@ export default function Review() {
           origin={e.origin}
           presetStudents={e.forStudentId ? [e.forStudentId] : []}
           presetGroup={e.forGroupId}
+          presetMessage={e.description ?? ''}
+          onMessageChange={(v) => updateExercise(e.id, { description: v })}
+          askConfidence={e.status !== 'published' && e.confidence == null}
+          onConfidence={(c) => updateExercise(e.id, { confidence: c })}
           onClose={() => setSend(false)}
           onSent={(id) => {
             updateExercise(e.id, { status: 'published' });

@@ -204,3 +204,21 @@ a.att:hover { border-color: var(--ds-primary); }
 .repeat { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; padding: 12px; border-radius: var(--ds-radius-sm); background: var(--ds-status-amber-soft); border: 1px solid var(--ds-status-amber); }
 .repeat-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .repeat-list li { display: flex; align-items: center; gap: 8px; }
+
+/* The DS SearchInput draws its own clear button: hide the browser's, so there is only one. */
+input[type='search']::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; display: none; }
+
+/* Two-column work screens: the side column drops below the main one when there isn't room for both. */
+.review-grid { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 24px; align-items: start; }
+.review-preview { position: sticky; top: 16px; gap: 10px; }
+.wizard-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; align-items: start; }
+.profile-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; }
+/* Cards that wrap by available width, not a fixed count. */
+.grid-auto { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.grid-auto-formats { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+@media (max-width: 1280px) {
+  .review-grid, .wizard-grid, .profile-grid { grid-template-columns: minmax(0, 1fr); }
+  .review-preview { position: static; }
+}
+.wizard-summary { position: sticky; top: 16px; }
+@media (max-width: 1280px) { .wizard-summary { position: static; } }

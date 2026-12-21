@@ -33,7 +33,7 @@ export default function Library() {
           </div>
           <div className="row" role="group" aria-label="Level" style={{ gap: 6 }}>
             <Toggle size="small" roundness="round" pressed={!lv} onClick={() => setLv('')}>All levels</Toggle>
-            {LEVELS.slice(0, 4).map((l) => (
+            {LEVELS.map((l) => (
               <Toggle size="small" roundness="round" pressed={lv === l} key={l} onClick={() => setLv(l)}>{l}</Toggle>
             ))}
           </div>

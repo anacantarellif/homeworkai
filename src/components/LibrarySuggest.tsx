@@ -9,8 +9,12 @@ import { Badge, Button } from '../design-system';
  * An insight's next step: first what already exists in the Flexge library
  * (free, ready, reviewed), then "Create with AI" for what the library doesn't cover.
  */
+/** Library items a block will show: its best matches, minus ones an earlier block on the same page already suggests. */
+export const suggestedIds = (need: { grammar?: string; topic?: string; label?: string; level?: Level }, exclude: string[] = [], n = 2) =>
+  matchLibrary(need, n).filter(({ item }) => !exclude.includes(item.id)).map(({ item }) => item.id);
+
 export default function LibrarySuggest({
-  need, studentId, aiLink, aiLabel = 'Create with AI', origin = 'insight', compact,
+  need, studentId, aiLink, aiLabel = 'Create with AI', origin = 'insight', compact, exclude = [],
 }: {
   need: { grammar?: string; topic?: string; label?: string; level?: Level };
   studentId?: string;
@@ -18,8 +22,14 @@ export default function LibrarySuggest({
   aiLabel?: string;
   origin?: string;
   compact?: boolean;
+  /** Items already suggested higher up on the same page. */
+  exclude?: string[];
 }) {
-  const matches = matchLibrary(need, compact ? 1 : 2);
+  const n = compact ? 1 : 2;
+  // Leave out what's suggested above without pulling in weaker matches to fill the gap.
+  const all = matchLibrary(need, n);
+  const matches = all.filter(({ item }) => !exclude.includes(item.id));
+  const coveredAbove = matches.length === 0 && all.length > 0;
   const [send, setSend] = useState<LibraryItem | null>(null);
   const { homeworks } = useApp();
   return (
@@ -53,7 +63,7 @@ export default function LibrarySuggest({
         </>
       ) : (
         <div className="row lib-suggest-foot" style={{ borderTop: 0, paddingTop: 0 }}>
-          <span className="hint grow"><Badge tone="neutral">Library</Badge> Nothing ready covers this yet — create it with AI.</span>
+          <span className="hint grow"><Badge tone="neutral">Library</Badge> {coveredAbove ? 'The ready-made lesson for this is already suggested above.' : 'Nothing ready covers this yet — create it with AI.'}</span>
           <Button variant="accent" size="small" startIcon={<Icon name="spark" />} onClick={() => go(aiLink)}>{aiLabel}</Button>
         </div>
       )}

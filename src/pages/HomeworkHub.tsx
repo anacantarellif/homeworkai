@@ -156,7 +156,9 @@ export default function HomeworkHub() {
                       <Badge tone={STATUS_TONE[st]}>{STATUS_LABEL[st]}</Badge>
                       {h.studentIds.length > 1 && <div className="hint" style={{ marginTop: 4 }}>{done}/{h.studentIds.length} done</div>}
                     </TableCell>
-                    <TableCell>{scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) + '%' : <span className="muted">—</span>}</TableCell>
+                    <TableCell>{h.kind === 'own' && Object.values(h.submissions ?? {}).filter((x) => !x.reviewed).length > 0
+                      ? <Badge tone="warning">{Object.values(h.submissions ?? {}).filter((x) => !x.reviewed).length} to review</Badge>
+                      : scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) + '%' : <span className="muted">—</span>}</TableCell>
                     <TableCell align="right">
                       <DropdownMenu
                         label={`Actions for ${h.title}`}
@@ -290,7 +292,8 @@ function HomeworkDetails({ id, onClose, onDelete, onRemind }: { id: string; onCl
                 {h.scores[sid] != null && <span className="strong">{h.scores[sid]}%</span>}
                 <Badge tone={STATUS_TONE[st]}>{STATUS_LABEL[st]}</Badge>
               </div>
-              {st === 'done' && (h.scores[sid] ?? 100) < 100 && (MISTAKES[sid] ?? []).length > 0 && (
+              {h.kind === 'own' && <SubmissionBlock h={h} sid={sid} />}
+              {h.kind !== 'own' && st === 'done' && (h.scores[sid] ?? 100) < 100 && (MISTAKES[sid] ?? []).length > 0 && (
                 <details style={{ marginTop: 8 }}>
                   <summary className="small" style={{ cursor: 'pointer', color: 'var(--navy-2)' }}>See mistakes</summary>
                   <div className="col" style={{ gap: 6, marginTop: 6 }}>
@@ -306,7 +309,49 @@ function HomeworkDetails({ id, onClose, onDelete, onRemind }: { id: string; onCl
       {h.kind === 'ai' && (
         <Button variant="outline" onClick={() => go(`/ai/${h.refId}`)}><Icon name="eye" /> See the exercise</Button>
       )}
+      {h.kind === 'own' && h.attachments?.some((a) => a.kind === 'file') && (() => {
+        const f = h.attachments!.find((a) => a.kind === 'file')!;
+        const qp = new URLSearchParams({ source: 'pdf', pdf: f.name, from: 'own-material', title: h.title });
+        if (h.studentIds.length === 1) qp.set('student', h.studentIds[0]);
+        return (
+          <Button variant="outline" onClick={() => go(`/ai/new?${qp.toString()}`)}><Icon name="spark" /> Create a practice with AI from “{f.name}”</Button>
+        );
+      })()}
     </Drawer>
+  );
+}
+
+/** Own material: what the student sent back, and the teacher's feedback. */
+function SubmissionBlock({ h, sid }: { h: Homework; sid: string }) {
+  const { reviewSubmission, toast, student } = useApp();
+  const sub = h.submissions?.[sid];
+  const [fb, setFb] = useState(sub?.feedback ?? '');
+  const first = student(sid)!.name.split(' ')[0];
+  if (!h.responseType || h.responseType === 'none') return null;
+  if (!sub) return <div className="hint" style={{ marginTop: 6 }}>Waiting for {first}’s {h.responseType === 'text' ? 'written answer' : h.responseType === 'audio' ? 'audio' : 'file'}.</div>;
+  return (
+    <div className="col" style={{ gap: 8, marginTop: 8 }}>
+      <div className="spread small">
+        <span className="muted">Sent {sub.daysAgo === 0 ? 'today' : sub.daysAgo === 1 ? 'yesterday' : `${sub.daysAgo} days ago`}</span>
+        {sub.reviewed ? <Badge tone="success">Feedback sent</Badge> : <Badge tone="warning">To review</Badge>}
+      </div>
+      {sub.kind === 'text' && <blockquote className="small" style={{ margin: 0, padding: '8px 12px', borderLeft: '3px solid var(--ds-border-default, #ccc)', background: 'var(--ds-surface-subtle, transparent)' }}>{sub.text}</blockquote>}
+      {sub.kind === 'audio' && (
+        <div className="row small" style={{ gap: 8 }}>
+          <Button variant="outline" size="small" onClick={() => toast({ text: 'Audio playback is simulated in the prototype.' })}><Icon name="play" size={14} /> Play</Button>
+          <span className="muted">Audio · {Math.floor((sub.seconds ?? 0) / 60)}:{String((sub.seconds ?? 0) % 60).padStart(2, '0')}</span>
+        </div>
+      )}
+      {sub.kind === 'file' && <div className="row small" style={{ gap: 6 }}><Icon name="file" size={16} /> {sub.name}</div>}
+      <label className="sr-only" htmlFor={`fb-${h.id}-${sid}`}>Feedback for {first}</label>
+      <Textarea id={`fb-${h.id}-${sid}`} style={{ minHeight: 60 }} placeholder={`Feedback for ${first} — e.g. Great story! Check “have gone” → “went”.`} value={fb} onChange={(e) => setFb(e.target.value)} />
+      <div className="row" style={{ gap: 8 }}>
+        <Button variant="primary" size="small" disabled={!fb.trim() || fb.trim() === (sub.feedback ?? '')} onClick={() => { reviewSubmission(h.id, sid, fb.trim()); toast({ tone: 'ok', text: `Feedback sent to ${first} in the app.` }); }}>
+          {sub.reviewed ? 'Update feedback' : 'Send feedback'}
+        </Button>
+        <span className="hint">{first} sees it in the Student App, under this homework.</span>
+      </div>
+    </div>
   );
 }
 
