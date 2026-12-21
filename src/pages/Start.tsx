@@ -111,7 +111,7 @@ export function Guide() {
         <div className="banner info">
           <Icon name="info" />
           <span className="grow">
-            Dados fictícios, salvos neste navegador. A geração por IA é simulada (banco de frases por tema). Custos marcados com <Badge tone="warning">to confirm</Badge> ainda precisam de validação (P8).
+            Dados fictícios, salvos neste navegador. A geração por IA é simulada (banco de frases por tema). Custos marcados com <Badge tone="warning">to confirm</Badge> ainda precisam de validação (P8). O saldo único de créditos de IA, compartilhado com o Skills Test, é uma hipótese ainda não validada (HV8).
           </span>
         </div>
         <div className="grid-3">

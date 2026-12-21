@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Homework, LESSONS, MISTAKES } from '../data';
 import { lessonHomeworkLink } from './Lesson';
 import { fmtOffset, go, hwStatus, offsetFromIso, studentStatus, toIso, addDays, useApp, HwStatus } from '../store';
-import { Avatar, Drawer, Icon, Modal, PageHeader, SelectBar, STATUS_TONE } from '../components/ui';
+import { Avatar, Drawer, Icon, Modal, PageHeader, PageToolbar, SelectBar, STATUS_TONE } from '../components/ui';
 import SendDrawer, { fmtSize } from '../components/SendDrawer';
 import LibrarySuggest from '../components/LibrarySuggest';
 import type { Attachment } from '../data';
@@ -63,13 +63,6 @@ export default function HomeworkHub() {
       <PageHeader
         title="Homework"
         sub="Everything you sent to your students, in one place — Flexge content and AI Exercises."
-        actions={
-          <>
-            <Button variant="outline" onClick={() => setOwnOpen(true)}><Icon name="clip" /> Your own material</Button>
-            <Button variant="outline" onClick={() => go('/library?assign=1')}><Icon name="book" /> Assign from library</Button>
-            <Button variant="primary" onClick={() => go('/ai/new?from=homework')}><Icon name="spark" /> Create with AI</Button>
-          </>
-        }
       />
       <div className="page">
         {justSent && (
@@ -93,7 +86,11 @@ export default function HomeworkHub() {
             </div>
           );
         })}
-        <Tabs label="View" value={view} onChange={(v) => setView(v as any)} items={[{ value: 'homework', label: 'By homework' }, { value: 'student', label: 'By student' }]} />
+        <PageToolbar left={<Tabs label="View" value={view} onChange={(v) => setView(v as any)} items={[{ value: 'homework', label: 'By homework' }, { value: 'student', label: 'By student' }]} />}>
+          <Button variant="outline" onClick={() => setOwnOpen(true)}><Icon name="clip" /> Your own material</Button>
+          <Button variant="outline" onClick={() => go('/library?assign=1')}><Icon name="book" /> Assign from library</Button>
+          <Button variant="primary" onClick={() => go('/ai/new?from=homework')}><Icon name="spark" /> Create with AI</Button>
+        </PageToolbar>
         {view === 'homework' ? (
         <div className="ai-list-grid">
           <aside className="ai-filters" aria-label="Filters">

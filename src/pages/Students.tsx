@@ -4,7 +4,7 @@ import { KindBadge } from './HomeworkHub';
 import { useState } from 'react';
 import { Student } from '../data';
 import { fmtOffset, go, studentStatus, useApp } from '../store';
-import { Avatar, Icon, LevelBadge, PageHeader, STATUS_TONE } from '../components/ui';
+import { Avatar, Icon, LevelBadge, PageHeader, PageToolbar, STATUS_TONE } from '../components/ui';
 import { MistakesList, practiceMistakesLink } from './HomeworkHub';
 import { LastLessonCard } from './Lesson';
 import { Badge, Button, DropdownMenu, SearchInput, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Tabs } from '../design-system';
@@ -93,10 +93,11 @@ export function StudentProfile() {
         crumbs={[{ label: 'Students', to: '/students' }, { label: s.name }]}
         title={<span className="row"><Avatar name={s.name} color={s.color} size={36} /> {s.name} <LevelBadge level={s.level} /></span>}
         sub={`${s.age} years old · Goal: ${s.goal}`}
-        actions={<NewHomeworkMenu s={s} primary />}
       />
       <div className="page">
-        <Tabs label="Student sections" value={tab} onChange={(v) => go(v === 'homework' ? `/students/${s.id}/homework` : `/students/${s.id}`)} items={[{ value: 'overview', label: 'Overview' }, { value: 'homework', label: 'Homework', counter: hs.length }]} />
+        <PageToolbar left={<Tabs label="Student sections" value={tab} onChange={(v) => go(v === 'homework' ? `/students/${s.id}/homework` : `/students/${s.id}`)} items={[{ value: 'overview', label: 'Overview' }, { value: 'homework', label: 'Homework', counter: hs.length }]} />}>
+          <NewHomeworkMenu s={s} primary />
+        </PageToolbar>
 
         {tab === 'overview' ? (() => {
           // Each block leaves out what an earlier block already suggests, so one lesson isn't offered three times.
