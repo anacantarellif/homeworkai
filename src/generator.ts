@@ -318,6 +318,20 @@ const shuffle = <T,>(arr: T[]): T[] => {
   return a;
 };
 
+const DISTRACTORS = ['sadly', 'almost', 'brightly', 'easily', 'quickly', 'never', 'very'];
+/** Two longest words stay in place (shown in bold); the rest become chips, plus one extra word that doesn't fit. */
+export function fixedIndexes(sentence: string): number[] {
+  const words = sentence.trim().split(/\s+/);
+  return words.map((w, i) => [w.replace(/[^\w’']/g, '').length, i] as [number, number]).sort((a, b) => b[0] - a[0]).slice(0, words.length > 5 ? 2 : 1).map((x) => x[1]).sort((a, b) => a - b);
+}
+export function unscramble(sentence: string, index: number, distractor?: string): Question {
+  const words = sentence.trim().split(/\s+/);
+  const fixed = fixedIndexes(sentence);
+  const moving = words.filter((_, i) => !fixed.includes(i));
+  const extra = distractor ?? DISTRACTORS[index % DISTRACTORS.length];
+  return { id: nid(), type: 'unscramble', prompt: sentence, answer: sentence, options: shuffle([...moving, extra]), extra: fixed.join(','), example: extra };
+}
+
 export function makeQuestion(type: PracticeType, key: string, index: number): Question {
   const b = BANKS[key] ?? BANKS.routine;
   const pick = <T,>(arr: T[]) => arr[index % arr.length];
@@ -347,6 +361,16 @@ export function makeQuestion(type: PracticeType, key: string, index: number): Qu
     case 'presentation': {
       const [w, e, ex] = pick(b.presentation);
       return { id: nid(), type, prompt: w, answer: w, extra: e, example: ex };
+    }
+    case 'unscramble': return unscramble(pick(b.dictation), index);
+    case 'gapwrite': {
+      const [s, a] = pick(b.gap);
+      return { id: nid(), type, prompt: s, answer: a };
+    }
+    case 'speaking': {
+      const w = pick(b.vocab)[0];
+      const q = pick(['Tell me about a time when you needed “%”. What happened?', 'What do you think about “%”? Give an example from your life.', 'Explain “%” to a friend who doesn’t know the word.']);
+      return { id: nid(), type, prompt: q.replace('%', w), answer: '' };
     }
     case 'writing': {
       const w1 = pick(b.vocab)[0];
@@ -386,6 +410,9 @@ export function blankQuestion(type: PracticeType): Question {
     case 'vocab': return { id: nid(), type, prompt: 'word', answer: 'its meaning', options: ['its meaning', 'wrong meaning 1', 'wrong meaning 2', 'wrong meaning 3'] };
     case 'presentation': return { id: nid(), type, prompt: 'word', answer: 'word', extra: '📝', example: 'An example sentence.' };
     case 'writing': return { id: nid(), type, prompt: 'Write the task for the student.', answer: '' };
+    case 'unscramble': return unscramble('Write the full sentence here.', 0);
+    case 'gapwrite': return { id: nid(), type, prompt: 'Write a sentence with ___ for the gap.', answer: 'answer' };
+    case 'speaking': return { id: nid(), type, prompt: 'Write the question the student will answer out loud.', answer: '' };
   }
 }
 

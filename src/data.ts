@@ -8,7 +8,10 @@ export type PracticeType =
   | 'vocab'
   | 'presentation'
   | 'pronunciation'
-  | 'writing';
+  | 'writing'
+  | 'unscramble'
+  | 'gapwrite'
+  | 'speaking';
 
 export const PRACTICES: {
   id: PracticeType;
@@ -16,15 +19,22 @@ export const PRACTICES: {
   skill: string;
   desc: string;
   audio?: boolean;
+  /** Not an AI Exercises format in Flexge today; kept only so older prototype data still opens. */
+  legacy?: boolean;
 }[] = [
-  { id: 'presentation', name: 'Presentation', skill: 'Vocabulary', desc: 'Introduces each word with a picture and an example sentence.', audio: true },
-  { id: 'gap', name: 'Gap fill', skill: 'Grammar', desc: 'The student completes a sentence by choosing the missing word.' },
-  { id: 'mc', name: 'Multiple choice', skill: 'Grammar · Reading', desc: 'One question, four options, one correct answer.' },
-  { id: 'vocab', name: 'Vocabulary meanings', skill: 'Vocabulary', desc: 'The student matches a word to its meaning.' },
+  // The 7 formats AI Exercises has today.
+  { id: 'unscramble', name: 'Unscramble', skill: 'Grammar', desc: 'The student taps the words in order to build the sentence. One extra word doesn’t fit.' },
   { id: 'tf', name: 'True or false', skill: 'Reading', desc: 'The student decides whether a statement is true or false.' },
-  { id: 'dictation', name: 'Dictation', skill: 'Listening', desc: 'The student listens to a sentence and types what they hear.', audio: true },
-  { id: 'pronunciation', name: 'Pronunciation', skill: 'Speaking', desc: 'The student reads a sentence aloud and gets feedback.', audio: true },
-  { id: 'writing', name: 'Short writing', skill: 'Writing', desc: 'The student writes 2–3 sentences; you correct them.' },
+  { id: 'mc', name: 'Single choice', skill: 'Reading · Grammar', desc: 'One question, one correct option.' },
+  { id: 'speaking', name: 'Free speaking', skill: 'Speaking', desc: 'The student hears a question and records a spoken answer.', audio: true },
+  { id: 'writing', name: 'Free writing', skill: 'Writing', desc: 'The student writes a short answer; you correct it.' },
+  { id: 'gapwrite', name: 'Gap fill writing', skill: 'Listening · Spelling', desc: 'The student hears the sentence and types the missing word.', audio: true },
+  { id: 'gap', name: 'Gap fill', skill: 'Grammar · Vocabulary', desc: 'The student completes the sentence by choosing the missing word.' },
+  // Older prototype formats (not offered any more).
+  { id: 'presentation', name: 'Presentation', skill: 'Vocabulary', desc: 'Introduces each word with a picture and an example sentence.', audio: true, legacy: true },
+  { id: 'vocab', name: 'Vocabulary meanings', skill: 'Vocabulary', desc: 'The student matches a word to its meaning.', legacy: true },
+  { id: 'dictation', name: 'Dictation', skill: 'Listening', desc: 'The student listens to a sentence and types what they hear.', audio: true, legacy: true },
+  { id: 'pronunciation', name: 'Pronunciation', skill: 'Speaking', desc: 'The student reads a sentence aloud and gets feedback.', audio: true, legacy: true },
 ];
 
 /**
@@ -32,18 +42,19 @@ export const PRACTICES: {
  * Which formats each goal generates is our reading of the product — to confirm with Product/Tech.
  */
 export type TeachingGoalId = 'grammar' | 'reading' | 'listening' | 'pronunciation' | 'writing' | 'vocabulary';
-export const TEACHING_GOALS: { id: TeachingGoalId; name: string; credits: number; desc: string; formats: PracticeType[] }[] = [
-  { id: 'grammar', name: 'Grammar and structure', credits: 2, desc: 'Strengthen grammatical accuracy and refine sentence construction with precision and coherence.', formats: ['gap', 'mc'] },
+export const TEACHING_GOALS: { id: TeachingGoalId; name: string; credits: number; desc: string; formats: PracticeType[]; /** Formats seen in Flexge today. */ asToday?: boolean }[] = [
+  { id: 'grammar', name: 'Grammar and structure', credits: 2, desc: 'Strengthen grammatical accuracy and refine sentence construction with precision and coherence.', formats: ['unscramble', 'gap'], asToday: true },
   { id: 'reading', name: 'Reading comprehension', credits: 2, desc: 'Interpret written texts, identify key concepts, infer meanings and analyse ideas within the text’s structure.', formats: ['tf', 'mc'] },
-  { id: 'listening', name: 'Listening comprehension', credits: 4, desc: 'Understand spoken language across different contexts, recognising nuances and variations.', formats: ['dictation'] },
-  { id: 'pronunciation', name: 'Pronunciation practice', credits: 3, desc: 'Work on the articulation of sounds, with phonetic and prosodic aspects, for clear and natural communication.', formats: ['pronunciation'] },
+  { id: 'listening', name: 'Listening comprehension', credits: 4, desc: 'Understand spoken language across different contexts, recognising nuances and variations.', formats: ['gapwrite', 'mc'] },
+  { id: 'pronunciation', name: 'Pronunciation practice', credits: 3, desc: 'Work on the articulation of sounds, with phonetic and prosodic aspects, for clear and natural communication.', formats: ['speaking'] },
   { id: 'writing', name: 'Writing production', credits: 2, desc: 'Structured and accurate writing, with correct spelling, grammar and coherence.', formats: ['writing'] },
-  { id: 'vocabulary', name: 'Vocabulary practice', credits: 4, desc: 'Identify, understand and retain new words, expressions and terms.', formats: ['presentation', 'vocab'] },
+  { id: 'vocabulary', name: 'Vocabulary practice', credits: 4, desc: 'Identify, understand and retain new words, expressions and terms.', formats: ['gap', 'mc'] },
 ];
 export const goalName = (id: string) => TEACHING_GOALS.find((g) => g.id === id)?.name ?? id;
 /** Goals an old exercise covers, guessed from its formats (first goal that has each format). */
+const LEGACY_GOAL: Partial<Record<PracticeType, TeachingGoalId>> = { presentation: 'vocabulary', vocab: 'vocabulary', dictation: 'listening', pronunciation: 'pronunciation' };
 export const goalsFromFormats = (formats: PracticeType[]): TeachingGoalId[] =>
-  Array.from(new Set(formats.map((f) => TEACHING_GOALS.find((g) => g.formats.includes(f))!.id)));
+  Array.from(new Set(formats.map((f) => LEGACY_GOAL[f] ?? TEACHING_GOALS.find((g) => g.formats.includes(f))?.id).filter(Boolean) as TeachingGoalId[]));
 
 export const practiceName = (t: PracticeType) => PRACTICES.find((p) => p.id === t)?.name ?? t;
 
@@ -94,6 +105,8 @@ export type Exercise = {
   formats: PracticeType[];
   counts: Partial<Record<PracticeType, number>>;
   voice: string;
+  /** Age group the AI writes for (Kids / Teens / Adults). */
+  ageGroup?: string;
   questions: Question[];
   cost: number;
   progress?: number;
@@ -371,12 +384,16 @@ export const GRAMMAR_BY_LEVEL: Record<Level, string[]> = {
   C1: ['Inversion', 'Mixed conditionals', 'Cleft sentences', 'Advanced passives'],
 };
 
+/** Storyteller characters by accent. Accent matters a lot to teachers; Brazilian + Will is what Flexge shows today, the rest is to confirm. */
 export const VOICES = [
-  { id: 'us-f', label: 'Emma · American', lang: 'en-US' },
-  { id: 'us-m', label: 'James · American', lang: 'en-US' },
-  { id: 'gb-f', label: 'Olivia · British', lang: 'en-GB' },
-  { id: 'au-m', label: 'Jack · Australian', lang: 'en-AU' },
+  { id: 'us-f', name: 'Emma', accent: 'American', lang: 'en-US', label: 'Emma · American' },
+  { id: 'us-m', name: 'James', accent: 'American', lang: 'en-US', label: 'James · American' },
+  { id: 'gb-f', name: 'Olivia', accent: 'British', lang: 'en-GB', label: 'Olivia · British' },
+  { id: 'au-m', name: 'Jack', accent: 'Australian', lang: 'en-AU', label: 'Jack · Australian' },
+  { id: 'br-m', name: 'Will', accent: 'Brazilian', lang: 'pt-BR', label: 'Will · Brazilian' },
 ];
+export const ACCENTS = Array.from(new Set(VOICES.map((v) => v.accent)));
+export const AGE_GROUPS = ['Kids', 'Teens', 'Adults'];
 
 export const CREDIT_PER_FORMAT = 1; // to confirm with Product
 export const INITIAL_BALANCE = 120;

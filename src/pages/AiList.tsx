@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Exercise, LEVELS, PRACTICES, practiceName } from '../data';
+import { ACCENTS, Exercise, LEVELS, PRACTICES, VOICES, practiceName } from '../data';
 import { go, useApp } from '../store';
 import { Avatar, HowItWorks, Icon, LevelBadge, CreditsCard, Modal, PageHeader, PageToolbar, SelectBar } from '../components/ui';
 import SendDrawer from '../components/SendDrawer';
@@ -20,14 +20,16 @@ export default function AiList() {
   const [level, setLevel] = useState<string>('');
   const [format, setFormat] = useState<string>('');
   const [who, setWho] = useState<string>('');
+  const [accentF, setAccentF] = useState<string>('');
   const filtered = exercises.filter((e) =>
     (tab === 'all' || (tab === 'draft' ? e.status !== 'published' : e.status === 'published')) &&
     (!q.trim() || (e.title + ' ' + e.topic + ' ' + e.grammar.join(' ') + ' ' + e.vocab.join(' ')).toLowerCase().includes(q.trim().toLowerCase())) &&
     (!level || e.level === level) &&
     (!format || e.formats.includes(format as any)) &&
-    (!who || e.forStudentId === who || e.forGroupId === who));
-  const anyFilter = !!(q || level || format || who || tab !== 'all');
-  const clear = () => { setQ(''); setLevel(''); setFormat(''); setWho(''); setTab('all'); };
+    (!who || e.forStudentId === who || e.forGroupId === who) &&
+    (!accentF || VOICES.find((v) => v.id === e.voice)?.accent === accentF));
+  const anyFilter = !!(q || level || format || who || accentF || tab !== 'all');
+  const clear = () => { setQ(''); setLevel(''); setFormat(''); setWho(''); setAccentF(''); setTab('all'); };
   const people = Array.from(new Set(exercises.map((e) => e.forStudentId ?? e.forGroupId).filter(Boolean))) as string[];
 
   return (
@@ -70,7 +72,14 @@ export default function AiList() {
               <label className="label" htmlFor="f-format">Format</label>
               <Select id="f-format" value={format} onChange={(x) => setFormat(x.target.value)}>
                 <option value="">All formats</option>
-                {PRACTICES.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                {PRACTICES.filter((p) => !p.legacy).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+              </Select>
+            </div>
+            <div className="field">
+              <label className="label" htmlFor="f-accent">Accent</label>
+              <Select id="f-accent" value={accentF} onChange={(x) => setAccentF(x.target.value)}>
+                <option value="">All accents</option>
+                {ACCENTS.map((a) => <option key={a} value={a}>{a}</option>)}
               </Select>
             </div>
             <div className="field">
@@ -102,7 +111,7 @@ export default function AiList() {
                       {e.status === 'failed' && <Badge tone="danger">Failed · credits returned</Badge>}
                       {e.status === 'generating' && <Badge tone="accent"><Spinner /> Generating {Math.round(e.progress ?? 0)}%</Badge>}
                     </div>
-                    <div className="small muted">{e.formats.map(practiceName).join(' · ')}{e.questions.length > 0 ? ` · ${e.questions.length} questions` : ''}{e.topic ? ` · ${e.topic}` : ''}{e.grammar.length ? ` · ${e.grammar.join(', ')}` : ''}</div>
+                    <div className="small muted">{e.formats.map(practiceName).join(' · ')}{e.questions.length > 0 ? ` · ${e.questions.length} questions` : ''}{e.topic ? ` · ${e.topic}` : ''}{e.grammar.length ? ` · ${e.grammar.join(', ')}` : ''}{VOICES.find((v) => v.id === e.voice) ? ` · ${VOICES.find((v) => v.id === e.voice)!.accent} accent` : ''}</div>
                     <div className="row small muted" style={{ gap: 10 }}>
                       {s && <span className="row" style={{ gap: 6 }}><Avatar name={s.name} color={s.color} size={18} /> {s.name}</span>}
                       {g && <span className="row" style={{ gap: 6 }}><Icon name="users" size={14} /> {g.name}</span>}

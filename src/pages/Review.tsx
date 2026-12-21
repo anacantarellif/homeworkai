@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { PRACTICES, PracticeType, Question, TEACHING_GOALS, TeachingGoalId, VOICES, goalName, goalsFromFormats, practiceName } from '../data';
-import { blankQuestion, makeQuestion, bankKey, regenerateOne } from '../generator';
+import { blankQuestion, makeQuestion, bankKey, regenerateOne, unscramble } from '../generator';
 import { go, useApp } from '../store';
 import { Avatar, Icon, LevelBadge, Modal, PageHeader, Stepper, speak } from '../components/ui';
 import PhonePreview from '../components/PhonePreview';
@@ -12,6 +12,9 @@ const issuesOf = (q: Question): string[] => {
   const out: string[] = [];
   if (!q.prompt.trim()) out.push('The question is empty.');
   if (q.type === 'gap' && !q.prompt.includes('___')) out.push('Add ___ where the gap goes.');
+  if (q.type === 'gapwrite' && !q.prompt.includes('___')) out.push('Add ___ where the gap goes.');
+  if (q.type === 'gapwrite' && !q.answer.trim()) out.push('Write the missing word.');
+  if (q.type === 'unscramble' && q.prompt.trim().split(/\s+/).length < 4) out.push('Write a sentence with at least 4 words.');
   if (q.options) {
     if (q.options.some((o) => !o.trim())) out.push('An option is empty.');
     if (new Set(q.options.map((o) => o.trim().toLowerCase())).size !== q.options.length) out.push('Two options are the same.');
@@ -211,6 +214,8 @@ export default function Review() {
                 <dl>
                   <dt>Teaching goals</dt><dd>{(e.teachingGoals ?? goalsFromFormats(e.formats)).map(goalName).join(', ')}</dd>
                   <dt>Purpose</dt><dd>{e.goal || '—'}</dd>
+                  <dt>Accent</dt><dd>{VOICES.find((v) => v.id === e.voice)?.accent ?? '—'} · {VOICES.find((v) => v.id === e.voice)?.name}</dd>
+                  <dt>Age group</dt><dd>{e.ageGroup ?? '—'}</dd>
                   <dt>{e.source === 'topic' ? 'Topic' : e.source === 'pdf' ? 'From your material' : 'From your text'}</dt><dd>{e.topic || '—'}</dd>
                   {e.vocab.length > 0 && <><dt>Vocabulary</dt><dd className="row" style={{ gap: 4 }}>{e.vocab.map((v) => <Badge key={v}>{v}</Badge>)}</dd></>}
                   {e.grammar.length > 0 && <><dt>Grammar</dt><dd>{e.grammar.join(', ')}</dd></>}
@@ -329,7 +334,7 @@ function AddFormatModal({ existing, goals, onClose, onAdd, balance }: { existing
   const [sel, setSel] = useState<PracticeType | null>(null);
   const [count, setCount] = useState(5);
   const { spend } = useApp();
-  const opts = PRACTICES.filter((p) => !existing.includes(p.id));
+  const opts = PRACTICES.filter((p) => !p.legacy && !existing.includes(p.id));
   // A format from a goal already in the exercise is free; one from a new goal costs that goal's credits.
   const priceOf = (t: PracticeType) => {
     if (TEACHING_GOALS.some((g) => goals.includes(g.id) && g.formats.includes(t))) return { cost: 0, goal: undefined };
@@ -399,15 +404,34 @@ function QuestionCard({ q, n, selected, showIssues, lang, first, last, onSelect,
               </div>
             ) : (
               <div className="row" style={{ flexWrap: 'nowrap' }}>
-                <Textarea rows={Math.max(1, Math.ceil(q.prompt.length / 44))} style={{ minHeight: 40, fontWeight: 500 }} aria-label={q.type === 'vocab' ? 'Word' : 'Question'} value={q.prompt} onChange={(x) => onPatch({ prompt: x.target.value, ...(q.type === 'dictation' || q.type === 'pronunciation' ? { answer: x.target.value } : {}) })} />
-                {(q.type === 'dictation' || q.type === 'pronunciation') && (
-                  <IconButton variant="ghost" size="small" label="Listen to the audio" onClick={(x) => { x.stopPropagation(); speak(q.prompt, lang); }}><Icon name="sound" /></IconButton>
+                <Textarea rows={Math.max(1, Math.ceil(q.prompt.length / 44))} style={{ minHeight: 40, fontWeight: 500 }} aria-label={q.type === 'vocab' ? 'Word' : q.type === 'unscramble' ? 'Correct sentence' : 'Question'} value={q.prompt} onChange={(x) => onPatch(q.type === 'unscramble' ? (({ id, ...rest }) => rest)(unscramble(x.target.value, 0, q.example)) : { prompt: x.target.value, ...(q.type === 'dictation' || q.type === 'pronunciation' ? { answer: x.target.value } : {}) })} />
+                {(q.type === 'dictation' || q.type === 'pronunciation' || q.type === 'speaking' || q.type === 'gapwrite') && (
+                  <IconButton variant="ghost" size="small" label="Listen to the audio" onClick={(x) => { x.stopPropagation(); speak(q.type === 'gapwrite' ? q.prompt.replace('___', q.answer) : q.prompt, lang); }}><Icon name="sound" /></IconButton>
                 )}
               </div>
             )}
             {q.type === 'presentation' && (
               <Input aria-label="Example sentence" value={q.example} onChange={(x) => onPatch({ example: x.target.value })} />
             )}
+            {q.type === 'gapwrite' && (
+              <div className="row small" style={{ gap: 8, flexWrap: 'nowrap' }}>
+                <span className="muted" style={{ whiteSpace: 'nowrap' }}>Missing word</span>
+                <Input aria-label="Missing word" style={{ maxWidth: 180 }} value={q.answer} onChange={(x) => onPatch({ answer: x.target.value })} />
+              </div>
+            )}
+            {q.type === 'unscramble' && (() => {
+              const fixed = (q.extra ?? '').split(',').filter(Boolean).map(Number);
+              return (
+                <div className="col" style={{ gap: 6 }}>
+                  <div className="uns-sentence small">{q.prompt.trim().split(/\s+/).map((w, i) => fixed.includes(i) ? <b key={i}>{w}</b> : <span key={i} className="uns-slot filled" style={{ cursor: 'default' }}>{w}</span>)}</div>
+                  <div className="row small" style={{ gap: 8, flexWrap: 'nowrap' }}>
+                    <span className="muted" style={{ whiteSpace: 'nowrap' }}>Extra word (doesn’t fit)</span>
+                    <Input aria-label="Extra word" style={{ maxWidth: 180 }} value={q.example ?? ''} onChange={(x) => onPatch((({ id, ...rest }) => rest)(unscramble(q.prompt, 0, x.target.value.trim() || undefined)))} />
+                  </div>
+                  <span className="hint">Bold words stay in place; the student orders the rest.</span>
+                </div>
+              );
+            })()}
             {q.type === 'tf' && (
               <div className="row">
                 <span className="small muted">Correct answer:</span>

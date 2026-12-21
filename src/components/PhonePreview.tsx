@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Question, practiceName } from '../data';
 import { Icon, speak } from './ui';
-import { Button, Spinner, Textarea, Toggle } from '../design-system';
+import { Button, Input, Spinner, Textarea, Toggle } from '../design-system';
 
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9 ]/g, '').replace(/\s+/g, ' ').trim();
 
@@ -11,9 +11,10 @@ export default function PhonePreview({ questions, title, description, index, onI
   const [typed, setTyped] = useState('');
   const [checked, setChecked] = useState(false);
   const [rec, setRec] = useState<'idle' | 'rec' | 'done'>('idle');
+  const [picked, setPicked] = useState<number[]>([]);
   const [score, setScore] = useState<Record<string, boolean>>({});
 
-  useEffect(() => { setSel(null); setTyped(''); setChecked(false); setRec('idle'); }, [index, questions[index]?.id]);
+  useEffect(() => { setSel(null); setTyped(''); setChecked(false); setRec('idle'); setPicked([]); }, [index, questions[index]?.id]);
 
   const done = index >= questions.length;
   const q = questions[index];
@@ -38,11 +39,17 @@ export default function PhonePreview({ questions, title, description, index, onI
     if (q.type === 'dictation') return norm(typed) === norm(q.answer || q.prompt);
     if (q.type === 'pronunciation') return rec === 'done';
     if (q.type === 'presentation') return true;
-    if (q.type === 'writing') return true;
+    if (q.type === 'writing' || q.type === 'speaking') return q.type === 'writing' || rec === 'done';
+    if (q.type === 'gapwrite') return norm(typed) === norm(q.answer);
+    if (q.type === 'unscramble') {
+      const fixed = (q.extra ?? '').split(',').filter(Boolean).map(Number);
+      const moving = q.answer.trim().split(/\s+/).filter((_, i) => !fixed.includes(i));
+      return picked.map((i) => q.options![i]).join(' ') === moving.join(' ');
+    }
     return sel === q.answer;
   })();
 
-  const canCheck = q.type === 'presentation' || q.type === 'pronunciation' ? rec === 'done' || q.type === 'presentation' : q.type === 'dictation' || q.type === 'writing' ? typed.trim().length > 0 : !!sel;
+  const canCheck = q.type === 'presentation' || q.type === 'pronunciation' || q.type === 'speaking' ? rec === 'done' || q.type === 'presentation' : q.type === 'dictation' || q.type === 'writing' || q.type === 'gapwrite' ? typed.trim().length > 0 : q.type === 'unscramble' ? picked.length === q.answer.trim().split(/\s+/).length - (q.extra ?? '').split(',').filter(Boolean).length : !!sel;
 
   const check = () => {
     if (q.type === 'presentation') { next(); return; }
@@ -108,6 +115,56 @@ export default function PhonePreview({ questions, title, description, index, onI
           </>
         )}
 
+        {q.type === 'unscramble' && (() => {
+          const words = q.answer.trim().split(/\s+/);
+          const fixed = (q.extra ?? '').split(',').filter(Boolean).map(Number);
+          let k = 0;
+          return (
+            <>
+              <div className="small muted">Tap the words and build the sentence.</div>
+              <div className="uns-sentence">
+                {words.map((w, i) => {
+                  if (fixed.includes(i)) return <b key={i}>{w}</b>;
+                  const slot = k++;
+                  const opt = picked[slot];
+                  return (
+                    <button key={i} className={'uns-slot' + (opt != null ? ' filled' : '') + (checked ? (isRight ? ' ok' : ' bad') : '')} disabled={checked || opt == null} onClick={() => setPicked((p) => p.slice(0, slot))} aria-label={opt != null ? `Remove ${q.options![opt]}` : 'Empty'}>
+                      {opt != null ? q.options![opt] : '\u00a0'}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="row" style={{ gap: 6 }}>
+                {q.options!.map((o, i) => (
+                  <Toggle key={i} size="small" pressed={picked.includes(i)} disabled={checked || picked.includes(i)} onClick={() => setPicked((p) => [...p, i])}>{o}</Toggle>
+                ))}
+              </div>
+              {checked && !isRight && <div className="small"><span className="muted">Correct: </span>{q.answer}</div>}
+            </>
+          );
+        })()}
+
+        {q.type === 'gapwrite' && (
+          <>
+            <div className="small muted">Listen and type the missing word.</div>
+            <Button variant="primary" size="small" style={{ alignSelf: 'flex-start', borderRadius: 30 }} onClick={() => speak(q.prompt.replace('___', q.answer), lang)}><Icon name="sound" /> Play</Button>
+            <div style={{ fontSize: 18, lineHeight: 1.6 }}>{gapParts[0]}<Input aria-label="Missing word" value={typed} disabled={checked} onChange={(e) => setTyped(e.target.value)} style={{ display: 'inline-block', width: 110, margin: '0 4px' }} />{gapParts[1]}</div>
+            {checked && !isRight && <div className="small"><span className="muted">Correct: </span>{q.answer}</div>}
+          </>
+        )}
+
+        {q.type === 'speaking' && (
+          <>
+            <div className="small muted">Listen to the question and answer out loud.</div>
+            <div style={{ fontSize: 17, fontWeight: 600 }}>{q.prompt}</div>
+            <Button variant="ghost" size="small" style={{ alignSelf: 'flex-start' }} onClick={() => speak(q.prompt, lang)}>▶ Listen to the question</Button>
+            <Button variant="outline" size="large" style={{ alignSelf: 'center', borderRadius: 40, width: 80, height: 80, background: rec === 'rec' ? 'var(--bad)' : rec === 'done' ? 'var(--green-lv)' : 'var(--ds-surface)', color: rec === 'idle' ? 'var(--bad)' : 'var(--ds-surface)', borderColor: rec === 'done' ? 'var(--green-lv)' : 'var(--bad)' }} aria-label={rec === 'rec' ? 'Recording' : 'Record'} disabled={checked} onClick={() => { setRec('rec'); setTimeout(() => setRec('done'), 1600); }}>
+              {rec === 'rec' ? <Spinner /> : <Icon name={rec === 'done' ? 'check' : 'mic'} size={26} />}
+            </Button>
+            <div className="small muted" style={{ textAlign: 'center' }}>{rec === 'idle' ? 'Tap to record (simulated)' : rec === 'rec' ? 'Recording…' : 'Recorded'}</div>
+          </>
+        )}
+
         {q.type === 'writing' && (
           <>
             <div className="small muted">Write your answer. Your teacher will correct it.</div>
@@ -141,7 +198,7 @@ export default function PhonePreview({ questions, title, description, index, onI
 
       {checked && (
         <div className={'banner ' + (isRight ? 'ok' : 'bad')} role="status">
-          <Icon name={isRight ? 'check' : 'x'} /> {isRight ? (q.type === 'pronunciation' ? 'Great pronunciation!' : q.type === 'writing' ? 'Sent! Your teacher will correct it.' : 'Correct!') : `Not quite. Answer: ${q.answer}`}
+          <Icon name={isRight ? 'check' : 'x'} /> {isRight ? (q.type === 'pronunciation' ? 'Great pronunciation!' : q.type === 'writing' ? 'Sent! Your teacher will correct it.' : q.type === 'speaking' ? 'Recorded! Your teacher will listen to it.' : 'Correct!') : `Not quite. Answer: ${q.answer}`}
         </div>
       )}
       {checked || q.type === 'presentation' ? (
