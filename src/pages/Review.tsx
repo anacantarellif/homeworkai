@@ -21,8 +21,9 @@ const issuesOf = (q: Question): string[] => {
 };
 
 export default function Review() {
-  const { route, exercise, student, group, updateExercise, toast, balance, duplicateExercise, retryGeneration } = useApp();
+  const { route, exercises, exercise, student, group, updateExercise, toast, balance, duplicateExercise, retryGeneration } = useApp();
   const [newVersion, setNewVersion] = useState(false);
+  const [panel, setPanel] = useState<'preview' | 'prompt'>('preview');
   const e = exercise(route.path[1]);
   const [idx, setIdx] = useState(0);
   const [editTitle, setEditTitle] = useState(false);
@@ -155,7 +156,21 @@ export default function Review() {
         )}
 
         <div className="review-grid">
-          <div className="col" style={{ gap: 20 }}>
+          <nav className="review-creations" aria-label="My creations">
+            <span className="label">My creations</span>
+            <ul>
+              {exercises.filter((x) => x.status === 'draft' || x.status === 'published').map((x) => (
+                <li key={x.id}>
+                  <a href={`#/ai/${x.id}`} aria-current={x.id === e.id ? 'page' : undefined}>
+                    <span className="strong">{x.title}</span>
+                    <span className="small muted">{x.level} · {x.status === 'published' ? 'Published' : 'Draft'}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+            <Button variant="outline" size="small" startIcon={<Icon name="plus" />} onClick={() => go('/ai/new')}>New exercise</Button>
+          </nav>
+          <div className="col" style={{ gap: 20, minWidth: 0 }}>
             {formatsInOrder.map((type) => {
               const list = qs.map((q, i) => ({ q, i })).filter((x) => x.q.type === type);
               return (
@@ -198,12 +213,28 @@ export default function Review() {
             </button>
           </div>
 
-          <aside id="student-preview" className="col review-preview" aria-label="Student preview">
-            <div className="spread">
-              <span className="strong" style={{ color: 'var(--navy)' }}><Icon name="eye" size={16} style={{ verticalAlign: -3 }} /> Preview as student</span>
-              <span className="hint">Click a question to jump</span>
-            </div>
-            <PhonePreview questions={qs} title={e.title} description={e.description} index={idx} onIndex={setIdx} lang={lang} />
+          <aside id="student-preview" className="col review-preview" aria-label="Preview and prompt">
+            <SegmentedControl label="Right panel" value={panel} onValueChange={(v) => setPanel(v as any)} items={[{ value: 'preview', label: 'Student view' }, { value: 'prompt', label: 'Your prompt' }]} />
+            {panel === 'preview' ? (
+              <>
+                <span className="hint">Click a question to jump to it</span>
+                <PhonePreview questions={qs} title={e.title} description={e.description} index={idx} onIndex={setIdx} lang={lang} />
+              </>
+            ) : (
+              <div className="prompt-panel col">
+                <dl>
+                  <dt>Goal</dt><dd>{e.goal || '—'}</dd>
+                  <dt>{e.source === 'topic' ? 'Topic' : e.source === 'pdf' ? 'From your material' : 'From your text'}</dt><dd>{e.topic || '—'}</dd>
+                  {e.vocab.length > 0 && <><dt>Vocabulary</dt><dd className="row" style={{ gap: 4 }}>{e.vocab.map((v) => <Badge key={v}>{v}</Badge>)}</dd></>}
+                  {e.grammar.length > 0 && <><dt>Grammar</dt><dd>{e.grammar.join(', ')}</dd></>}
+                  <dt>Level</dt><dd><LevelBadge level={e.level} /></dd>
+                  <dt>Formats</dt><dd>{e.formats.map(practiceName).join(' · ')}</dd>
+                </dl>
+                <p className="hint" style={{ margin: 0 }}>Fixing one question is free — use “Regenerate” on the question. These options remake the whole exercise.</p>
+                <Button variant="outline" startIcon={<Icon name="edit" />} onClick={() => go(`/ai/new?like=${e.id}`)}>Edit prompt (keeps this one)</Button>
+                <Button variant="ghost" startIcon={<Icon name="refresh" />} onClick={() => setNewVersion(true)}>Regenerate all · {e.cost} credit{e.cost > 1 ? 's' : ''}</Button>
+              </div>
+            )}
           </aside>
         </div>
       </div>

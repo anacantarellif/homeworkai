@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { Exercise, practiceName } from '../data';
+import { Exercise, LEVELS, PRACTICES, practiceName } from '../data';
 import { go, useApp } from '../store';
 import { Avatar, HowItWorks, Icon, LevelBadge, Modal, PageHeader } from '../components/ui';
 import SendDrawer from '../components/SendDrawer';
-import { Badge, Button, DropdownMenu, IconButton, Spinner, Tabs } from '../design-system';
+import { Badge, Button, DropdownMenu, IconButton, SearchInput, SegmentedControl, Select, Spinner, Toggle } from '../design-system';
 
 export default function AiList() {
   const { exercises, student, group, homeworks, seenHowItWorks, setSeenHowItWorks, deleteExercise, duplicateExercise, updateExercise, toast } = useApp();
@@ -12,7 +12,20 @@ export default function AiList() {
   const [del, setDel] = useState<Exercise | null>(null);
   const [tab, setTab] = useState<'all' | 'draft' | 'published'>('all');
 
-  const rows = exercises.filter((e) => tab === 'all' || (tab === 'draft' ? e.status !== 'published' : e.status === 'published'));
+  // Filters (structure of today's AI-Exercises Studio, simplified)
+  const [q, setQ] = useState('');
+  const [level, setLevel] = useState<string>('');
+  const [format, setFormat] = useState<string>('');
+  const [who, setWho] = useState<string>('');
+  const filtered = exercises.filter((e) =>
+    (tab === 'all' || (tab === 'draft' ? e.status !== 'published' : e.status === 'published')) &&
+    (!q.trim() || (e.title + ' ' + e.topic + ' ' + e.grammar.join(' ') + ' ' + e.vocab.join(' ')).toLowerCase().includes(q.trim().toLowerCase())) &&
+    (!level || e.level === level) &&
+    (!format || e.formats.includes(format as any)) &&
+    (!who || e.forStudentId === who || e.forGroupId === who));
+  const anyFilter = !!(q || level || format || who || tab !== 'all');
+  const clear = () => { setQ(''); setLevel(''); setFormat(''); setWho(''); setTab('all'); };
+  const people = Array.from(new Set(exercises.map((e) => e.forStudentId ?? e.forGroupId).filter(Boolean))) as string[];
 
   return (
     <>
@@ -36,50 +49,68 @@ export default function AiList() {
           </div>
         )}
 
-        <Tabs label="Filter exercises" value={tab} onChange={(v) => setTab(v as any)} items={[{ value: 'all', label: 'All', counter: exercises.length }, { value: 'draft', label: 'Drafts', counter: exercises.filter((e) => e.status !== 'published').length }, { value: 'published', label: 'Published', counter: exercises.filter((e) => e.status === 'published').length }]} />
+        <div className="ai-list-grid">
+          <aside className="ai-filters" aria-label="Filters">
+            <div className="spread"><span className="strong">Filters</span>{anyFilter && <button className="link-btn small" onClick={clear}>Clear</button>}</div>
+            <SearchInput aria-label="Search exercises" placeholder="Search title, topic, grammar" value={q} onChange={(x) => setQ(x.target.value)} />
+            <div className="field">
+              <span className="label">Status</span>
+              <SegmentedControl label="Status" value={tab} onValueChange={(v) => setTab(v as any)} items={[{ value: 'all', label: 'All' }, { value: 'draft', label: 'Drafts' }, { value: 'published', label: 'Published' }]} />
+            </div>
+            <div className="field">
+              <span className="label" id="lv-l">Level</span>
+              <div className="row" role="group" aria-labelledby="lv-l" style={{ gap: 6 }}>
+                {LEVELS.map((l) => <Toggle key={l} size="small" roundness="round" pressed={level === l} onClick={() => setLevel(level === l ? '' : l)}>{l}</Toggle>)}
+              </div>
+            </div>
+            <div className="field">
+              <label className="label" htmlFor="f-format">Format</label>
+              <Select id="f-format" value={format} onChange={(x) => setFormat(x.target.value)}>
+                <option value="">All formats</option>
+                {PRACTICES.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+              </Select>
+            </div>
+            <div className="field">
+              <label className="label" htmlFor="f-who">Made for</label>
+              <Select id="f-who" value={who} onChange={(x) => setWho(x.target.value)}>
+                <option value="">Anyone</option>
+                {people.map((id) => <option key={id} value={id}>{student(id)?.name ?? group(id)?.name ?? id}</option>)}
+              </Select>
+            </div>
+          </aside>
 
-        <div className="col" style={{ gap: 10 }}>
-          {rows.map((e) => {
-            const s = student(e.forStudentId);
-            const g = group(e.forGroupId);
-            const sentTo = homeworks.filter((h) => h.kind === 'ai' && h.refId === e.id);
-            const open = () => go(e.status === 'generating' || e.status === 'failed' ? `/ai/${e.id}/generating` : `/ai/${e.id}`);
-            return (
-              <article key={e.id} className="card" style={{ padding: '14px 18px' }}>
-                <div className="row" style={{ flexWrap: 'nowrap', alignItems: 'flex-start' }}>
-                  <span style={{ width: 40, height: 40, borderRadius: 10, background: 'var(--ai-soft)', color: 'var(--ai)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}><Icon name="spark" /></span>
-                  <div className="col grow" style={{ gap: 6 }}>
-                    <div className="row">
-                      <button className="link-btn strong" style={{ textDecoration: 'none', color: 'var(--ink)', fontSize: 15 }} onClick={open}>{e.title}</button>
+          <div className="col" style={{ gap: 10 }}>
+            <div className="spread small muted"><span>{filtered.length} exercise{filtered.length === 1 ? '' : 's'}</span></div>
+            {filtered.map((e) => {
+              const s = student(e.forStudentId);
+              const g = group(e.forGroupId);
+              const sentTo = homeworks.filter((h) => h.kind === 'ai' && h.refId === e.id);
+              const open = () => go(e.status === 'generating' || e.status === 'failed' ? `/ai/${e.id}/generating` : `/ai/${e.id}`);
+              return (
+                <article key={e.id} className={`ai-card lvl-${e.level[0].toLowerCase()}`}>
+                  <span className="ai-card__level" aria-label={`Level ${e.level}`}>{e.level}</span>
+                  <div className="col grow" style={{ gap: 6, minWidth: 0 }}>
+                    <div className="row" style={{ gap: 8 }}>
+                      <button className="link-btn strong ai-card__title" onClick={open}>{e.title}</button>
                       {e.status === 'published' && <Badge tone="success">Published</Badge>}
                       {e.status === 'draft' && <Badge tone="neutral">Draft</Badge>}
                       {e.status === 'failed' && <Badge tone="danger">Failed · credits returned</Badge>}
                       {e.status === 'generating' && <Badge tone="accent"><Spinner /> Generating {Math.round(e.progress ?? 0)}%</Badge>}
                     </div>
-                    <div className="row small muted" style={{ gap: 12 }}>
-                      <LevelBadge level={e.level} />
-                      <span>{e.formats.map(practiceName).join(' · ')}</span>
-                      {e.questions.length > 0 && <span>{e.questions.length} questions</span>}
+                    <div className="small muted">{e.formats.map(practiceName).join(' · ')}{e.questions.length > 0 ? ` · ${e.questions.length} questions` : ''}{e.topic ? ` · ${e.topic}` : ''}{e.grammar.length ? ` · ${e.grammar.join(', ')}` : ''}</div>
+                    <div className="row small muted" style={{ gap: 10 }}>
+                      {s && <span className="row" style={{ gap: 6 }}><Avatar name={s.name} color={s.color} size={18} /> {s.name}</span>}
+                      {g && <span className="row" style={{ gap: 6 }}><Icon name="users" size={14} /> {g.name}</span>}
                       <span>{e.createdDaysAgo === 0 ? 'Created today' : `Created ${e.createdDaysAgo} days ago`}</span>
-                    </div>
-                    <div className="row small" style={{ gap: 8 }}>
-                      {s && <span className="row" style={{ gap: 6 }}><Avatar name={s.name} color={s.color} size={20} /> Made for {s.name}</span>}
-                      {g && <span className="row" style={{ gap: 6 }}><Icon name="users" size={16} /> Made for {g.name}</span>}
-                      {sentTo.length > 0 ? (
-                        <a href="#/homework" style={{ textDecoration: 'none' }}><Badge tone="info">Sent as homework · {sentTo.length}×</Badge></a>
-                      ) : e.status === 'published' ? (
-                        <Badge tone="warning">Not sent yet</Badge>
-                      ) : null}
+                      {sentTo.length > 0 && <a href="#/homework" className="small">Sent as homework · {sentTo.length}×</a>}
                     </div>
                   </div>
-                  <div className="row" style={{ flexWrap: 'nowrap' }}>
+                  <div className="row ai-card__actions" style={{ flexWrap: 'nowrap', gap: 6 }}>
                     {e.status === 'draft' && <Button variant="primary" size="small" onClick={open}>Review</Button>}
                     {e.status === 'published' && <Button variant="primary" size="small" onClick={() => setSend(e)}><Icon name="send" size={14} /> Send</Button>}
                     {(e.status === 'generating' || e.status === 'failed') && <Button variant="outline" size="small" onClick={open}>See status</Button>}
                     {(e.status === 'draft' || e.status === 'published') && (
-                      <Button variant="outline" size="small" title="Free — makes an editable copy" onClick={() => { const id = duplicateExercise(e.id); toast({ tone: 'ok', text: 'Copy created as a draft. No credits used.', action: { label: 'Open', to: `/ai/${id}` } }); }}>
-                        <Icon name="copy" size={14} /> Duplicate
-                      </Button>
+                      <IconButton variant="ghost" size="small" label={`Preview ${e.title} as the student`} icon={<Icon name="eye" />} onClick={() => go(`/ai/${e.id}?preview=1`)} />
                     )}
                     <DropdownMenu
                       label={`More actions for ${e.title}`}
@@ -89,7 +120,7 @@ export default function AiList() {
                         ...(e.status === 'draft' || e.status === 'published'
                           ? [
                               { id: 'edit', label: 'Edit', description: 'Change questions, add or regenerate', icon: <Icon name="edit" />, onSelect: () => go(`/ai/${e.id}`) },
-                              { id: 'prev', label: 'Preview as student', icon: <Icon name="eye" />, onSelect: () => go(`/ai/${e.id}?preview=1`) },
+                              { id: 'dup', label: 'Duplicate', description: 'Free — an editable copy', icon: <Icon name="copy" />, onSelect: () => { const id = duplicateExercise(e.id); toast({ tone: 'ok', text: 'Copy created as a draft. No credits used.', action: { label: 'Open', to: `/ai/${id}` } }); } },
                             ]
                           : []),
                         { id: 'like', label: 'Create a new one like this', description: 'Same settings, new questions (uses credits)', icon: <Icon name="spark" />, onSelect: () => go(`/ai/new?like=${e.id}`) },
@@ -98,11 +129,16 @@ export default function AiList() {
                       ]}
                     />
                   </div>
-                </div>
-              </article>
-            );
-          })}
-          {!rows.length && <div className="card pad muted" style={{ textAlign: 'center' }}>Nothing here yet.</div>}
+                </article>
+              );
+            })}
+            {!filtered.length && (
+              <div className="card pad col" style={{ alignItems: 'center', gap: 8, textAlign: 'center' }}>
+                <span className="muted">{anyFilter ? 'No exercise matches these filters.' : 'Nothing here yet.'}</span>
+                {anyFilter ? <Button variant="outline" size="small" onClick={clear}>Clear filters</Button> : <Button variant="primary" size="small" onClick={() => go('/ai/new')}>Create exercise</Button>}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
