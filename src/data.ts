@@ -50,6 +50,8 @@ export const TEACHING_GOALS: { id: TeachingGoalId; name: string; credits: number
   { id: 'writing', name: 'Writing production', credits: 2, desc: 'Structured and accurate writing, with correct spelling, grammar and coherence.', formats: ['writing'] },
   { id: 'vocabulary', name: 'Vocabulary practice', credits: 4, desc: 'Identify, understand and retain new words, expressions and terms.', formats: ['gap', 'mc'] },
 ];
+/** Credits for one format: today's cost of the Flexge teaching goal it comes from (to confirm with Product). */
+export const formatCredits = (f: PracticeType) => TEACHING_GOALS.find((g) => g.formats.includes(f))?.credits ?? 2;
 export const goalName = (id: string) => TEACHING_GOALS.find((g) => g.id === id)?.name ?? id;
 /** Goals an old exercise covers, guessed from its formats (first goal that has each format). */
 const LEGACY_GOAL: Partial<Record<PracticeType, TeachingGoalId>> = { presentation: 'vocabulary', vocab: 'vocabulary', dictation: 'listening', pronunciation: 'pronunciation' };
