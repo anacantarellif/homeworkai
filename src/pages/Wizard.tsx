@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ACCENTS, AGE_GROUPS, GRAMMAR_BY_LEVEL, LEVELS, Level, PRACTICES, PracticeType, TEACHING_GOALS, TeachingGoalId, goalName, goalsFromFormats, TOPIC_CATALOG, TOPIC_SUGGESTIONS, TOPICS_BY_LEVEL, VOCAB_POPULAR, VOICES, practiceName } from '../data';
+import { ACCENTS, AGE_GROUPS, GRAMMAR_BY_LEVEL, LEVELS, Level, PRACTICES, PracticeType, formatCredits, TOPIC_CATALOG, TOPIC_SUGGESTIONS, TOPICS_BY_LEVEL, VOCAB_POPULAR, VOICES, practiceName } from '../data';
 import { allVocab, suggestedVocab } from '../generator';
 import SuggestPicker from '../components/SuggestPicker';
 import SendDrawer from '../components/SendDrawer';
@@ -40,7 +40,6 @@ export default function Wizard() {
   const [libSend, setLibSend] = useState<LibraryItem | null>(null);
   const [libHidden, setLibHidden] = useState('');
   const [formats, setFormats] = useState<PracticeType[]>((q.practice?.split(',') as PracticeType[]) ?? like?.formats ?? []);
-  const [goals, setGoals] = useState<TeachingGoalId[]>(() => like?.teachingGoals ?? goalsFromFormats((q.practice?.split(',') as PracticeType[]) ?? like?.formats ?? []));
   const [counts, setCounts] = useState<Partial<Record<PracticeType, number>>>(like?.counts ?? {});
   const [voice, setVoice] = useState(like?.voice ?? 'us-f');
   const [ageGroup, setAgeGroup] = useState(like?.ageGroup ?? (pre && pre.age < 13 ? 'Kids' : pre && pre.age < 18 ? 'Teens' : 'Adults'));
@@ -58,8 +57,8 @@ export default function Wizard() {
 
   const vocabSuggestions = useMemo(() => suggestedVocab(topic, source === 'text' ? text : pdf), [topic, text, pdf, source]);
   const subject = source === 'topic' ? topic.trim() : source === 'text' ? 'Your text' : pdf ? pdf.replace(/\.pdf$/i, '') : '';
-  // Credits are per teaching goal, as in Flexge today.
-  const listCost = goals.reduce((a, id) => a + (TEACHING_GOALS.find((t) => t.id === id)?.credits ?? 0), 0);
+  // Each format costs what its teaching goal costs in Flexge today (to confirm).
+  const listCost = formats.reduce((a, f) => a + formatCredits(f), 0);
   // New-teacher scenario (HV7): the first practice costs nothing.
   const cost = firstFree ? 0 : listCost;
   const totalQ = formats.reduce((a, f) => a + (counts[f] ?? 5), 0);
@@ -79,9 +78,7 @@ export default function Wizard() {
       if (source === 'text' && text.trim().length < 40) e.push('Paste a text with at least 40 characters.');
       if (source === 'pdf' && !pdf) e.push('Upload a PDF.');
     }
-    if (i === 1 && !goals.length) e.push('Choose at least one teaching goal.');
     if (i === 2 && !formats.length) e.push('Choose at least one format.');
-    if (i === 2) goals.forEach((id) => { const t = TEACHING_GOALS.find((x) => x.id === id)!; if (!t.formats.some((f) => formats.includes(f))) e.push(`Pick at least one format for ${t.name}.`); });
     return e;
   };
   const goStep = (i: number) => {
@@ -103,7 +100,7 @@ export default function Wizard() {
       forGroupId: target === 'group' ? gid : undefined,
       level: level as Level,
       topic: source === 'topic' ? topic.trim() : subject + ' ' + text.slice(0, 200),
-      grammar, vocab, goal, teachingGoals: goals,
+      grammar, vocab, goal,
       formats, counts: Object.fromEntries(formats.map((f) => [f, counts[f] ?? 5])),
       voice, ageGroup, cost, personalized: !!s && personalize, source,
       dueHint: q.due ? Number(q.due) : undefined,
@@ -118,23 +115,6 @@ export default function Wizard() {
     setErrors([]);
     if (formats.includes(f)) { setFormats((x) => x.filter((y) => y !== f)); return; }
     setFormats((x) => [...x, f]);
-    if (!TEACHING_GOALS.some((t) => goals.includes(t.id) && t.formats.includes(f))) {
-      const t = TEACHING_GOALS.find((x) => x.formats.includes(f))!;
-      setGoals((g) => [...g, t.id]);
-    }
-  };
-  const toggleGoal = (id: TeachingGoalId) => {
-    const t = TEACHING_GOALS.find((x) => x.id === id)!;
-    if (goals.includes(id)) {
-      const rest = goals.filter((x) => x !== id);
-      const keep = new Set(rest.flatMap((r) => TEACHING_GOALS.find((x) => x.id === r)!.formats));
-      setGoals(rest);
-      setFormats((f) => f.filter((x) => !t.formats.includes(x) || keep.has(x)));
-    } else {
-      setGoals([...goals, id]);
-      setFormats((f) => Array.from(new Set([...f, ...t.formats])));
-    }
-    setErrors([]);
   };
   const fromLabel = q.from === 'recommendation' ? `Pre-filled from ${pre?.name.split(' ')[0]}’s difficulties` : q.from === 'trail' ? `Pre-filled to review the trail ${pre?.name.split(' ')[0]} just completed` : q.from === 'library' ? 'Pre-filled from your library search' : q.from === 'planner' ? `Pre-filled from your next class with ${pre?.name.split(' ')[0]} — due on the day of the class` : q.from === 'lesson' ? `Pre-filled from your class with ${pre?.name.split(' ')[0]}` : q.from === 'mistakes' ? `Pre-filled from ${pre?.name.split(' ')[0]}’s mistakes in homework` : q.from === 'own-material' ? `Pre-filled from the material you just sent${q.title ? ` (“${q.title}”)` : ''}` : like ? `Same settings as “${like.title}”` : '';
 
@@ -270,25 +250,6 @@ export default function Wizard() {
                 </div>
 
                 <div className="field">
-                  <span className="label">Teaching goals</span>
-                  <span className="hint">Pick one or more — the formats come in the next step. Each goal costs what it costs today. <Badge tone="warning">several goals at once · to validate</Badge></span>
-                  <div className="col" role="group" aria-label="Teaching goals" style={{ gap: 6 }}>
-                    {TEACHING_GOALS.map((t) => {
-                      const on = goals.includes(t.id);
-                      return (
-                        <label key={t.id} className={'goal-pick goal-pick__head' + (on ? ' on' : '')}>
-                          <Checkbox checked={on} onCheckedChange={() => toggleGoal(t.id)} aria-label={t.name} />
-                          <span className="col grow" style={{ gap: 2 }}>
-                            <span className="row" style={{ gap: 8 }}><span className="strong">{t.name}</span><Badge tone="accent">{t.credits} credits</Badge></span>
-                            <span className="small muted">{t.desc}</span>
-                          </span>
-                        </label>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div className="field">
                   <span className="label">Start from</span>
                   <div style={{ alignSelf: 'flex-start' }}><SegmentedControl label="Start from" value={source} onValueChange={(v) => { setSource(v as any); setErrors([]); }} items={[{ value: 'topic', label: 'A topic' }, { value: 'text', label: 'A text I paste' }, { value: 'pdf', label: 'A PDF' }]} /></div>
                 </div>
@@ -395,13 +356,11 @@ export default function Wizard() {
               <section className="card pad col" style={{ gap: 18 }}>
                 <div>
                   <h2 className="section-title">How should {s ? s.name.split(' ')[0] : 'the student'} practise?</h2>
-                  <div className="hint">The formats of your teaching goals come selected. Switch any off, or add another — a format from a goal you didn’t pick adds that goal’s credits.</div>
+                  <div className="hint">Pick one or more formats. Each one shows what the student does and what it costs.</div>
                 </div>
                 <div className="grid-auto grid-auto-formats" role="group" aria-label="Practice formats">
                   {PRACTICES.filter((p) => !p.legacy).map((p) => {
                     const on = formats.includes(p.id);
-                    const inGoal = TEACHING_GOALS.find((t) => goals.includes(t.id) && t.formats.includes(p.id));
-                    const other = TEACHING_GOALS.find((t) => t.formats.includes(p.id))!;
                     return (
                       <div key={p.id} className={'pick' + (on ? ' on' : '')} style={{ cursor: 'default', padding: 10 }}>
                         <button onClick={() => toggleFormat(p.id)} aria-pressed={on} style={{ all: 'unset', cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -410,7 +369,7 @@ export default function Wizard() {
                             <span className="strong">{p.name}</span>
                             <span style={{ width: 22, height: 22, borderRadius: 6, border: '2px solid ' + (on ? 'var(--navy)' : 'var(--line-2)'), background: on ? 'var(--navy)' : 'var(--ds-surface)', color: 'var(--ds-surface)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 13 }}>{on ? '✓' : ''}</span>
                           </span>
-                          <span className="hint" style={{ fontWeight: 600, color: 'var(--navy-2)' }}>{inGoal ? inGoal.name : `${other.name} · +${other.credits} credits`}</span>
+                          <span className="hint" style={{ fontWeight: 600, color: 'var(--navy-2)' }}>{formatCredits(p.id)} credits</span>
                           <span className="small muted">{p.desc}</span>
                         </button>
                         {on && (
@@ -423,7 +382,6 @@ export default function Wizard() {
                     );
                   })}
                 </div>
-                <span className="hint">Which formats belong to each goal <Badge tone="warning">to confirm</Badge> — Grammar → Unscramble is what Flexge shows today.</span>
 
                 <div className="card col" style={{ padding: 14, gap: 12, boxShadow: 'none' }}>
                   <div className="spread"><span className="strong">Settings</span>{hasAudio && <span className="hint">This exercise has audio — the accent is what the student hears.</span>}</div>
@@ -464,7 +422,6 @@ export default function Wizard() {
             <Row k="Purpose">{goal}</Row>
             <Row k="Accent">{accent} · {voiceObj.name}</Row>
             <Row k="Age group">{ageGroup}</Row>
-            <Row k="Teaching goals">{goals.length ? goals.map(goalName).join(", ") : "—"}</Row>
             <Row k={source === 'topic' ? 'Topic' : 'Source'}>{subject || '—'}</Row>
             {grammar.length > 0 && <Row k="Grammar">{grammar.join(', ')}</Row>}
             {vocab.length > 0 && <Row k="Vocabulary">{vocab.length} words</Row>}
@@ -475,7 +432,7 @@ export default function Wizard() {
             {firstFree ? (
               <div className="banner ai small"><Icon name="spark" size={16} /><span className="grow"><b>Your first practice is free.</b> {listCost > 0 ? `It would cost ${listCost} credit${listCost === 1 ? '' : 's'}.` : ''} Try it before buying credits. <Badge tone="warning">to confirm · HV7</Badge></span></div>
             ) : (
-              <div className="hint">{goals.length ? goals.map((id) => `${goalName(id)} ${TEACHING_GOALS.find((t) => t.id === id)!.credits}`).join(" + ") + " credits." : "Pick a teaching goal."} Editing and regenerating single questions is free. If generation fails, credits come back.</div>
+              <div className="hint">{formats.length ? formats.map((f) => `${practiceName(f)} ${formatCredits(f)}`).join(" + ") + " credits." : "Pick a format."} Editing and regenerating single questions is free. If generation fails, credits come back.</div>
             )}
             <div className="spread small"><span className="muted">Balance after</span><span>{(balance - cost).toLocaleString('en-US')}</span></div>
             {cost > balance ? (
